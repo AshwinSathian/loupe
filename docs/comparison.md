@@ -52,7 +52,7 @@ loupe is two things: a design-review skill for coding agents (a full review has 
 
 All checked 17 November 2026.
 
-- [loupe's evals](https://loupe.ashwinsathian.com/testing) for every loupe number on this page.
+- [loupe's evals](https://github.com/AshwinSathian/loupe#how-it-was-tested) for every loupe number on this page.
 - [Impeccable README](https://github.com/pbakaus/impeccable#readme): commands, the 62 rules, rendered-page rules, 19 agents, native support.
 - [anthropics/skills, frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design).
 - [axe-core README](https://github.com/dequelabs/axe-core#readme) and its [rule descriptions](https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md); [Deque's coverage report](https://www.deque.com/automated-accessibility-coverage-report/) (vendor-measured).

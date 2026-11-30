@@ -28,7 +28,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` runs the measurement scripts against the fixtures in `test/fixtures/` in Chromium, then the contrast scripts and the maintenance tools. CI runs the same on every pull request, plus a build of the site in `site/`.
+`npm test` runs the measurement scripts against the fixtures in `test/fixtures/` in Chromium, then the contrast scripts and the maintenance tools. CI runs the same on every pull request.
 
 To try your copy of the skill in Claude Code, run `claude --plugin-dir /path/to/loupe`.
 

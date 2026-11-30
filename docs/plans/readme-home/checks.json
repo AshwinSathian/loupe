@@ -1,0 +1,191 @@
+{
+ "version": 1,
+ "checks": [
+  {
+   "id": "C1",
+   "slice": "S1",
+   "kind": "acceptance",
+   "cmd": "node --test test/no-site.test.mjs",
+   "expect": {
+    "exit": 0,
+    "stdout": "fail 0"
+   },
+   "timeout_s": 60,
+   "fast": true,
+   "protects": []
+  },
+  {
+   "id": "C2",
+   "slice": "S1",
+   "kind": "regression",
+   "cmd": "npm test",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 600,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C3",
+   "slice": "S3",
+   "kind": "acceptance",
+   "cmd": "jig verify",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 600,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C4",
+   "slice": "S2",
+   "kind": "acceptance",
+   "cmd": "node --test test/readme.test.mjs",
+   "expect": {
+    "exit": 0,
+    "stdout": "fail 0"
+   },
+   "timeout_s": 120,
+   "fast": true,
+   "protects": []
+  },
+  {
+   "id": "C5",
+   "slice": "S2",
+   "kind": "e2e",
+   "cmd": "grep -c '^misses: 0 (agent' docs/plans/readme-home/cold-read.md",
+   "expect": {
+    "exit": 0,
+    "stdout": "^3$"
+   },
+   "timeout_s": 120,
+   "fast": true,
+   "protects": []
+  },
+  {
+   "id": "C6",
+   "slice": "S1",
+   "kind": "e2e",
+   "cmd": "node --test test/bookmarklet.test.mjs",
+   "expect": {
+    "exit": 0,
+    "stdout": "fail 0"
+   },
+   "timeout_s": 120,
+   "fast": true,
+   "protects": []
+  },
+  {
+   "id": "C7",
+   "slice": "S5",
+   "kind": "e2e",
+   "cmd": "sh -c 'curl -fsS --max-time 15 -o /dev/null https://ashwinsathian.com && ! curl -fsS --max-time 15 -o /dev/null https://loupe.ashwinsathian.com'",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 30,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C8",
+   "slice": "S4",
+   "kind": "e2e",
+   "cmd": "sh -c 'npm view loupe-review@2.3.1 version && gh release view v2.3.1 --json tagName --jq .tagName'",
+   "expect": {
+    "exit": 0,
+    "stdout": "2\\.3\\.1[\\s\\S]*v2\\.3\\.1"
+   },
+   "timeout_s": 60,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C9",
+   "slice": "S2",
+   "kind": "regression",
+   "cmd": "npm test",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 600,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C10",
+   "slice": "S4",
+   "kind": "regression",
+   "cmd": "npm test",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 600,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C11",
+   "slice": "S5",
+   "kind": "e2e",
+   "cmd": "sh -c 'dig +short NS ashwinsathian.com | grep -q cloudflare && ! dig +short loupe.ashwinsathian.com | grep -q .'",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 30,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C12",
+   "slice": "S4",
+   "kind": "e2e",
+   "cmd": "node tools/check-readme-links.mjs",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 300,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C13",
+   "slice": "S5",
+   "kind": "acceptance",
+   "cmd": "sh -c 'test \"$(gh pr view --json state --jq .state)\" = MERGED || gh pr list --state merged --head chore/remove-site-readme-home --json number --jq length | grep -q 1'",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 60,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C14",
+   "slice": "S5",
+   "kind": "e2e",
+   "cmd": "sh -c 'diff <(jq -S \"[.[]|select(.hostname!=\\\"loupe.ashwinsathian.com\\\")]\" docs/plans/readme-home/cf-domains-before.json) <(jq -S \".\" docs/plans/readme-home/cf-domains-after.json)'",
+   "expect": {
+    "exit": 0
+   },
+   "timeout_s": 60,
+   "fast": false,
+   "protects": []
+  },
+  {
+   "id": "C15",
+   "slice": "S1",
+   "kind": "acceptance",
+   "cmd": "sh -c \"gh api repos/AshwinSathian/loupe/rulesets/25868418 --jq '[.rules[]|select(.type==\\\"required_status_checks\\\")|.parameters.required_status_checks[].context]|join(\\\",\\\")'\"",
+   "expect": {
+    "exit": 0,
+    "stdout": "^Test$"
+   },
+   "timeout_s": 30,
+   "fast": false,
+   "protects": []
+  }
+ ]
+}

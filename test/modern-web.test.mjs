@@ -116,18 +116,16 @@ test("every section of every modern-web file is loaded by a pass, with a valid p
   assert.deepEqual(rows.filter((r) => !real.has(r)), []);
 });
 
-test("README, CHANGELOG and the site quote the counts the tests enforce", () => {
+test("README and CHANGELOG quote the counts the tests enforce", () => {
   const scanRules = [...read("scripts/web_scan.py").matchAll(/^    \("([a-z-]+)", "/gm)].length;
   const legacy = JSON.parse(read("test/fixtures/mwg-legacy-rules.json")).rules.length;
   const guides = Object.keys(mwg.ids).length, ext = Object.keys(mwg.extensionIds).length;
   assert.equal([scanRules, legacy, guides, ext].join(), "51,52,210,23");
-  const readme = read("README.md"), log = read("CHANGELOG.md").split("\n## 2.2.0")[0], method = read("site/src/pages/method.astro");
+  const readme = read("README.md"), log = read("CHANGELOG.md").split("\n## 2.2.0")[0];
   for (const [name, text] of [["README", readme], ["CHANGELOG", log]]) {
     assert.match(text, new RegExp(`${guides} guides`), `${name}: guides`);
     assert.match(text, new RegExp(`${scanRules} (source rules|legacy patterns)`), `${name}: scan rules`);
     assert.match(text, new RegExp(`${legacy} \\x60?legacy-scan\\x60? rules`), `${name}: legacy rules`);
     assert.match(text, new RegExp(`${ext} Chrome-extension guides`), `${name}: extension guides`);
   }
-  assert.match(method, new RegExp(`${guides} guides`));
-  assert.match(method, new RegExp(`finds ${scanRules} more`));
 });
