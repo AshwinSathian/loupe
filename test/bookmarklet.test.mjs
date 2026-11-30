@@ -15,7 +15,8 @@ before(async () => {
 after(() => browser.close());
 
 test("the bookmarklet is a javascript: URL that runs on a page and reports contrast failures", async () => {
-  assert.ok(bookmark.startsWith("javascript:") && !/\s/.test(bookmark));
+  assert.equal(bookmark.slice(0, 11), "javascript:");
+  assert.doesNotMatch(bookmark, /\s/);
   await page.goto(url("contrast.html"));
   await page.evaluate(decodeURIComponent(bookmark.slice("javascript:".length)));
   const text = await page.evaluate(() => document.getElementById("loupe-panel-host")?.shadowRoot?.textContent ?? "");
