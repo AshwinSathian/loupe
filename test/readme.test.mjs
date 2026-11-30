@@ -71,6 +71,15 @@ test("quoted eval numbers match their source files", () => {
   assert.equal(`${mut.defects.detected} of ${mut.defects.total}, ${mut.decoys.clean} of ${mut.decoys.total}`, "12 of 12, 8 of 8");
   assert.match(readme, /plants 12 defects[\s\S]*plus 8 decoys[\s\S]*detected 12 of 12 and stayed quiet on all 8/);
   assert.match(result, /0 \| yes/); // no Blockers on the control
+  // The control (web-good): judges preferred the review without loupe in 2 of 3 pairs, and the README says so.
+  const control = [...result.matchAll(/^\| pair\d+ \| \w+ \| web-good \| (\d) \| (\d) \|/gm)].map((m) => Number(m[1]) < Number(m[2]));
+  assert.equal(control.filter(Boolean).length, 2);
+  assert.match(readme, /in 2 of the 3 control pairs/);
+  assert.match(readme, /in 2 of 3 pairs/);
+  // ACT: the share caught and the false-alarm rate in the README match the totals.
+  assert.equal(Math.round((100 * act.caught) / act.failed), 69);
+  assert.equal(Math.round((100 * act.falseAlarms) / act.notFailed), 8);
+  assert.match(readme, /69% caught, 8% false alarms/);
 });
 
 test("the lead sentence stays short, and the counts it leans on match their sources", () => {

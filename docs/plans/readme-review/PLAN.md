@@ -1,7 +1,7 @@
 # README review: fewer Apple mentions, MWG named, dead links fixed in other repos
 
 Status: approved · Tier: brief · Baseline: 1310c91 · Updated: 2026-11-30
-Now: S1 (README rewrite and adversarial review).
+Now: S1 done, S2 done by agent; PR next.
 
 ## Outcome
 README names Apple once for the HIG and once in the non-affiliation line, names Modern Web Guidance (MWG) on the first screen, and survives a hostile review by readers with different goals. No repo the owner controls links the dead domain: loupe-action README and ashwin-portfolio are fixed.
