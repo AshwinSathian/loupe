@@ -106,8 +106,28 @@ def is_comment(line):
 
 
 def blank_comments(text):
-    """Block comments become spaces (newlines kept), so line numbers hold and a commented-out pattern is not a lead."""
-    return re.sub(r"/\*.*?\*/|<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group()), text, flags=re.S)
+    """Block comments become spaces (newlines kept), so line numbers hold and a commented-out pattern is not a lead.
+    One linear pass with str.find; an opener with no closer ends the pass, so a file of unterminated openers costs one scan."""
+    out, i = [], 0
+    pairs = {"/*": "*/", "<!--": "-->"}
+    nxt = {o: text.find(o) for o in pairs}  # next position of each opener; searched again only once it is behind i
+    while True:
+        for o in pairs:
+            if nxt[o] != -1 and nxt[o] < i:
+                nxt[o] = text.find(o, i)
+        live = [(p, o) for o, p in nxt.items() if p != -1]
+        if not live:
+            break
+        j, o = min(live)
+        k = text.find(pairs[o], j + len(o))
+        if k == -1:
+            break
+        k += len(pairs[o])
+        out.append(text[i:j])
+        out.append(re.sub(r"[^\n]", " ", text[j:k]))
+        i = k
+    out.append(text[i:])
+    return "".join(out)
 
 
 def scan_file(rel, text, project, out):

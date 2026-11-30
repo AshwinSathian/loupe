@@ -55,12 +55,14 @@ try:
     os.symlink("/nonexistent/x.js", os.path.join(d, "dangling.js"))
     os.symlink("/dev/zero", os.path.join(d, "zero.js"))
     open(os.path.join(d, "hostile.html"), "w").write("<div " * 40000 + "\n" + "<input card " * 14000 + "\n")
+    open(os.path.join(d, "openers.css"), "w").write("/*" * 400000 + "\n")
+    open(os.path.join(d, "openers.html"), "w").write("<!--" * 200000 + "\n")
     open(os.path.join(d, "ok.html"), "w").write('<meta name="viewport" content="width=device-width, user-scalable=no">\n')
     import time
     t0 = time.time(); code, out, err = run(d); took = time.time() - t0
     r2 = json.loads(out)
     assert code == 0 and took < 10, (code, took, err)
-    assert r2["files_skipped"] == 2 and r2["lines_skipped"] == 2 and [x["rule"] for x in r2["findings"]] == ["viewport-zoom-disabled"], r2
+    assert r2["files_skipped"] == 2 and r2["lines_skipped"] == 4 and [x["rule"] for x in r2["findings"]] == ["viewport-zoom-disabled"], r2
 finally:
     shutil.rmtree(d)
 
