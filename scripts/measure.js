@@ -497,7 +497,7 @@
     if (items.length) modern.push({ rule, guide, sc, count: items.length, examples: items.slice(0, MODERN_CAP).map(([el, detail]) => ({ selector: clip(typeof el === "string" ? el : selectorOf(el), 160), key: typeof el === "string" ? clip(el, 60) : stable(el), detail: clip(detail, 160) })) });
   };
   // A name for an element that survives inserting a sibling before it (the CLI keys finding ids on it, not on the selector).
-  const stable = (el) => `${el.tagName.toLowerCase()}|${clip((el.id || el.getAttribute("name") || el.getAttribute("aria-label") || (el.getAttribute("src") || el.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop() || el.textContent.trim().replace(/\s+/g, " ")), 40)}`;
+  const stable = (el) => `${el.tagName.toLowerCase()}|${clip((el.id || el.getAttribute("name") || el.getAttribute("aria-label") || (el.getAttribute("src") || el.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop() || (el.children.length ? "" : el.textContent.trim().replace(/\s+/g, " "))), 40)}`;
   const shown = (el) => visible(el) && !hiddenReason(el, el.getBoundingClientRect());
   const label = (el) => `${el.getAttribute("name") || ""} ${el.id} ${el.getAttribute("placeholder") || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
 
@@ -564,12 +564,12 @@
   // hides the overflow instead of fixing it (reflow, WCAG 1.4.10).
   const clipEl = [document.documentElement, document.body].filter((e) => /hidden|clip/.test(cs(e).overflowX) && e.scrollWidth > e.clientWidth + 1);
   if (clipEl.length)
-    found("overflow-x-clip", "form-factor-adaptation", "1.4.10", clipEl.map((e) => [e, `overflow-x: ${cs(e).overflowX} hides content ${e.scrollWidth}px wide in a ${e.clientWidth}px box`]));
+    found("overflow-x-clip", "form-factor-adaptation", "1.4.10", clipEl.map((e) => [e === document.body ? "body" : "html", `overflow-x: ${cs(e).overflowX} hides content ${e.scrollWidth}px wide in a ${e.clientWidth}px box`]));
 
   // color-scheme-undeclared: the page restyles for prefers-color-scheme but the root declares no
   // color-scheme, so form controls, scrollbars and the canvas stay light. A meta tag counts as declared.
   if (darkRule && cs(document.documentElement).colorScheme === "normal" && !qsa('meta[name="color-scheme" i]').length)
-    found("color-scheme-undeclared", "dark-mode", null, [[document.documentElement, "prefers-color-scheme rules exist; color-scheme is normal"]]);
+    found("color-scheme-undeclared", "dark-mode", null, [["html", "prefers-color-scheme rules exist; color-scheme is normal"]]);
 
   // vh-height: height or min-height of 90vh to 100vh on an element in the page; mobile browser bars
   // make vh taller than the visible area (dvh and svh are not matched).

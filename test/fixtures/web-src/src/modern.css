@@ -3,3 +3,4 @@
 .sb { scrollbar-width: thin; scrollbar-color: #888 transparent; }
 input:user-invalid { border-color: red; }
 .m { -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+input[type="checkbox"].custom { appearance: none; display: inline-grid; place-content: center; }

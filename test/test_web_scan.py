@@ -30,7 +30,7 @@ want = sorted([
     # JSX spellings (autoComplete, autoPlay, className), one-line rules on id and universal selectors, the rest of the 52-rule map
     ("autocomplete-off", "src/App.jsx", 3), ("autoplay-no-controls", "src/App.jsx", 4), ("icon-font", "src/App.jsx", 5), ("password-no-autocomplete", "src/App.jsx", 6),
     ("max-height-transition", "src/extra.css", 1), ("max-height-transition", "src/extra.css", 2), ("filter-recolor-icon", "src/extra.css", 3), ("checkbox-restyle", "src/extra.css", 4),
-    ("switch-role-on-checkbox", "src/extra.html", 1), ("dialog-click-outside", "src/extra.js", 1),
+    ("switch-role-on-checkbox", "src/extra.html", 1), ("switch-role-on-checkbox", "src/extra.html", 3), ("dialog-click-outside", "src/extra.js", 1),
 ])
 assert got == want, "\n".join(map(str, sorted(set(got) ^ set(want))))
 # The clean files, the comment line, the safe script, the search field and node_modules produce nothing.
@@ -57,12 +57,14 @@ try:
     open(os.path.join(d, "hostile.html"), "w").write("<div " * 40000 + "\n" + "<input card " * 14000 + "\n")
     open(os.path.join(d, "openers.css"), "w").write("/*" * 400000 + "\n")
     open(os.path.join(d, "openers.html"), "w").write("<!--" * 200000 + "\n")
+    open(os.path.join(d, "mixed.html"), "w").write("<!--" * 100000 + "/*" * 100000 + "\n")
+    open(os.path.join(d, "spaces.js"), "w").write("new Promise(" + " " * 150000 + "\n" + "x" * 10 + "\n")
     open(os.path.join(d, "ok.html"), "w").write('<meta name="viewport" content="width=device-width, user-scalable=no">\n')
     import time
     t0 = time.time(); code, out, err = run(d); took = time.time() - t0
     r2 = json.loads(out)
     assert code == 0 and took < 10, (code, took, err)
-    assert r2["files_skipped"] == 2 and r2["lines_skipped"] == 4 and [x["rule"] for x in r2["findings"]] == ["viewport-zoom-disabled"], r2
+    assert r2["files_skipped"] == 2 and r2["lines_skipped"] == 6 and [x["rule"] for x in r2["findings"]] == ["viewport-zoom-disabled"], r2
 finally:
     shutil.rmtree(d)
 

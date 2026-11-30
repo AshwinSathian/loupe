@@ -51,16 +51,30 @@ test("modern: every rule names a guide that exists in the MWG list", async () =>
   for (const r of m) assert.ok(ids[r.guide], `${r.rule} names unknown guide ${r.guide}`);
 });
 
-test("modern: a finding keeps its id when a sibling is inserted before the element", async () => {
+test("modern: a finding keeps its id when a sibling is inserted before an element with no id", async () => {
+  // Elements without an id: the old key (the selector, with positions) changed when a sibling was added before them.
+  const px = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
   const ids = async (extra) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.setContent(read("./fixtures/legacy-web.html").replace('<img id="noattr"', `${extra}<img id="noattr"`));
+    await page.setContent(`<!doctype html><html><head><title>t</title></head><body><main>${extra}<div role="button" tabindex="0">Save</div><img alt="" src="${px}" style="width:5px"><form><input type="email" name="email" aria-label="Email"></form></main></body></html>`);
     const m = (await page.evaluate(`(${src})()`)).modern;
     return toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "no-preference", modern: m, contrast: [], targets: [] }] }).filter((f) => f.rule.startsWith("modern-")).map((f) => f.id).sort();
   };
-  const before = await ids(""), after = await ids('<img alt="" id="added" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" style="width:10px">');
-  assert.ok(before.length >= 10);
-  assert.deepEqual(before.filter((i) => !after.includes(i)), [], "ids that disappeared when a sibling was inserted");
+  const before = await ids(""), after = await ids(`<div role="button" tabindex="0">Cancel</div><img alt="" src="${px}" style="width:7px"><p>new</p>`);
+  assert.ok(before.length >= 3, `${before.length} findings`);
+  assert.deepEqual(before.filter((i) => !after.includes(i)), [], "ids that disappeared when siblings were inserted before the elements");
+});
+
+test("modern: page-level findings do not take their id from the page text", async () => {
+  const ids = async (title) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.setContent(`<!doctype html><html><head><title>${title}</title><style>@media (prefers-color-scheme: dark){body{background:#111}}</style></head><body><h1>${title}</h1></body></html>`);
+    const m = (await page.evaluate(`(${src})()`)).modern;
+    return toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "no-preference", modern: m, contrast: [], targets: [] }] }).map((f) => f.id);
+  };
+  const a = await ids("First title"), b = await ids("A different title");
+  assert.ok(a.length >= 1);
+  assert.deepEqual(a, b);
 });
 
 test("modern: strings from the page are clipped", async () => {

@@ -47,7 +47,7 @@ RULES = [
     ("create-event", "js", "js", R(r"document\.createEvent\(|\.init(Custom|UI|Mouse|Keyboard)?Event\("), "Minor", "legacy createEvent and init*Event; the Event constructors", {}),
     ("error-cause-assign", "js", "js", R(r"\b(err|error|e)\.cause\s*="), "Minor", "cause attached by hand; new Error(message, { cause })", {}),
     ("group-by-reduce", "js", "js", R(r"\.reduce\(\s*\(\s*\w+\s*,\s*\w+\s*\)\s*=>[^\n]{0,300}\|\|\s*\[\s*\]"), "Minor", "grouping by reduce; Object.groupBy()", {}),
-    ("promise-deferred", "js", "js", R(r"new Promise\(\s*\(?\s*(\w+)\s*,\s*(\w+)\s*\)?\s*=>\s*\{\s*\w+\s*=\s*\1\s*;?\s*\w+\s*=\s*\2", re.S), "Minor", "deferred promise with resolve and reject assigned outside; Promise.withResolvers()", dict(multi=True)),
+    ("promise-deferred", "js", "js", R(r"new Promise\(\s{0,20}\(?\s{0,20}(\w+)\s{0,20},\s{0,20}(\w+)\s{0,20}\)?\s{0,20}=>\s{0,20}\{\s{0,20}\w+\s{0,20}=\s{0,20}\1\s{0,20};?\s{0,20}\w+\s{0,20}=\s{0,20}\2", re.S), "Minor", "deferred promise with resolve and reject assigned outside; Promise.withResolvers()", dict(multi=True)),
     ("remove-children-loop", "js", "js", R(r"while\s*\(\s*[\w.]+\.(firstChild|lastChild)\s*\)"), "Minor", "loop that removes children one by one; replaceChildren()", {}),
     ("inner-html-clear", "js", "js", R(r"""\.innerHTML\s*=\s*(['"`])\1"""), "Minor", "innerHTML = '' to empty a node; replaceChildren()", {}),
     ("json-deep-clone", "js", "js", R(r"JSON\.parse\(\s*JSON\.stringify\("), "Minor", "JSON round trip as a deep copy; structuredClone()", {}),
@@ -74,10 +74,10 @@ RULES = [
     ("document-write-eval", "security", "js", R(r"document\.write\(|[^.\w]eval\("), "Major", "document.write or eval", {}),
     ("autoplay-no-controls", "motion", "html", R(r"<(video|audio)\b[^>]{0,400}\bautoplay\b"), "Minor", "autoplay media with no controls attribute: WCAG 2.2.2 wants a pause control past 5 seconds", dict(skip=R(r"\bcontrols\b"))),
     ("filter-recolor-icon", "icons", "css", R(r"filter\s*:\s*invert\([^)]{0,40}\)\s*sepia"), "Minor", "icon recoloured by a filter chain (invert, sepia, hue-rotate); a mask-image icon or inline SVG takes currentColor", {}),
-    ("checkbox-restyle", "checkbox", "css", R(r"(opacity\s*:\s*0\b|appearance\s*:\s*none)"), "Minor", "native checkbox hidden or reset and redrawn with a label pseudo-element; style the native input with accent-color or appearance", dict(selector=R(r"type\s*=\s*[\"']?checkbox"))),
-    ("switch-role-on-checkbox", "switch", "html", R(r"<input\b(?=[^>]{0,300}type\s*=\s*[\"']checkbox)(?=[^>]{0,300}role\s*=\s*[\"']switch)(?![^>]{0,300}\sswitch[\s>/=])[^>]{0,300}>"), "Minor", "checkbox with role=switch and no switch attribute; add the switch attribute (Safari) and keep role=switch as the fallback for other engines", {}),
+    ("checkbox-restyle", "checkbox", "css", R(r"opacity\s*:\s*0\b"), "Minor", "native checkbox hidden with opacity 0 and redrawn by a sibling label pseudo-element; style the native input (accent-color, or appearance: none on the input itself)", dict(selector=R(r"type\s*=\s*[\"']?checkbox"), need=R(r"checkbox[^{]{0,100}(\+|~)\s{0,5}(label|span)[^{]{0,60}::?(before|after)"))),
+    ("switch-role-on-checkbox", "switch", "html", R(r"<input\b[^>]{0,400}>", re.S), "Minor", "checkbox with role=switch and no switch attribute; add the switch attribute (Safari) and keep role=switch as the fallback for other engines", dict(multi=True, pred=lambda t, a: re.search(r"type\s*=\s*[\"']?checkbox", t, re.I) and re.search(r"role\s*=\s*[\"']?switch", t, re.I) and "switch" not in a)),
     ("dialog-click-outside", "dialog", "js", R(r"\.target\s*===?\s*\w*(dialog|modal|dlg)\w*"), "Minor", "click handler that tests the target against the dialog to dismiss it; closedby=\"any\" does it natively (needs a click-outside fallback outside Chrome and Edge)", {}),
-    ("password-no-autocomplete", "autofill-sign-in-form", "html", R(r"<input\b[^>]{0,400}type\s*=\s*[\"']password"), "Minor", "password field with no autocomplete token (current-password on sign-in, new-password on sign-up)", dict(skip=R(r"autocomplete\s*="))),
+    ("password-no-autocomplete", "autofill-sign-in-form", "html", R(r"<input\b[^>]{0,400}>", re.S), "Minor", "password field with no autocomplete token (current-password on sign-in, new-password on sign-up)", dict(multi=True, pred=lambda t, a: re.search(r"type\s*=\s*[\"']?password", t, re.I) and "autocomplete" not in a)),
 ]
 RULE_NAMES = {r[0] for r in RULES}
 LINE_CAP = 2000  # a line longer than this is skipped: regex time on one line can grow with its square
@@ -103,6 +103,12 @@ def wanted(p):
 
 def is_comment(line):
     return line.lstrip().startswith("//")
+
+
+def attr_names(tag):
+    """Lower-case attribute names of one tag, read outside quoted values (a word inside aria-label is not an attribute)."""
+    bare = re.sub(r'"[^"]*"|\'[^\']*\'', '""', tag)
+    return {n.lower() for n in re.findall(r"[\s/]([A-Za-z_:][\w:.-]*)(?=[\s=/>])", bare)}
 
 
 def blank_comments(text):
@@ -147,8 +153,13 @@ def scan_file(rel, text, project, out):
         if "project_unless" in opt and project["has"].get(name):
             continue
         add = lambda n, extra="": out.append({"rule": name, "guide": guide, "file": rel, "line": n, "hint": hint, "detail": detail + extra})
+        if "need" in opt and not opt["need"].search(text):
+            continue
         if opt.get("multi"):
             for m in pat.finditer(text[:MULTI_CAP]):
+                tag = m.group()
+                if "pred" in opt and not opt["pred"](tag, attr_names(tag)):
+                    continue
                 add(text.count("\n", 0, m.start()) + 1)
             continue
         if opt.get("stagger"):
