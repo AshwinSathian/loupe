@@ -1,6 +1,6 @@
 {
   "name": "loupe-review",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "Design review for coding agents that measures before it judges. This package is the measuring without a model: contrast, targets, keyboard focus and traps, accessible names, reflow, text spacing and localization stress, with baselines for CI. Part of the loupe design-review skill for Claude Code.",
   "keywords": [
     "accessibility",
