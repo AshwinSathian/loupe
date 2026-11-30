@@ -1,6 +1,6 @@
 # loupe
 
-[![CI](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml/badge.svg)](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/loupe-review?label=npm%20loupe-review)](https://www.npmjs.com/package/loupe-review) [![npm provenance](https://img.shields.io/badge/npm-signed%20provenance-2ea44f)](#supply-chain) [![License: MIT](https://img.shields.io/github/license/AshwinSathian/loupe)](https://github.com/AshwinSathian/loupe/blob/main/LICENSE)
+[![CI](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml/badge.svg)](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/loupe-review?label=npm%20loupe-review)](https://www.npmjs.com/package/loupe-review) [![License: MIT](https://img.shields.io/github/license/AshwinSathian/loupe)](https://github.com/AshwinSathian/loupe/blob/main/LICENSE)
 
 **Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines and the research around them, measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly Apple states each rule it cites, and tells you when a screen looks like every other template.
 
@@ -10,8 +10,7 @@ For developers who ask Claude Code, Codex, Cursor or Gemini CLI to review UI and
 
 *Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 10 warnings are summarised.*
 
-> [!NOTE]
-> What it is not: no score, far fewer rules than axe-core, and model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; judges preferred its reviews in 6 of 9 pairs ([details](#how-it-was-tested)). loupe is independent and not affiliated with Apple ([NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE)).
+> **What it is not:** no score, far fewer rules than axe-core, and model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; judges preferred its reviews in 6 of 9 pairs ([details](#how-it-was-tested)). loupe is independent and not affiliated with Apple ([NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE)).
 
 ## Quick start
 
@@ -203,8 +202,10 @@ Finding ids come from the rule, the role, the text and the colours, not the elem
 | `--baseline <file>` | Compare with a baseline: new, fixed and still-present findings |
 | `--update-baseline` | Write the current findings to the baseline file |
 | `--fail-on new\|any\|none` | What fails the run (default `new` with a baseline, else `any`) |
+| `--timeout <ms>` | Navigation timeout (default 30000) |
 | `--allow-file` | Allow `file:` URLs |
 | `--allow-error-status` | Measure pages that answer HTTP 400 or higher. By default such a page is a load error (exit code 2), because an error page has few problems of its own and would pass |
+| `-h`, `--help`, `-v`, `--version` | Usage, and the version |
 
 </details>
 
@@ -335,7 +336,8 @@ references/apple/          paraphrased digests of Apple's guidance, tagged MUST 
 references/augment/        outside research, each check labelled against Apple;
                            modern-web-*.md: Chrome's Modern Web Guidance, one entry per guide
 references/slop-catalog.md dated catalog of template tells, kept apart from Apple's rules
-scripts/                   measure, keyboard and stress runners, type-eval.js, swift_scan.py, tokens.py, contrast.py
+references/writing.md      interface copy rules
+scripts/                   measure, keyboard and stress runners, type-eval.js, swift_scan.py, tokens.py, contrast.py, png_contrast.py
 bin/, lib/                 the CLI and its finding ids, severities and baseline diff
 gemini-extension.json      the Gemini CLI extension manifest; tools/build_extension.py builds its release archive
 research/digests/          the source digests the references were built from, with their sources

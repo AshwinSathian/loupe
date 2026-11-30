@@ -65,7 +65,7 @@ Checks: C4
 
 ### S5: Docs, site, eval case, version 2.3.0 [done]
 Goal: README, CHANGELOG, site pages, eval case, `docs/comparison.md` and all version files agree; numbers come from the fixtures.
-Touch: `README.md`, `CHANGELOG.md`, `package.json`, `npm-shrinkwrap.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `gemini-extension.json`, `evals/cases.md`, `former-site/src/pages/method.astro`, `former-site/src/pages/faq.astro`, `former-site/src/pages/llms.txt.ts`, `docs/comparison.md`
+Touch: `README.md`, `CHANGELOG.md`, `package.json`, `npm-shrinkwrap.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `gemini-extension.json`, `evals/cases.md`, the former website, the former website, the former website, `docs/comparison.md`
 Checks: C8
 - Risk: the site claims coverage the code lacks. Detect: the numbers test in C2. Fallback: cut the claim.
 

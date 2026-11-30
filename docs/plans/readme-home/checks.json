@@ -55,7 +55,7 @@
    "id": "C5",
    "slice": "S2",
    "kind": "e2e",
-   "cmd": "grep -c 'misses: 0' docs/plans/readme-home/cold-read.md",
+   "cmd": "grep -c '^misses: 0 (agent' docs/plans/readme-home/cold-read.md",
    "expect": {
     "exit": 0,
     "stdout": "^3$"
@@ -81,7 +81,7 @@
    "id": "C7",
    "slice": "S5",
    "kind": "e2e",
-   "cmd": "sh -c '! curl -fsS --max-time 15 https://loupe.ashwinsathian.com >/dev/null 2>&1'",
+   "cmd": "sh -c 'curl -fsS --max-time 15 -o /dev/null https://ashwinsathian.com && ! curl -fsS --max-time 15 -o /dev/null https://loupe.ashwinsathian.com'",
    "expect": {
     "exit": 0
    },
@@ -130,7 +130,7 @@
    "id": "C11",
    "slice": "S5",
    "kind": "e2e",
-   "cmd": "sh -c '! dig +short loupe.ashwinsathian.com | grep -q .'",
+   "cmd": "sh -c 'dig +short NS ashwinsathian.com | grep -q cloudflare && ! dig +short loupe.ashwinsathian.com | grep -q .'",
    "expect": {
     "exit": 0
    },
@@ -166,7 +166,7 @@
    "id": "C14",
    "slice": "S5",
    "kind": "e2e",
-   "cmd": "sh -c 'cd /private/tmp/claude-501 && diff <(jq -S \"[.[]|select(.hostname!=\\\"loupe.ashwinsathian.com\\\")]\" cf-domains-before.json) <(jq -S \".\" cf-domains-after.json)'",
+   "cmd": "sh -c 'diff <(jq -S \"[.[]|select(.hostname!=\\\"loupe.ashwinsathian.com\\\")]\" docs/plans/readme-home/cf-domains-before.json) <(jq -S \".\" docs/plans/readme-home/cf-domains-after.json)'",
    "expect": {
     "exit": 0
    },

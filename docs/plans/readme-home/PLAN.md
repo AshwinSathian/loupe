@@ -1,7 +1,7 @@
 # Remove the website; README becomes loupe's home and primary docs
 
-Status: draft · Tier: full · Baseline: c5e13df · Updated: 2026-11-30
-Now: S1 committed locally (1dd4de3), S2 next.
+Status: approved · Tier: full · Baseline: c5e13df · Updated: 2026-11-30
+Now: S3 (PR). Next: S4 release 2.3.1, then S5 Cloudflare teardown.
 
 ## Outcome
 The repo has no website: no `site/`, no reference to loupe.ashwinsathian.com, and the Cloudflare Worker `loupe-site` and its custom domain are gone. README.md is the one place a reader needs: what loupe is, proof, install for four agents, method, tests with real numbers, FAQ, comparison, privacy, CLI and Action.
@@ -41,15 +41,15 @@ Done when:
 
 ## Slices
 
-### S1: Remove the site, keep the bookmarklet, guard against return [todo]
+### S1: Remove the site, keep the bookmarklet, guard against return [done]
 Goal: repo has no site (`site/` and `.gitattributes` deleted); CI, dependabot, ignore files, metadata and history are clean; bookmarklet works from the repo; the ruleset no longer requires "Site builds".
 Touch: `README.md` (link scrub only), `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.gitignore`, `package.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/comparison.md`, `docs/plans/**` (history lines), `test/modern-web.test.mjs`, `tools/make-bookmarklet.mjs (new)`, `tools/bookmarklet/panel.js (new)`, `test/no-site.test.mjs (new)`, `test/bookmarklet.test.mjs (new)`
 Checks: C1, C2, C6, C15
 - Risk: ruleset edit blocks the PR if done in the wrong order. Detect: `gh api` shows required contexts. Fallback: owner bypass actor exists (repo admin).
 - Risk: modern-web test loses its method.astro assertion. Detect: test diff. Fallback: README already asserted in the same test; keep that.
 
-### S2: README rewrite [todo]
-Goal: README is the home page and primary doc and passes the 12-point rubric in `docs/plans/readme-home/research.md` (section 5); proof on first screen; install for four agents; progressive disclosure; absolute URLs; dark/light images with alt text.
+### S2: README rewrite [done]
+Goal: README is the home page and primary doc and passes the 12-point rubric in `docs/plans/readme-home/research.md` (section 5); proof on first screen; install for four agents; progressive disclosure; absolute URLs; images with alt text and a 100 KB budget (the one image is a dark terminal capture, fine in both themes).
 Touch: `README.md`, `docs/media/*` (new/optimised), `tools/make-demo.mjs` (only if the demo needs regenerating), `test/readme.test.mjs (new)`, `tools/check-readme-links.mjs (new)`, `docs/plans/readme-home/cold-read.md (new)`
 Checks: C4, C5, C9
 - Risk: a number in the README drifts from evals. Detect: `test/readme.test.mjs`. Fallback: remove the number.
@@ -68,7 +68,7 @@ Checks: C8, C10, C12
 - Risk: version test disagrees across files. Detect: `npm test`. Fallback: fix the file named.
 
 ### S5: Cloudflare teardown [todo]
-Goal: only after PR #N is MERGED and 2.3.1 is out: Worker and binding deleted in account 5e8cabf1f94e15e681dfe58d4164a8ed (never bb100a1b…); DNS gone; the other 18 bindings byte-identical to the saved before-list.
+Goal: only after PR #N is MERGED and 2.3.1 is out: Worker and binding deleted in account 5e8cabf1f94e15e681dfe58d4164a8ed (never bb100a1b…); DNS gone; the other 18 bindings identical to `cf-domains-before.json` (saved in this folder).
 Touch: `docs/plans/readme-home/PLAN.md`
 Checks: C13, C7, C11, C14
 - Risk: delete removes a wrong binding. Detect: before/after diff of `workers/domains` list (19 bindings before, 18 after, the 18 identical). Fallback: redeploy from `site-final` only for loupe; others were never touched.
@@ -77,3 +77,4 @@ Checks: C13, C7, C11, C14
 - 2026-11-30: Plan started at c5e13df.
 - 2026-11-30: `site-final` tag pushed (f6890ba) before any deletion. Owner approved: delete after merge, port bookmarklet, cut 2.3.1.
 - 2026-11-30: jig-reviewer plan review found 10 issues, all taken: exemptions named, README link scrub into S1, FAQ/method source corrected, C5 needs 3 clean lines, offline vs live link checks split, teardown gated on merge + before/after diff, S4/S5 swapped, ruleset check added.
+- 2026-11-30: S1 and S2 built. Cold read: 3 agents, misses 0. jig-reviewer diff review found 9 (4 important): history path rewritten as prose and `former-site` banned, guard swallow fixed, lead-sentence test now checks counts, C5 backed by recorded answers, C7/C11 positive, before-list saved, `[!NOTE]` and static provenance badge dropped, CLI options and two repo-tree lines restored. Social preview image at docs/media/social-preview.png (owner uploads it: no API).

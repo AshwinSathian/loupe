@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 
 const root = new URL("..", import.meta.url).pathname;
 const read = (p) => readFileSync(root + p, "utf8");
@@ -42,7 +42,7 @@ test("one h1, and headings never skip a level", () => {
   levels.reduce((prev, l) => { assert.ok(l <= prev + 1, `h${prev} then h${l}`); return l; });
 });
 
-test("badges stay few", () => {
+test("badges stay few and real (CI, npm, licence)", () => {
   assert.ok([...readme.matchAll(/!\[[^\]]*\]\(https:\/\/(?:img\.shields\.io|github\.com\/[^)]*badge\.svg)/g)].length <= 4);
 });
 
@@ -64,7 +64,12 @@ test("quoted eval numbers match their source files", () => {
   assert.match(result, /0 \| yes/); // no Blockers on the control
 });
 
-test("the one-sentence claim matches the package description's lead", () => {
+test("the lead sentence stays short, and the counts it leans on match their sources", () => {
+  assert.match(readme, /covers 11 ACT rules/);
+  assert.match(read("evals/heldout/notes.md"), /put 10 findings in their top severity tier|10 findings in their top severity tier/);
+  assert.match(readme, /put 10 findings in their top tier/);
+  assert.match(readme, /all 18 reports/);
+  assert.equal(readdirSync(root + "evals/heldout/runs", { recursive: true }).filter((f) => /\.md$/.test(f)).length, 18);
   const lead = /^\*\*(.+?)\*\*/m.exec(readme)[1];
   assert.ok(lead.length < 120, `${lead.length} characters`);
 });
