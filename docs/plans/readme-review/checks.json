@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "checks": [
+    { "id": "C1", "slice": "S1", "kind": "acceptance", "cmd": "node --test test/readme.test.mjs", "expect": { "exit": 0, "stdout": "fail 0" }, "timeout_s": 60, "fast": true, "protects": [] },
+    { "id": "C2", "slice": "S1", "kind": "regression", "cmd": "npm test", "expect": { "exit": 0 }, "timeout_s": 600, "fast": false, "protects": [] },
+    { "id": "C3", "slice": "S1", "kind": "acceptance", "cmd": "grep -c '^- finding .*: fixed\\|^- finding .*: answered' docs/plans/readme-review/reviews.md", "expect": { "exit": 0, "stdout": "^[1-9]" }, "timeout_s": 10, "fast": true, "protects": [] },
+    { "id": "C4", "slice": "S2", "kind": "e2e", "cmd": "sh -c '! curl -fsS https://raw.githubusercontent.com/AshwinSathian/loupe-action/main/README.md | grep -q loupe.ashwinsathian.com && ! curl -fsS https://ashwinsathian.com/projects/loupe | grep -q loupe.ashwinsathian.com'", "expect": { "exit": 0 }, "timeout_s": 60, "fast": false, "protects": [] }
+  ]
+}

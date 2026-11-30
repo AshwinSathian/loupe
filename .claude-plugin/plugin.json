@@ -3,7 +3,7 @@
   "name": "loupe",
   "displayName": "loupe",
   "version": "2.3.1",
-  "description": "Design review for Claude Code: checks UI and UX against Apple's Human Interface Guidelines and the research around them, measures contrast, targets, keyboard focus, names, reflow, text spacing and localization in the running app, scans native source, and flags template-made interfaces. Includes a CLI for CI. iOS, iPadOS, macOS and the web. Independent; not affiliated with Apple.",
+  "description": "Design review for Claude Code: checks UI and UX against Apple's Human Interface Guidelines (HIG), the research around them and, for the web, Chrome's Modern Web Guidance (MWG), measures contrast, targets, keyboard focus, names, reflow, text spacing and localization in the running app, scans native source, and flags template-made interfaces. Includes a CLI for CI. iOS, iPadOS, macOS and the web. Independent; not affiliated with Apple.",
   "author": {
     "name": "Ashwin Sathian",
     "url": "https://ashwinsathian.com/"
