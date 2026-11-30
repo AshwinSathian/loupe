@@ -18,7 +18,7 @@ Then any assumptions (inferred profile keys, including `register`), and Run note
 |---|---|---|---|---|---|
 
 - A finding names the element and the screen (or route/file). "Improve hierarchy" is not a finding.
-- Fix is concrete and, for copy findings, includes a rewrite in the product's voice.
+- Fix is concrete and, for copy findings, includes a rewrite in the product's voice. A fix that follows a modern-web entry names its guide id (`dialog`, `field-sizing`, `validate-input-after-interaction`), the replacement and the fallback the entry requires for the profile's `browser_support`; where a removal does it (a script or dependency a native feature replaces), the fix is the removal.
 - Sort by Impact (Blocker, Major, Minor, Polish), then the Apple column in this order: MUST, SHOULD, CONSIDER, Web, Research, Taste.
 - Caps per unit: screen 15, flow 25, whole app 40, design system 30. Polish beyond the cap is grouped into one row ("+N polish: ..."). Do not drop higher-impact findings to fit; merge duplicates first.
 - Under the table: `waived: N` (findings matched by profile waivers, not listed).
@@ -102,6 +102,7 @@ One row per check family, so the reader sees what was checked and how. Status: *
 | Empty, loading, error, offline | | |
 | Reading order for screen readers | | |
 | Template tells | | |
+| Modern platform (Modern Web Guidance, web targets) | | |
 
 Under the table, one line: automated checks find only part of what an accessibility audit finds, so a Measured row with no failures says that check passed, not that the product is accessible.
 
@@ -111,4 +112,4 @@ States and behaviors not seen: stress states not driven, platforms not run, flow
 
 ## 11. Offer
 
-Which findings can be fixed in code now, grouped (for example "all copy rewrites", "contrast tokens", "target sizes"), and ask before editing. Say which need design decisions first. Then a short Guardrails list: for each root-cause cluster and each measured failure that could recur (contrast, targets, names, focus, reflow), the check that would catch it next time, chosen from what the repo already runs: `loupe-review --baseline` in CI or the Loupe Review action, a rule in its existing lint config, a token or component change that removes the error class. A guardrail that needs a new dependency is marked as such. Skip the list when nothing could recur. Enhancements and reworks need the user's call: offer to build an enhancement, or a throwaway prototype of a rework's smallest experiment. Never ask for code: list, as optional, what more input (source, a running URL, a booted simulator) would let the skill verify.
+Which findings can be fixed in code now, grouped (for example "all copy rewrites", "contrast tokens", "target sizes"), and ask before editing. Say which need design decisions first. Then a short Guardrails list: for each root-cause cluster and each measured failure that could recur (contrast, targets, names, focus, reflow), the check that would catch it next time, chosen from what the repo already runs: `loupe-review --baseline` in CI or the Loupe Review action, a rule in its existing lint config, a token or component change that removes the error class. A guardrail that needs a new dependency is marked as such. Skip the list when nothing could recur. For modern-web findings, name the guide id so the user's agent can retrieve it, and the fallback to keep. Enhancements and reworks need the user's call: offer to build an enhancement, or a throwaway prototype of a rework's smallest experiment. Never ask for code: list, as optional, what more input (source, a running URL, a booted simulator) would let the skill verify.

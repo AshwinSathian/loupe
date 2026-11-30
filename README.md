@@ -27,6 +27,7 @@ iOS, iPadOS, macOS, iPhone Duo and the web, in SwiftUI, UIKit, React, Next.js, R
 - [Install](#install) · [Other agents](#other-agents)
 - [Using it](#using-it)
 - [What it measures](#what-it-measures)
+- [Modern web platform](#modern-web-platform)
 - [The CLI and GitHub Action](#the-cli-and-github-action)
 - [How it was tested](#how-it-was-tested)
 - [What it will and won't do](#what-it-will-and-wont-do)
@@ -132,6 +133,8 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 | Running web app | Text contrast after compositing, targets with the WCAG 2.5.8 spacing exception, type sizes, motion that ignores reduced motion, template tells; at 390, 820 and 1440 px, light and dark, reduced motion on and off | [`measure-runner.js`](scripts/measure-runner.js) |
 | Running web app | A keyboard walk with real Tab presses: accessible names, visible focus, focus hidden under fixed bars, keyboard traps, reading order | [`interact-runner.js`](scripts/interact-runner.js) |
 | Running web app | Stress modes, each undone afterwards: 320 px reflow, WCAG text spacing, 200% text, pseudo-localized text 40% longer, right-to-left | [`stress-runner.js`](scripts/stress-runner.js) |
+| Running web app | Legacy web patterns a native feature now replaces, found in the DOM: zoom disabled, ARIA roles on divs, images without size, lazy-loaded hero images, personal fields without `autocomplete`, card and one-time-code inputs, hidden overflow, missing `color-scheme`, `100vh` heights, third-party scripts without `integrity`, stacked fixed bars, autoplay with no controls (warnings, each naming its guide) | `modern` in [`measure.js`](scripts/measure.js) |
+| Web source (HTML, CSS, JS, TS, JSX, Vue, Svelte, Astro) | 46 source rules for legacy patterns, each a file and line naming the guide that holds the replacement | [`web_scan.py`](scripts/web_scan.py) |
 | Typefaces | Confusable glyphs (I and l), x-height, tabular figures, script coverage | [`type-eval.js`](scripts/type-eval.js) |
 | SwiftUI, UIKit, React Native source | Fixed font sizes, Dynamic Type caps, images read aloud by file name, tap gestures with no button trait; which SDK the app is built with, which decides the Liquid Glass checks | [`swift_scan.py`](scripts/swift_scan.py) |
 | Booted simulator | Screenshots in light, dark and AX5 text, double-length strings and right-to-left, through Xcode's launch arguments | `xcrun simctl` |
@@ -139,6 +142,19 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 | Screenshots | Contrast sampled from pixels | [`png_contrast.py`](scripts/png_contrast.py) |
 
 Everything else is judged, and the report says which is which.
+
+## Modern web platform
+
+For web targets loupe also reads Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), the guides that steer coding agents from legacy patterns to what the platform now does natively. All 210 guides, and the 23 Chrome-extension guides, are summarised under `references/augment/modern-web-*.md`, one entry per guide with the legacy pattern, the platform-native replacement, the gotchas, how to detect it, and the fallback. The passes load the sections that apply; a finding names the guide id, and a removal (a dialog library, a tooltip script, a textarea autosizer) is proposed before an addition.
+
+How it stays honest:
+
+- **WCAG and Apple still outrank it.** A modern-web finding shows Research (Web when WCAG-backed) and caps at Major; a Blocker still needs a measured or source-confirmed WCAG A/AA failure. Where a guide's own sample code breaks WCAG or another guide, each file's last section says so, and loupe never copies the sample.
+- **Support is a policy, not a guess.** A feature that is not Baseline widely available is never a defect when absent, only when used without its fallback. `browser_support` in `.loupe.md` (or a `Browser Support:` line in `AGENTS.md`, the guides' own convention) sets the bar.
+- **Detection is accounted for.** The guides ship 52 `legacy-scan` rules. Each one is mapped to a DOM check, a source rule, or "by eye" with a reason, and a test fails if one is missing.
+- **Nothing is fetched or run from the guides' package.** loupe does not call `npx modern-web-guidance`. If you already use that skill, loupe names the guide id so your agent can read its full code.
+
+The guides are © Google under CC BY 4.0, partly derived from MDN, W3C, WHATWG and IETF material; loupe's files summarise and modify them (see [NOTICE](NOTICE)).
 
 ## The CLI and GitHub Action
 
@@ -244,7 +260,8 @@ Text that loupe reads from your pages and from the web reaches the model as evid
 SKILL.md                   the workflow and the rules (under 5,000 tokens)
 references/workflow-*.md   detail for each step, loaded when the step runs
 references/apple/          paraphrased digests of Apple's guidance, tagged MUST / SHOULD / CONSIDER
-references/augment/        outside research, each check labelled against Apple; red team, landscape, typography
+references/augment/        outside research, each check labelled against Apple; red team, landscape, typography;
+                           modern-web-*.md: Chrome's Modern Web Guidance, one entry per guide
 references/slop-catalog.md dated catalog of template tells, kept apart from Apple's rules
 references/writing.md      interface copy rules
 scripts/                   measure, keyboard and stress runners, type-eval.js, swift_scan.py, tokens.py, contrast.py, png_contrast.py
@@ -268,4 +285,4 @@ Reports of wrong findings and outdated rules help most. [CONTRIBUTING.md](CONTRI
 
 ## License
 
-MIT for the code and the original text. Quoted and summarised material from Apple and other sources stays with its owners; see [NOTICE](NOTICE).
+MIT for the code and the original text. Quoted and summarised material from Apple and other sources stays with its owners; the `modern-web-*` references and digests adapt Chrome's Modern Web Guidance under CC BY 4.0; see [NOTICE](NOTICE).

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modern web</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; overflow-x: clip; }
+  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } }
+  .hero { min-height: 100dvh; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 48px; background: #eee; }
+  .box { position: relative; aspect-ratio: 2 / 1; width: 200px; }
+  .box img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .below { margin-top: 2000px; }
+</style>
+<script src="https://cdn.invalid/lib.js" integrity="sha384-AAAA" crossorigin="anonymous" async></script>
+</head>
+<body>
+<div class="bar">Header</div>
+<nav><ul><li><a href="/">Home</a></li></ul></nav>
+<main class="hero" style="padding: 70px 0">
+  <button type="button">Save</button>
+  <dialog open aria-label="Settings">Settings</dialog>
+  <progress value="40" max="100"></progress>
+  <input id="sw" type="checkbox" role="switch" aria-label="Dark">
+  <fancy-button role="button" tabindex="0">Custom</fancy-button>
+  <img alt="" width="1" height="1" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" style="width:300px;height:300px">
+  <div class="box"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="></div>
+  <form>
+    <input type="email" name="email" autocomplete="email" aria-label="Email">
+    <input type="search" name="q" aria-label="Search">
+    <div role="search"><input type="text" name="address-filter" aria-label="Filter addresses"></div>
+    <input type="text" name="street" autocomplete="off" style="display:none" aria-label="Trap">
+    <input type="text" inputmode="numeric" name="card" autocomplete="cc-number" aria-label="Card number">
+    <input type="text" inputmode="numeric" name="otp" autocomplete="one-time-code" aria-label="Code">
+  </form>
+  <video autoplay muted loop controls width="100" height="50"></video>
+</main>
+<img class="below" alt="" loading="lazy" width="300" height="300" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==">
+</body>
+</html>

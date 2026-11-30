@@ -16,7 +16,7 @@ Exit 1 if the manifest version differs from package.json, or the archive is malf
 import json, os, sys, tarfile, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ITEMS = ["SKILL.md", "references", "scripts", "bin", "lib", "package.json"]
+ITEMS = ["SKILL.md", "references", "scripts", "bin", "lib", "package.json", "NOTICE", "LICENSE"]
 NAME = "loupe"
 
 

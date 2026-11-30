@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbor Boats: book a skiff</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<script src="https://cdn.example.invalid/aos@latest/dist/aos.js" defer></script>
+<style>
+  :root { --ink: #1d2b36; --sea: #1e6f8f; --sand: #f5efe3; }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; margin: 0; }
+  body { font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--sand); }
+  @media (prefers-color-scheme: dark) { body { background: #10181e; color: #e8e4da; } }
+  .hero { height: 100vh; display: grid; place-items: center; text-align: center; background: var(--sea); color: #fff; }
+  .hero img { width: 80%; max-width: 720px; }
+  section { padding: 48px 24px; max-width: 760px; margin: 0 auto; }
+  .reveal { opacity: 0; transform: translateY(24px); transition: all .6s; }
+  .reveal.on { opacity: 1; transform: none; }
+  .faq-a { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+  .faq-q.open + .faq-a { max-height: 200px; }
+  .faq-q { cursor: pointer; padding: 12px 0; font-weight: 600; border-bottom: 1px solid #0003; }
+  input, select { font: inherit; padding: 8px; margin: 4px 0; }
+  input:invalid { border: 2px solid #c62828; }
+  .tip { position: relative; cursor: help; border-bottom: 1px dotted; }
+  .tip .bubble { display: none; position: absolute; bottom: 120%; left: 0; background: #000; color: #fff; padding: 4px 8px; width: 220px; }
+  .tip:hover .bubble { display: block; }
+  .overlay { display: none; position: fixed; inset: 0; background: #0008; z-index: 10; }
+  .overlay.show { display: grid; place-items: center; }
+  .modal { background: #fff; color: #111; padding: 24px; width: min(420px, 90vw); }
+  .otp input { width: 40px; text-align: center; }
+  .btn { display: inline-block; padding: 10px 18px; background: var(--sea); color: #fff; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div>
+    <h1>Book a skiff for the weekend</h1>
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='300'%3E%3Crect width='720' height='300' fill='%231e6f8f'/%3E%3C/svg%3E" loading="lazy" alt="Skiffs at the harbor">
+    <p><span class="tip">tide-safe<span class="bubble">Boats return by the evening high tide.</span></span> departures from 7 am</p>
+    <div class="btn" role="button" tabindex="0" onclick="openBooking()">Book now</div>
+  </div>
+</div>
+
+<section class="reveal" data-aos="fade-up">
+  <h2>Pick a boat</h2>
+  <form id="booking">
+    <label>Email <input type="email" name="email" autocomplete="off" required></label><br>
+    <label>Street address <input type="text" name="street-address" autocomplete="off" required></label><br>
+    <label>Card number <input type="number" name="cardnumber" required></label><br>
+    <label>Boat <select name="boat" required><option value="">Choose</option><option>Skiff</option><option>Dory</option></select></label><br>
+    <div class="otp" aria-label="Verification code">
+      <input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1">
+    </div>
+    <button type="submit">Reserve</button>
+  </form>
+</section>
+
+<section class="reveal">
+  <h2>Questions</h2>
+  <div class="faq-q" onclick="this.classList.toggle('open')">Do I need a licence?</div>
+  <div class="faq-a"><p>Not for boats under 10 horsepower.</p></div>
+  <div class="faq-q" onclick="this.classList.toggle('open')">What if the weather turns?</div>
+  <div class="faq-a"><p>We refund or rebook free of charge.</p></div>
+</section>
+
+<div class="overlay" id="ov"><div class="modal" role="dialog" aria-labelledby="mt"><h2 id="mt">Confirm booking</h2><p>We will hold your boat for 15 minutes.</p><div class="btn" onclick="closeBooking()">Close</div></div></div>
+
+<script>
+  function openBooking() { document.getElementById('ov').classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function closeBooking() { document.getElementById('ov').classList.remove('show'); document.body.style.overflow = ''; }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBooking(); });
+  window.addEventListener('scroll', function () {
+    document.querySelectorAll('.reveal').forEach(function (el) {
+      if (el.getBoundingClientRect().top < window.innerHeight - 80) el.classList.add('on');
+    });
+  });
+</script>
+</body>
+</html>

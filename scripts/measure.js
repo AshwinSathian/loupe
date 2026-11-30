@@ -303,6 +303,8 @@
   // reducedMotionRule false with unreadableSheets > 0 is unverified: a cross-origin sheet may hold it.
   const RM = "prefers-reduced-motion";
   let reducedMotionRule = false, unreadableSheets = 0;
+  let darkRule = false; // a prefers-color-scheme rule exists (modern: color-scheme-undeclared)
+  const vhRules = new Set(); // selectors of matched rules sizing height in vh (modern: vh-height)
   const logicalProps = { physical: 0, logical: 0 };
   const SIDES = [["margin-left", "margin-right", "physical"], ["padding-left", "padding-right", "physical"], ["left", "right", "physical"],
     ["margin-inline-start", "margin-inline-end", "logical"], ["padding-inline-start", "padding-inline-end", "logical"], ["inset-inline-start", "inset-inline-end", "logical"]];
@@ -320,7 +322,11 @@
     const scan = (list) => {
       for (const r of list) {
         if ((r instanceof CSSMediaRule && r.conditionText.includes(RM)) || (r instanceof CSSImportRule && r.media.mediaText.includes(RM))) reducedMotionRule = true;
-        if (r instanceof CSSStyleRule && matches(r.selectorText)) countSides(r.style);
+        if (r instanceof CSSMediaRule && r.conditionText.includes("prefers-color-scheme")) darkRule = true;
+        if (r instanceof CSSStyleRule && matches(r.selectorText)) {
+          countSides(r.style);
+          for (const prop of ["height", "min-height"]) if (/(^|[^a-z])(100|9\d)vh\b/.test(r.style.getPropertyValue(prop))) vhRules.add(r.selectorText);
+        }
         if (r.cssRules) scan(r.cssRules);
         if (r.styleSheet) scanSheet(r.styleSheet, root);
       }
@@ -479,8 +485,109 @@
     }
   }
 
+
+  // ---- modern platform tells (Modern Web Guidance; references/augment/modern-web-*.md) ----
+  // Leads, not verdicts: each names the guide that replaces the pattern and the DROP cases it skips.
+  const MODERN_CAP = 5;
+  const modern = [];
+  const found = (rule, guide, sc, items) => {
+    if (items.length) modern.push({ rule, guide, sc, count: items.length, examples: items.slice(0, MODERN_CAP).map(([el, detail]) => ({ selector: typeof el === "string" ? el : selectorOf(el), detail })) });
+  };
+  const shown = (el) => visible(el) && !hiddenReason(el, el.getBoundingClientRect());
+  const label = (el) => `${el.getAttribute("name") || ""} ${el.id} ${el.getAttribute("placeholder") || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
+
+  // viewport-zoom-disabled (WCAG 1.4.4): the page cannot be pinch-zoomed.
+  for (const m of qsa('meta[name="viewport" i]')) {
+    const c = (m.getAttribute("content") || "").toLowerCase();
+    const max = /maximum-scale\s*=\s*([\d.]+)/.exec(c);
+    if (/user-scalable\s*=\s*(no|0)/.test(c) || (max && parseFloat(max[1]) < 2)) found("viewport-zoom-disabled", "html", "1.4.4", [["meta[name=viewport]", c]]);
+  }
+
+  // native-role-on-div: an ARIA role painted onto an element that has a native equivalent. Custom
+  // elements (a tag with a dash) are skipped: the host may be the component's own contract.
+  const NATIVE = { button: "button,summary,input[type=button],input[type=submit],input[type=reset],input[type=image]", dialog: "dialog", progressbar: "progress", switch: "input[type=checkbox]", checkbox: "input[type=checkbox]" };
+  const GUIDE = { button: "html", dialog: "dialog", progressbar: "progress", switch: "switch", checkbox: "checkbox", menu: "menu", menubar: "menu" };
+  const byRole = {};
+  for (const el of qsa("[role]")) {
+    const role = (el.getAttribute("role") || "").trim().split(/\s+/)[0].toLowerCase();
+    if (el.tagName.includes("-") || !GUIDE[role] || !shown(el)) continue;
+    const native = NATIVE[role] && el.matches(NATIVE[role]);
+    const siteNav = (role === "menu" || role === "menubar") && closestUp(el, (n) => n.matches("nav, header"));
+    if (!native && (NATIVE[role] || siteNav)) (byRole[role] ||= []).push([el, `role=${role} on <${el.tagName.toLowerCase()}>`]);
+  }
+  for (const [role, items] of Object.entries(byRole)) found(`native-role-${role}`, GUIDE[role], role === "button" ? "4.1.2" : null, items);
+
+  // img-no-size: visible raster images with neither width/height attributes nor an aspect-ratio, so
+  // they push content when they load (layout shift). Skipped: SVG, images under 2px, images taken out
+  // of flow to fill a box that has its own aspect-ratio.
+  found("img-no-size", "html", null, qsa("img").filter((i) => {
+    if (!shown(i) || /\.svg(\?|#|$)/i.test(i.currentSrc || i.src) || i.getBoundingClientRect().width < 2) return false;
+    if (i.hasAttribute("width") && i.hasAttribute("height")) return false;
+    if (cs(i).aspectRatio !== "auto") return false;
+    const box = up(i);
+    return !(cs(i).position === "absolute" && box && cs(box).aspectRatio !== "auto");
+  }).map((i) => [i, `${i.getAttribute("width") ? "width" : "no width"}, ${i.getAttribute("height") ? "height" : "no height"} attribute`]));
+
+  // lazy-lcp: a large image in the first viewport that is lazy-loaded delays the largest paint.
+  found("lazy-lcp", "optimize-image-priority", null, qsa('img[loading="lazy" i]').filter((i) => {
+    const r = i.getBoundingClientRect();
+    return shown(i) && r.top < innerHeight && r.bottom > 0 && r.width * Math.min(r.bottom, innerHeight) - r.width * Math.max(r.top, 0) > 0.05 * innerWidth * innerHeight * 0.5;
+  }).map((i) => [i, "loading=lazy on an image in the first viewport"]));
+
+  // autocomplete-missing: personal-data fields with no autocomplete token, or autocomplete=off.
+  // Skipped: search fields, hidden or disabled fields, read-only fields, fields inside role=search.
+  const PERSONAL = /(^|[^a-z])(e-?mail|phone|tel|mobile|first.?name|last.?name|full.?name|given.?name|family.?name|street|address|zip|postal|city|country|username)($|[^a-z])/;
+  found("autocomplete-missing", "autofill-address-form", "1.3.5", qsa("input, textarea, select").filter((f) => {
+    const t = (f.getAttribute("type") || "text").toLowerCase();
+    if (["hidden", "search", "checkbox", "radio", "submit", "button", "file", "range", "image", "reset"].includes(t) || f.disabled || f.readOnly || !shown(f)) return false;
+    if (closestUp(f, (n) => n.matches('[role="search"], search'))) return false;
+    const ac = (f.getAttribute("autocomplete") || "").trim().toLowerCase();
+    if (ac && ac !== "off") return false;
+    return t === "email" || t === "tel" || PERSONAL.test(label(f));
+  }).map((f) => [f, `autocomplete=${f.getAttribute("autocomplete") ?? "(none)"} on ${label(f).trim() || f.type}`]));
+
+  // card-or-otp-input: card numbers, CVC and one-time codes typed into number or password inputs, or
+  // a code split across single-character boxes.
+  const CARDISH = /card|cc-?num|cvv|cvc|csc|otp|one-?time|2fa|verification.?code|security.?code/;
+  const codeFields = qsa("input").filter((f) => ["number", "password"].includes((f.getAttribute("type") || "").toLowerCase()) && shown(f) && CARDISH.test(`${label(f)} ${f.getAttribute("autocomplete") || ""}`));
+  const splits = new Set();
+  for (const f of qsa('input[maxlength="1"]')) if (shown(f) && f.parentElement && f.parentElement.querySelectorAll('input[maxlength="1"]').length >= 4) splits.add(f.parentElement);
+  found("card-or-otp-input", "autofill-payment-form", null, [...codeFields.map((f) => [f, `type=${f.type} for ${label(f).trim()}`]), ...[...splits].map((p) => [p, `${p.querySelectorAll('input[maxlength="1"]').length} single-character inputs`])]);
+
+  // overflow-x-clip: overflow-x hidden or clip on the root or body with content wider than that box
+  // hides the overflow instead of fixing it (reflow, WCAG 1.4.10).
+  const clipEl = [document.documentElement, document.body].filter((e) => /hidden|clip/.test(cs(e).overflowX) && e.scrollWidth > e.clientWidth + 1);
+  if (clipEl.length)
+    found("overflow-x-clip", "form-factor-adaptation", "1.4.10", clipEl.map((e) => [e, `overflow-x: ${cs(e).overflowX} hides content ${e.scrollWidth}px wide in a ${e.clientWidth}px box`]));
+
+  // color-scheme-undeclared: the page restyles for prefers-color-scheme but the root declares no
+  // color-scheme, so form controls, scrollbars and the canvas stay light. A meta tag counts as declared.
+  if (darkRule && cs(document.documentElement).colorScheme === "normal" && !qsa('meta[name="color-scheme" i]').length)
+    found("color-scheme-undeclared", "dark-mode", null, [[document.documentElement, "prefers-color-scheme rules exist; color-scheme is normal"]]);
+
+  // vh-height: height or min-height of 90vh to 100vh on an element in the page; mobile browser bars
+  // make vh taller than the visible area (dvh and svh are not matched).
+  found("vh-height", "css-layout", null, [...vhRules].map((sel) => [sel, "height in vh"]).concat(all.filter((el) => el.style && /(^|[^a-z])(100|9\d)vh\b/.test(el.style.height + " " + el.style.minHeight)).map((el) => [el, "inline height in vh"])));
+
+  // sri-missing: cross-origin script or stylesheet with no integrity attribute (a floating version
+  // such as @latest is named in the detail).
+  found("sri-missing", "secure-external-subresources", null, qsa("script[src], link[rel~=stylesheet][href]").filter((el) => {
+    try { const u = new URL(el.getAttribute("src") || el.getAttribute("href"), location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin && !el.hasAttribute("integrity"); } catch (e) { return false; }
+  }).map((el) => [el, /@latest|\/latest\//.test(el.getAttribute("src") || el.getAttribute("href")) ? "no integrity, floating version" : "no integrity"]));
+
+  // stacked-bars: fixed or sticky bars that together cover more than 12% of the viewport height.
+  const bars = all.filter((el) => /^(fixed|sticky)$/.test(cs(el).position) && !el.matches("dialog, [popover], :modal") && shown(el) && !closestUp(up(el), (n) => /^(fixed|sticky)$/.test(cs(n).position))).filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width >= innerWidth * 0.5 && r.height > 0 && (r.top <= 8 || r.bottom >= innerHeight - 8) && r.height < innerHeight * 0.9;
+  });
+  const barH = bars.reduce((n, el) => n + el.getBoundingClientRect().height, 0);
+  if (barH > 0.12 * innerHeight) found("stacked-bars", "content-first-noise-reduction", "2.4.11", bars.map((el) => [el, `${Math.round(el.getBoundingClientRect().height)}px of ${innerHeight}px (${Math.round(100 * barH / innerHeight)}% in total)`]));
+
+  // autoplay-no-control: media that starts by itself, can run past 5 seconds and has no controls.
+  found("autoplay-no-control", "motion", "2.2.2", qsa("video[autoplay], audio[autoplay]").filter((m) => !m.controls && shown(m) && (m.loop || !(m.duration <= 5))).map((m) => [m, `${m.tagName.toLowerCase()} autoplay${m.loop ? " loop" : ""}, no controls`]));
+
   return {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
-    sampled, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps,
+    sampled, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps, modern,
   };
 }

@@ -16,7 +16,7 @@ async (page, opts = {}) => {
   // (JS-applied themes, responsive classes) have run, and finishing CSS transitions they started.
   //
   // Default (compact) result, kept small for large pages:
-  //   type, motion, defaults, logicalProps, skipped {hidden, offscreen}, coverage {shadowRoots,
+  //   type, motion, defaults, logicalProps, modern, skipped {hidden, offscreen}, coverage {shadowRoots,
   //     iframesSameOrigin, iframesCrossOrigin}: each an array of { in, value }, one entry per distinct
   //     value (usually one, with in: "all"). iframes are not measured: mark their content Unverified.
   //   combinations[]: width, colorScheme, reducedMotion, viewport, sampled (hit the 400-item cap: say
@@ -28,6 +28,8 @@ async (page, opts = {}) => {
   //     examples [{selector, width, height}] (up to 2), in.
   //   in: the combinations ("width/colorScheme/reducedMotion") an entry appeared in, or "all".
   // { full: true } returns one measure.js result per combination instead: every row, ungrouped.
+  // modern: legacy web patterns as [{ rule, guide, sc, count, examples [{selector, detail}] }], each a lead
+  // naming the Modern Web Guidance entry that replaces it (references/augment/modern-web-*.md).
   // Notes: motion lists hold the first 20 selectors; transitionAllCount / animatedOnLoadCount are
   // totals. reducedMotionRule false with unreadableSheets > 0 is unverified (cross-origin CSS).
   // Colours outside sRGB (Display-P3) are clamped to sRGB. Contrast `reason` says why a row is
@@ -135,7 +137,7 @@ async (page, opts = {}) => {
 
   // Per-page summaries, each listed once per distinct value with the combinations it came from.
   const result = {};
-  for (const k of ["type", "motion", "defaults", "logicalProps", "skipped", "coverage"]) {
+  for (const k of ["type", "motion", "defaults", "logicalProps", "modern", "skipped", "coverage"]) {
     const variants = new Map();
     for (const r of out) {
       const key = JSON.stringify(r[k]);

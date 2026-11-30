@@ -30,6 +30,7 @@ def test_build_extension(tmp):
     for d in ("tools", "references", "scripts", "bin", "lib"): os.makedirs(os.path.join(root, d))
     shutil.copy(f"{T}/build_extension.py", os.path.join(root, "tools", "build_extension.py"))
     w(root, "SKILL.md", "skill"); w(root, "package.json", json.dumps({"version": "1.2.3"}))
+    w(root, "NOTICE", "notice"); w(root, "LICENSE", "licence")
     w(os.path.join(root, "references"), "workflow-intake.md", "a"); w(os.path.join(root, "scripts"), "measure.js", "s")
     w(os.path.join(root, "bin"), "b.mjs", "b"); w(os.path.join(root, "lib"), "l.mjs", "l")
     s = os.path.join(root, "tools", "build_extension.py")
@@ -44,6 +45,7 @@ def test_build_extension(tmp):
     with tarfile.open(os.path.join(out, "loupe.tar.gz")) as tar:
         names = tar.getnames()
         assert "gemini-extension.json" in names and "skills/loupe/SKILL.md" in names and "skills/loupe/references/workflow-intake.md" in names, names
+        assert "skills/loupe/NOTICE" in names and "skills/loupe/LICENSE" in names, "the attribution must travel with every copy"
         assert not any(m.issym() or m.islnk() for m in tar.getmembers())
         assert all(m.mtime == 0 and m.uid == 0 for m in tar.getmembers()), "archive must be reproducible"
     assert run(s, "--bogus").returncode == 2

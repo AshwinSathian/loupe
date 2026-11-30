@@ -1,0 +1,163 @@
+"""Deterministic source scan for legacy web patterns that Modern Web Guidance replaces. Python 3 stdlib only.
+
+Usage: python3 -I scripts/web_scan.py <project dir>
+
+Reads HTML, CSS, JS, TS, JSX/TSX, Vue, Svelte and Astro files (not node_modules, dist, build, .next, vendor,
+minified or generated files). It never builds, runs or edits anything. Prints one JSON object:
+  files_scanned, rules (how many rules ran), counts ({rule: n}), and
+  findings: [{rule, guide, file, line, hint, detail}]. Each is a lead to confirm in the file with the
+  guide's keep/drop reading; `hint` is the usual Impact, not a verdict, and `guide` is the id of the entry in
+  references/augment/modern-web-*.md that names the replacement and its fallback.
+A rule that needs a second signal in the same file (for example a prefers-color-scheme rule with no
+color-scheme anywhere in the project) says so in `detail`. Matches inside comments are skipped. A pattern
+that appears only as the fallback the guide asks for (a prefixed rule beside its standard one) is skipped.
+Rules map to Modern Web Guidance's own legacy-scan rules (test/fixtures/mwg-legacy-rules.json).
+"""
+import json, os, re, sys
+
+SKIP_DIRS = {"node_modules", "Pods", "build", "dist", "out", "coverage", ".git", ".next", ".nuxt", ".svelte-kit",
+             ".turbo", ".cache", ".astro", "vendor", "third_party", "bower_components", "__pycache__", "public"}
+CSS = (".css", ".scss", ".sass", ".less", ".pcss")
+JS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+MIXED = (".vue", ".svelte", ".astro", ".html", ".htm", ".mdx")
+LANG = {"css": CSS + (".vue", ".svelte", ".astro", ".html", ".htm"),
+        "js": JS + (".vue", ".svelte", ".astro", ".html", ".htm"),
+        "html": (".html", ".htm", ".vue", ".svelte", ".astro", ".jsx", ".tsx", ".mdx")}
+R = re.compile
+# rule, guide, language, line pattern, hint, detail; optional: skip (line pattern that excuses the line),
+# need (file must match), unless (file must not match), multi (match the whole file, not each line)
+RULES = [
+    ("max-height-transition", "animate-to-intrinsic-sizes", "css", R(r"transition[^;{]*\bmax-height\b"), "Minor", "max-height transition fakes an intrinsic-size animation; interpolate-size or calc-size()", dict(unless=R(r"interpolate-size|calc-size\("))),
+    ("autocomplete-off", "autofill-address-form", "html", R(r"""<(input|textarea|select)\b[^>]*autocomplete\s*=\s*["']?off"""), "Minor", "autocomplete=off blocks autofill and password managers (Major on sign-in, address and card fields)", dict(skip=R(r"""type\s*=\s*["']search|role\s*=\s*["']search"""))),
+    ("number-input-for-code", "autofill-payment-form", "html", R(r"""(?i)<input\b[^>]*type\s*=\s*["']number["'][^>]*(card|cc-?num|cvv|cvc|otp|one-?time)|<input\b[^>]*(card|cc-?num|cvv|cvc|otp|one-?time)[^>]*type\s*=\s*["']number["']"""), "Minor", "card numbers and one-time codes in type=number lose leading zeros and the numeric keypad's autofill", {}),
+    ("duration-library", "calculate-event-differentials", "js", R(r"humanize-?duration|pretty-ms|\.duration\([^)]*\)\.humanize\("), "Minor", "hand-rolled or library duration text; Temporal.Duration with Intl.DurationFormat (needs a fallback outside Chrome and Edge)", {}),
+    ("parent-class-toggle", "child-state-based-styling", "js", R(r"(parentElement|parentNode|closest\([^)]*\))\.classList\.(add|remove|toggle)"), "Minor", "a script toggles a class on a parent to mirror a child's state; :has() does it in CSS", {}),
+    ("webkit-mask-only", "complex-shapes", "css", R(r"-webkit-mask(-image)?\s*:"), "Minor", "-webkit-mask with no standard mask in the file", dict(unless=R(r"(^|[^-])mask(-image)?\s*:", re.M))),
+    ("border-bottom-underline", "custom-text-decorations", "css", R(r"border-bottom\s*:\s*\d"), "Minor", "border-bottom drawn as a link underline; text-decoration-thickness and text-underline-offset", dict(selector=R(r"(^|[\s,>+~])a([\s:.\[,{]|$)|link|underline"))),
+    ("webkit-scrollbar", "customize-scrollbar-color-and-thickness", "css", R(r"::-webkit-scrollbar"), "Minor", "vendor scrollbar pseudo-elements with no standard scrollbar-color or scrollbar-width", dict(unless=R(r"scrollbar-(color|width)\s*:"))),
+    ("dark-without-color-scheme", "dark-mode", "css", R(r"prefers-color-scheme\s*:\s*dark"), "Minor", "dark styles but color-scheme is declared nowhere in the project; controls and scrollbars stay light", dict(project_unless=R(r"""(?<!prefers-)color-scheme\s*:|name\s*=\s*["']color-scheme"""))),
+    ("click-listener-opens-dialog", "declarative-dialog-popover-control", "js", R(r"\.(showModal|showPopover|togglePopover)\(\)"), "Minor", "a click listener that only opens a dialog or popover; commandfor and command do it without script", dict(near=R(r"addEventListener\(\s*['\"]click['\"]|onClick|onclick"), window=3)),
+    ("webkit-image-set", "deliver-optimized-decorative-images", "css", R(r"-webkit-image-set\("), "Minor", "-webkit-image-set with no standard image-set", dict(unless=R(r"(^|[^-])image-set\(", re.M))),
+    ("nth-child-stagger", "dynamic-sibling-animations", "css", R(r":nth-(child|of-type)\(\d+\)"), "Minor", "three or more :nth-child(N) rules that only set a delay, index or offset; sibling-index()", dict(stagger=True)),
+    ("fit-text-library", "equal-width-text-lines", "js", R(r"\bfitty\b|\bfitText\b|\btextFit\b|\$\.fitText"), "Minor", "script-fitted text; text-fit (Chrome and Edge only) with the script as fallback", {}),
+    ("textarea-autosize", "form-fields-automatically-fit-contents", "js", R(r"scrollHeight[^\n]*style\.height|style\.height[^\n]*scrollHeight|react-textarea-autosize|\bautosize\("), "Minor", "script that grows a textarea or input; field-sizing: content", {}),
+    ("js-text-balance", "improve-text-layout-and-legibility", "js", R(r"balanceText\(|react-wrap-balancer|<Balancer\b|balance-text"), "Minor", "script or package balancing headings; text-wrap: balance", {}),
+    ("abort-timeout", "js", "js", R(r"setTimeout\([^;\n]*\.abort\(\)"), "Minor", "AbortController plus setTimeout; AbortSignal.timeout(ms)", {}),
+    ("array-copy-sort", "js", "js", R(r"(\[\s*\.\.\.\s*\w+\s*\]|\.slice\(\s*\))\s*\.(sort|reverse)\("), "Minor", "copy then sort or reverse; toSorted(), toReversed()", {}),
+    ("create-event", "js", "js", R(r"document\.createEvent\(|\.init(Custom|UI|Mouse|Keyboard)?Event\("), "Minor", "legacy createEvent and init*Event; the Event constructors", {}),
+    ("error-cause-assign", "js", "js", R(r"\b(err|error|e)\.cause\s*="), "Minor", "cause attached by hand; new Error(message, { cause })", {}),
+    ("group-by-reduce", "js", "js", R(r"\.reduce\(\s*\(\s*\w+\s*,\s*\w+\s*\)\s*=>[^\n]*\|\|\s*\[\s*\]"), "Minor", "grouping by reduce; Object.groupBy()", {}),
+    ("promise-deferred", "js", "js", R(r"new Promise\(\s*\(?\s*(\w+)\s*,\s*(\w+)\s*\)?\s*=>\s*\{\s*\w+\s*=\s*\1\s*;?\s*\w+\s*=\s*\2", re.S), "Minor", "deferred promise with resolve and reject assigned outside; Promise.withResolvers()", dict(multi=True)),
+    ("remove-children-loop", "js", "js", R(r"while\s*\(\s*[\w.]+\.(firstChild|lastChild)\s*\)"), "Minor", "loop that removes children one by one; replaceChildren()", {}),
+    ("inner-html-clear", "js", "js", R(r"""\.innerHTML\s*=\s*(['"`])\1"""), "Minor", "innerHTML = '' to empty a node; replaceChildren()", {}),
+    ("json-deep-clone", "js", "js", R(r"JSON\.parse\(\s*JSON\.stringify\("), "Minor", "JSON round trip as a deep copy; structuredClone()", {}),
+    ("decode-uri-escape", "js", "js", R(r"decodeURIComponent\(\s*escape\("), "Minor", "UTF-8 decode by escape(); TextDecoder", {}),
+    ("manual-query-string", "js", "js", R(r"location\.(search|href)\.(split|substring|substr|slice|match)\("), "Minor", "hand-parsed query string; URLSearchParams", {}),
+    ("dompurify-innerhtml", "sanitize-untrusted-html", "js", R(r"\.innerHTML\s*=\s*DOMPurify\.sanitize\("), "Minor", "sanitized HTML assigned to innerHTML; setHTML() where supported, DOMPurify as the fallback", {}),
+    ("innerhtml-sink", "sanitize-untrusted-html", "js", R(r"""\.innerHTML\s*[+]?=\s*[^'"`;\s]|dangerouslySetInnerHTML"""), "Major", "HTML from a variable written to the DOM; confirm the data is not user or CMS input, else it is a hole (cross-site scripting)", dict(skip=R(r"DOMPurify\.sanitize|\.setHTML|sanitize\("))),
+    ("scroll-reveal-library", "scroll-entry-exit-effects", "js", R(r"AOS\.init|new WOW\(|ScrollReveal\(|\bsal\(|from\s+['\"](aos|scrollreveal|wowjs|sal\.js)"), "Minor", "scroll-reveal script; scroll-driven animations (animation-timeline: view()) with a feature-checked fallback", {}),
+    ("scrollspy-script", "scrollspy", "js", R(r"(?i)scrollspy|bootstrap-scrollspy"), "Minor", "scrollspy script; scroll-target-group and :target-current (Chrome and Edge only), script kept as fallback", {}),
+    ("invalid-without-user-invalid", "validate-input-after-interaction", "css", R(r"(input|textarea|select)[^{]*:invalid\b"), "Minor", ":invalid styles the field before the user has touched it; :user-invalid", dict(unless=R(r":user-invalid"))),
+    ("host-context", "styling-web-components", "css", R(r":host-context\("), "Minor", ":host-context() is not supported in Firefox or Safari; inherited custom properties or container style queries", {}),
+    ("slider-library", "slider", "js", R(r"(?i)rangeslider|nouislider|rc-slider|react-slider|jquery-ui[^\n]*slider|\$\([^)]*\)\.slider\("), "Minor", "script slider; input type=range styled with the platform's pseudo-elements", {}),
+    ("prefetch-library", "improve-next-page-load-performance", "js", R(r"quicklink|instant\.page|guess-js|instantpage"), "Minor", "link-prefetch script; speculation rules (Chrome and Edge only), script kept as fallback", {}),
+    ("tooltip-library", "interest-triggered-tooltips", "js", R(r"(?i)tippy\.js|react-tooltip|\.tooltip\(|bootstrap[^\n]*tooltip"), "Minor", "script tooltips; popover=hint with interestfor where supported, never hover-only", {}),
+    ("icon-font", "icons", "html", R(r"""class\s*=\s*["'][^"']*\b(fa|fas|far|fab|glyphicon|material-icons|bi)\b[ -]"""), "Minor", "icon font; inline SVG or a mask-image icon with an accessible name on the control", {}),
+    ("anti-flicker-snippet", "flicker-free-client-side-ab-testing", "css", R(r"\.async-hide|html\s*\{\s*opacity\s*:\s*0"), "Major", "anti-flicker snippet hides the whole page until a script runs; blocking=render", {}),
+    ("enter-key-submit", "ime-safe-enter-submit", "js", R(r"""key(Code)?\s*===?\s*(13|['"]Enter['"])"""), "Minor", "Enter handled with no isComposing check; IME users commit a word and submit by accident", dict(unless=R(r"isComposing"))),
+    ("viewport-zoom-disabled", "html", "html", R(r"""user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b"""), "Major", "pinch zoom disabled (WCAG 1.4.4)", {}),
+    ("role-on-div", "html", "html", R(r"""<(div|span|li|a)\b[^>]*role\s*=\s*["'](button|dialog|progressbar|switch|checkbox|menu|menubar)["']"""), "Minor", "ARIA role on a generic element; <button>, <dialog>, <progress>, input type=checkbox (switch)", {}),
+    ("click-on-generic-element", "html", "html", R(r"""<(div|span)\b[^>]*\b(onClick|onclick)\s*="""), "Major", "click handler on a div or span: unreachable by keyboard unless role, tabindex and key handlers are added (WCAG 2.1.1); use <button>", dict(skip=R(r"role\s*=|tabIndex|tabindex|<button"))),
+    ("modal-library", "dialog", "js", R(r"react-modal|ReactModal|\$\([^)]*\)\.modal\(|focus-trap|ngx-bootstrap/modal|bootstrap[^\n]*Modal"), "Minor", "modal script and focus trap; <dialog> and showModal() give the focus handling, Escape and inert background", {}),
+    ("script-without-integrity", "secure-external-subresources", "html", R(r"""<(script\b[^>]*\bsrc|link\b[^>]*rel\s*=\s*["']stylesheet["'][^>]*\bhref)\s*=\s*["']https?://"""), "Minor", "third-party script or stylesheet with no integrity attribute", dict(skip=R(r"integrity\s*="))),
+    ("postmessage-star", "validate-origins", "js", R(r"""postMessage\([^)]*,\s*['"]\*['"]\s*\)|\.origin\.(startsWith|includes|indexOf)\("""), "Major", "postMessage to any origin, or an origin test by prefix or substring (a look-alike domain passes)", {}),
+    ("document-write-eval", "security", "js", R(r"document\.write\(|[^.\w]eval\("), "Major", "document.write or eval", {}),
+    ("autoplay-no-controls", "motion", "html", R(r"<(video|audio)\b[^>]*\bautoplay\b"), "Minor", "autoplay media with no controls attribute: WCAG 2.2.2 wants a pause control past 5 seconds", dict(skip=R(r"\bcontrols\b"))),
+]
+RULE_NAMES = {r[0] for r in RULES}
+
+
+def fail(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def walk(root):
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
+        for f in sorted(files):
+            yield os.path.join(d, f)
+
+
+def wanted(p):
+    low = p.lower()
+    return low.endswith(CSS + JS + MIXED) and not re.search(r"\.min\.|\.d\.ts$|\.bundle\.|-lock\.", low)
+
+
+def is_comment(line):
+    s = line.strip()
+    return s.startswith(("//", "/*", "*", "<!--", "#"))
+
+
+def scan_file(rel, text, project, out):
+    lines = text.split("\n")
+    ext = os.path.splitext(rel)[1].lower()
+    selector = ""
+    for name, guide, lang, pat, hint, detail, opt in RULES:
+        if ext not in LANG[lang]:
+            continue
+        if "unless" in opt and opt["unless"].search(text):
+            continue
+        if "project_unless" in opt and project["has"].get(name):
+            continue
+        add = lambda n, extra="": out.append({"rule": name, "guide": guide, "file": rel, "line": n, "hint": hint, "detail": detail + extra})
+        if opt.get("multi"):
+            for m in pat.finditer(text):
+                add(text.count("\n", 0, m.start()) + 1)
+            continue
+        if opt.get("stagger"):
+            hits = [i for i, l in enumerate(lines) if pat.search(l) and re.search(r"(animation|transition)-delay|--i\b|--index|z-index|transform|\border\b", " ".join(lines[i:i + 3]))]
+            if len(hits) >= 3:
+                add(hits[0] + 1, f" ({len(hits)} rules)")
+            continue
+        sel = ""
+        for i, l in enumerate(lines):
+            if "selector" in opt:
+                if "{" in l and "}" not in l.split("{")[0]:
+                    sel = l.split("{")[0]
+                if not opt["selector"].search(sel):
+                    continue
+            if is_comment(l) or not pat.search(l):
+                continue
+            if "skip" in opt and opt["skip"].search(l):
+                continue
+            if "near" in opt and not any(opt["near"].search(x) for x in lines[max(0, i - opt["window"]):i + 1]):
+                continue
+            add(i + 1)
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0 if argv else 2)
+    root = argv[0]
+    if not os.path.isdir(root):
+        fail(f"not a directory: {root}")
+    files = []
+    for p in walk(root):
+        if wanted(p) and os.path.getsize(p) <= 1_000_000:
+            files.append(p)
+    texts = {p: open(p, encoding="utf-8", errors="replace").read() for p in files}
+    joined = "\n".join(texts.values())
+    project = {"has": {r[0]: bool(r[6]["project_unless"].search(joined)) for r in RULES if "project_unless" in r[6]}}
+    findings = []
+    for p in files:
+        scan_file(os.path.relpath(p, root), texts[p], project, findings)
+    counts = {}
+    for f in findings:
+        counts[f["rule"]] = counts.get(f["rule"], 0) + 1
+    print(json.dumps({"files_scanned": len(files), "rules": len(RULES), "counts": counts, "findings": findings}, indent=1))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

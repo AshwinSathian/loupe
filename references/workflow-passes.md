@@ -1,5 +1,9 @@
 # Workflow: the nine passes
 
+<!-- contents -->
+Contents: Loading · Design system only · Passes 1 to 9 · Trust · Rework bar in practice · Modern web loads
+<!-- /contents -->
+
 Covers: step 4 of SKILL.md: what each pass loads and checks, the design-system-only variant, Trust, and the rework bar as applied.
 Loaded by: the main thread at step 4; pass subagents in a whole-app split (`references/whole-app-split.md`).
 
@@ -23,6 +27,7 @@ Conditional loads:
 
 - Target is web: `references/web-mapping.md` in every pass.
 - Target is web, or the screen has forms or dense data: `references/augment/ux-research.md` in passes 2, 4, 5 and 6, and `references/augment/product-gov-systems.md` in passes 2, 5 and 6.
+- Web target: the modern-web files, by the section table in "Modern web loads" below, in the passes named there.
 - Any product with sign-up, paywall, subscription or consent flows, native included: passes 2 and 5 load the "Trust gate" section of `references/augment/ux-research.md`.
 
 **Slop-cluster threshold** (passes 1 and 8): 6 or more tells spanning at least 3 of the nine channels. The distinctiveness procedure (`references/augment/distinctiveness.md` step 10) sets the verdict; meeting this threshold forces `default-assembled`.
@@ -62,3 +67,75 @@ Deceptive-design hits from passes 2 and 5 are Blockers and go in the report's ow
 - **Cluster** needs one stated root cause shared by every cited finding. Findings that merely sit on the same screen, or share a cause only loosely, do not count.
 - **Premise** is not met by a missing feature. A feature the product lacks is an enhancement candidate.
 - A rework that adds a feature and costs one screen or less is an Enhancement, not a Rework, whatever condition it cites.
+
+## Modern web loads
+
+Covers: which sections of the Modern Web Guidance files each pass loads on a web target (`web_scan.py` leads and the `modern` rows from the measure runner feed the same passes).
+Load by heading, never a whole file: `grep -n '^## ' <file>`, then only the sections below for the pass that is running. Always load the file's last section, `Where loupe overrides these guides`, with any other section of that file. Each `### <id>` entry is one MWG guide; a finding cites that id. The strength rules are the "Modern web" rule in SKILL.md and "Modern platform" in `references/web-mapping.md`. A section missing from this table would be a gap, so `test/modern-web.test.mjs` fails when one is.
+
+`references/augment/modern-web-components.md`
+
+| Section | Passes |
+|---|---|
+| `Scroll-driven and scroll-state effects` | 4 |
+| `Theming and icons` | 3 |
+| `Overflow, tables and text` | 2, 3 |
+| `Anchored overlays, tooltips and dialogs` | 2, 4 |
+| `Menus, navigation and toolbars` | 2, 4, 6 |
+| `Content components and inputs` | 2, 6 |
+| `Progress and loading` | 2, 4 |
+
+`references/augment/modern-web-behaviors.md`
+
+| Section | Passes |
+|---|---|
+| `Entry, exit and top-layer animation` | 4 |
+| `View transitions` | 4 |
+| `Scroll-driven effects and scroll snap` | 4 |
+| `Dialogs, popovers, invokers and tooltips` | 2, 4, 6 |
+| `Drag, reorder and sort` | 4, 6 |
+| `Swipe, reveal and hidden content` | 4, 6 |
+| `User experience: interruption, form factor and natural interaction` | 2, 9 |
+
+`references/augment/modern-web-foundations.md`
+
+| Section | Passes |
+|---|---|
+| `HTML platform: semantics, overlays, disclosure and media` | 2, 6 |
+| `Web components` | 2, 6 |
+| `CSS architecture: cascade, selectors, tokens and queries` | 3 |
+| `CSS layout, sizing and motion properties` | 3, 4 |
+| `JavaScript platform builtins and Temporal` | 5, 9 |
+| `Forms: structure, autofill, validation and input handling` | 2, 5, 6 |
+| `Form controls: styling and custom pickers` | 2, 4, 6 |
+| `Accessibility: structure, names, focus, announcements and text scale` | 6 |
+| `Visual design: color, theming and scrollbars` | 3, 6 |
+| `Visual design: typography and text layout` | 3 |
+| `Visual design: effects, masks and canvas` | 3, 8 |
+
+`references/augment/modern-web-platform.md`
+
+| Section | Passes |
+|---|---|
+| `Built-in AI (on-device language APIs)` | 5, 7 |
+| `Loading, priority and images` | 4, 7 |
+| `Responsiveness, rendering cost and measurement` | 4 |
+| `Sign-in and passkeys` | 2, 5, 6 |
+| `Untrusted content, third-party assets and origins` | 7 |
+| `Privacy, permissions and local network` | 5, 7 |
+| `Install and PWA` | 7 |
+| `WebMCP and WebAssembly` | 7 |
+
+`references/augment/modern-web-extensions.md` (only when the target is a browser extension)
+
+| Section | Passes |
+|---|---|
+| `Popup, side panel and toolbar surfaces` | 2, 6, 7 |
+| `Injected and in-page UI` | 2, 6 |
+| `Permissions and code safety` | 7 |
+| `Background and plumbing (not UI reviews)` | none: list as "not reviewed, no UI" in Coverage |
+| `Store listing, assets and privacy` | 5 |
+| `Extension rules from the skill` | 2, 5, 7 |
+| `What loupe adds for extension surfaces` | 6 |
+
+Pass 1 loads no section; it runs `web_scan.py` and reads the `modern` rows. Pass 9 loads the `User experience` and `JavaScript platform builtins` sections for the subtraction check (a native feature that deletes a script or dependency). A guide whose feature is not Baseline widely available is reported only when it is used without its fallback.

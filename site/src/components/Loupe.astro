@@ -23,7 +23,7 @@ const sheet = await getImage({ src: shot, format: 'webp', quality: 90, width })
   <div class="stage-marks">
     <div class="loupe-stage">
       <div class="loupe-sheet">
-        <Image src={shot} alt={alt} format="webp" quality={90} width={width} height={height} loading="lazy" decoding="async" />
+        <Image src={shot} alt={alt} format="webp" quality={90} width={width} height={height} loading="eager" fetchpriority="high" decoding="async" />
       </div>
       <div class="loupe-ring ring" aria-hidden="true" hidden>
         <svg class="loupe-cross" viewBox="0 0 168 168"><path d="M84 75v18M75 84h18"></path></svg>

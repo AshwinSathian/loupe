@@ -40,7 +40,7 @@ The red team does not replace the Apple passes or change how Impact is assigned.
 - [Taste] A flow with more steps than the best peer's for the same job, with no reason the product needs them, is a flow rework candidate. Show both step lists side by side. — Apple silent
 
 4. **Screens.** The Apple passes already cover this layer. The red team adds two tests.
-- [Taste] Delete test: for each element, ask what breaks if it is removed. If nothing, it is noise; list it for deletion. Deletion is a valid enhancement. — Apple silent
+- [Taste] Delete test: for each element, ask what breaks if it is removed. If nothing, it is noise; list it for deletion. Deletion is a valid enhancement. On web, also ask what a native platform feature now replaces: a script, a dependency, a polyfill or a wrapper component that `references/augment/modern-web-*.md` names a guide for (a dialog library, a tooltip or scroll-reveal script, a textarea autosizer) is deleted first, keeping any fallback the guide requires for the profile's `browser_support`. — Apple silent
 - [Taste] Squint test at primary screens: the one thing the eye lands on first should be the core object or the core action. — Apple silent
 
 5. **System.** Tokens, theming, component coverage, states.

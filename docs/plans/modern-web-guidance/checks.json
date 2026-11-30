@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "checks": [
+    { "id": "C1", "slice": "S1", "kind": "acceptance", "cmd": "node --test test/modern-web.test.mjs", "expect": { "exit": 0, "stdout": "# fail 0" }, "timeout_s": 60, "fast": true, "protects": ["test/fixtures/mwg-ids.json"] },
+    { "id": "C2", "slice": "S2", "kind": "acceptance", "cmd": "node --test test/skill.test.mjs test/modern-web.test.mjs", "expect": { "exit": 0, "stdout": "# fail 0" }, "timeout_s": 60, "fast": true, "protects": [] },
+    { "id": "C3", "slice": "S3", "kind": "e2e", "cmd": "node --test test/modern-measure.test.mjs", "expect": { "exit": 0, "stdout": "# fail 0" }, "timeout_s": 120, "fast": true, "protects": ["test/fixtures/modern-web.html", "test/fixtures/legacy-web.html"] },
+    { "id": "C4", "slice": "S4", "kind": "acceptance", "cmd": "python3 -I test/test_web_scan.py", "expect": { "exit": 0, "stdout": "web_scan: ok" }, "timeout_s": 60, "fast": true, "protects": ["test/fixtures/mwg-legacy-rules.json"] },
+    { "id": "C5", "slice": "S7", "kind": "e2e", "cmd": "sh -c 'npm view loupe-review@2.3.0 version && gh release view v2.3.0 --json assets --jq .assets[].name && curl -fsS https://loupe.ashwinsathian.com/method | grep -c MWG'", "expect": { "exit": 0, "stdout": "2\\.3\\.0[\\s\\S]*loupe\\.tar\\.gz" }, "timeout_s": 120, "fast": false, "protects": [] },
+    { "id": "C8", "slice": "S5", "kind": "acceptance", "cmd": "node --test test/skill.test.mjs test/modern-web.test.mjs", "expect": { "exit": 0, "stdout": "# fail 0" }, "timeout_s": 60, "fast": true, "protects": [] },
+    { "id": "C9", "slice": "S6", "kind": "regression", "cmd": "npm test", "expect": { "exit": 0 }, "timeout_s": 300, "fast": false, "protects": [] }
+  ]
+}
