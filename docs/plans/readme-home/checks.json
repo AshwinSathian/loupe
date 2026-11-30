@@ -166,7 +166,7 @@
    "id": "C14",
    "slice": "S5",
    "kind": "e2e",
-   "cmd": "sh -c 'diff <(jq -S \"[.[]|select(.hostname!=\\\"loupe.ashwinsathian.com\\\")]\" docs/plans/readme-home/cf-domains-before.json) <(jq -S \".\" docs/plans/readme-home/cf-domains-after.json)'",
+   "cmd": "bash -c 'diff <(jq -S \"[.[]|select(.hostname!=\\\"loupe.ashwinsathian.com\\\")]\" docs/plans/readme-home/cf-domains-before.json) <(jq -S \".\" docs/plans/readme-home/cf-domains-after.json)'",
    "expect": {
     "exit": 0
    },

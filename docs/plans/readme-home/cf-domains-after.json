@@ -1,0 +1,200 @@
+[
+ {
+  "id": "70e2a94ecde33d77bb8fc218928d5d85efd34f44",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "wayfarer.ashwinsathian.com",
+  "service": "wayfarer",
+  "environment": "production",
+  "cert_id": "6436cbee-5251-4349-ab31-59092100aa4d",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "1175610b2cb2741ccff8bc1384c0aae43ed67d5b",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "ashwinsathian.com",
+  "service": "ashwin-portfolio",
+  "environment": "production",
+  "cert_id": "14254573-d689-4253-9527-41d4fe79a495",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "380aa1141e93fbaa68f8ea8099d62e9c63969d92",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "typester.ashwinsathian.com",
+  "service": "typester",
+  "environment": "production",
+  "cert_id": "1f9354e7-ee19-4bcb-9ca0-c55d79e67de7",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "db210a601645ec5a1132605f7bc26e19a1e5d98d",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "ethapadam.ashwinsathian.com",
+  "service": "etha-padam",
+  "environment": "production",
+  "cert_id": "de0ff161-a93d-4090-a13c-e4d40350ccb6",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "e03b83323f2ac2ab3e4b57aa793334c672f4287c",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "lathe.ashwinsathian.com",
+  "service": "lathe",
+  "environment": "production",
+  "cert_id": "85e6ec4f-1df8-47fb-88fe-edc24678a32d",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "14aa8bccb9f984ca40d1c0e27d4da5d03bceef42",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "games.ashwinsathian.com",
+  "service": "games",
+  "environment": "production",
+  "cert_id": "b8204613-fcea-422c-8bc1-48ca87fbae5e",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "69f9e4ce677c56e3a48a1a364ba90839dfc31a37",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "rally.ashwinsathian.com",
+  "service": "rally",
+  "environment": "production",
+  "cert_id": "0d7d415e-74b5-453f-81de-855fa134f470",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "41f8bea096bfc03347e66e887a551bf570b34c10",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "clover.ashwinsathian.com",
+  "service": "clover",
+  "environment": "production",
+  "cert_id": "ab5fc0ac-0397-4785-bd8b-0c3e5f483be8",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "106b393191047b6ca0ee9c9e175511d2f7d5d1a1",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "nonet.ashwinsathian.com",
+  "service": "nonet",
+  "environment": "production",
+  "cert_id": "8f2cdff4-267d-4dfc-8d0c-6db3604b4f38",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "f30c561d87fe61df2f36bed947fb6f33800a29df",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "swish.ashwinsathian.com",
+  "service": "swish",
+  "environment": "production",
+  "cert_id": "5e193283-6c22-489e-8cd1-e1929b6e6e02",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "165c3849012b40bf434c3ba8778f10e98e9c57df",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "spillway.ashwinsathian.com",
+  "service": "spillway",
+  "environment": "production",
+  "cert_id": "b0b28445-6d8c-45d8-a14d-e51ace3818c9",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "d58a3e412d28c361f2ec135025fe403f457b22ca",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "noughts.ashwinsathian.com",
+  "service": "noughts",
+  "environment": "production",
+  "cert_id": "25a92c7e-f526-4fd3-b735-003bc3b62eeb",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "5e3ef068b6912bbbbe3b3286eea7700d040fdb29",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "minefield.ashwinsathian.com",
+  "service": "minefield",
+  "environment": "production",
+  "cert_id": "6ba723e3-e0f0-4da2-9418-39345e587648",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "4c6feae750c3a5d6d02d9491da38535682d7e3e5",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "coil.ashwinsathian.com",
+  "service": "coil",
+  "environment": "production",
+  "cert_id": "5b2f2a7a-99d2-44d7-a770-a049b49c7daa",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "fb603d9f3df1814b49b80c001762aaa01075b6b8",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "pinfall.ashwinsathian.com",
+  "service": "pinfall",
+  "environment": "production",
+  "cert_id": "8e7fc671-6fc7-43f4-8153-4a7db88ef348",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "f033694bcf88cd9ba24e98d7b52d1183908665a8",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "glide.ashwinsathian.com",
+  "service": "glide",
+  "environment": "production",
+  "cert_id": "0a401f9d-c6e5-4b39-8a13-41b741442eb6",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "4283afb46ada0ffa920088e74f96be853defc9e8",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "lightkeeper.ashwinsathian.com",
+  "service": "lightkeeper",
+  "environment": "production",
+  "cert_id": "cf8fcc9d-f350-4336-abe5-016e3611a5b7",
+  "previews_enabled": false,
+  "enabled": true
+ },
+ {
+  "id": "6eba323923f4fb9dd8071a7d1e8828e5ffe6ddb1",
+  "zone_id": "c756b7534b511ace5dc98a59d7be21b8",
+  "zone_name": "ashwinsathian.com",
+  "hostname": "arcade.ashwinsathian.com",
+  "service": "arcade",
+  "environment": "production",
+  "cert_id": "e3dc8253-b544-403e-badc-9f553f4cc243",
+  "previews_enabled": false,
+  "enabled": true
+ }
+]
