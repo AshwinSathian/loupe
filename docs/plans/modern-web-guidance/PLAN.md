@@ -1,7 +1,7 @@
 # Assimilate Modern Web Guidance into loupe (2.3.0)
 
-Status: building · Tier: full · Baseline: 23b32d2 · Updated: 2026-11-30
-Now: S6 adversarial code review and eval scoring; then S7.
+Status: shipped · Tier: full · Baseline: 23b32d2 · Updated: 2026-11-30
+Now: shipped as loupe 2.3.0 (30 November 2026).
 
 ## Outcome
 A loupe review of a web UI also checks it against all 210 guides of Chrome's Modern Web Guidance (MWG; guide text CC BY 4.0, code Apache-2.0) plus its Chrome-extension UI guides: legacy patterns are flagged with the platform-native replacement, fixes and enhancements name the guide, a live page and a source tree are scanned for the detectable ones, and every MWG detection rule is accounted for. Shipped as loupe 2.3.0 on npm, GitHub, the site and the GitHub Action.
@@ -69,13 +69,13 @@ Touch: `README.md`, `CHANGELOG.md`, `package.json`, `npm-shrinkwrap.json`, `.cla
 Checks: C8
 - Risk: the site claims coverage the code lacks. Detect: the numbers test in C2. Fallback: cut the claim.
 
-### S6: Adversarial review and real run [doing]
+### S6: Adversarial review and real run [done]
 Goal: fidelity, code and security reviews have nothing open; loupe run on a legacy page and on its own site; an eval case run with and without the change, per CONTRIBUTING.
 Touch: `evals/results/2026-11-30.md (new)`, `docs/plans/modern-web-guidance/PLAN.md`
 Checks: C9
 - Risk: reviewers share my blind spots. Detect: fresh-context agents given diff and sources, not my conclusions. Fallback: fix and re-review.
 
-### S7: Ship [todo]
+### S7: Ship [done]
 Goal: PR merged, tags v2.3.0 and v2, release with Gemini asset, npm provenance publish, site deployed, Action bumped, Gemini and Codex installs checked, local skill updated.
 Touch: `docs/plans/modern-web-guidance/PLAN.md`
 Checks: C5
@@ -100,3 +100,4 @@ Checks: C5
 - 2026-11-30 11:54: jig verify S3: C3 pass
 - 2026-11-30 11:54: jig verify S4: C4 pass
 - 2026-11-30 11:54: jig verify S5: C8 pass
+- 2026-11-30: S7 shipped. PR #20 merged (Test, Site builds, CodeQL green); tag v2.3.0 and moving v2 (first attempt made a nested tag, redone on the commit); release triggered `Publish to npm` and `Release assets`, both green. `npm view loupe-review@2.3.0` shows provenance, `npm audit signatures` verifies it, the package holds `web_scan.py` and the four reference files; the release's `loupe.tar.gz` holds NOTICE and LICENSE. Site deployed from a clean worktree of the tag (65 site tests first); /method and /faq serve the new text. loupe-action default bumped to 2.3.0 (its CI hard-coded the old version; fixed) and released as v1.1.0, v1 moved. Gemini CLI 0.71.1 installs 2.3.0 from the release. Local skill reinstalled. Not done: Codex install check (CLI not installed here), a Cursor check, the Marketplace tick for the action, a model run of the new case E on Playwright MCP (the reviewer used the CLI and probe scripts). 2.2.0 was merged but never released, so 2.3.0 carries it.
