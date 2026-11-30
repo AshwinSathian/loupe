@@ -27,11 +27,15 @@ want = sorted([
     ("viewport-zoom-disabled", "src/legacy.html", 2), ("script-without-integrity", "src/legacy.html", 3), ("role-on-div", "src/legacy.html", 5),
     ("click-on-generic-element", "src/legacy.html", 6), ("number-input-for-code", "src/legacy.html", 7), ("autocomplete-off", "src/legacy.html", 8),
     ("autoplay-no-controls", "src/legacy.html", 10), ("icon-font", "src/legacy.html", 11),
+    # JSX spellings (autoComplete, autoPlay, className), one-line rules on id and universal selectors, the rest of the 52-rule map
+    ("autocomplete-off", "src/App.jsx", 3), ("autoplay-no-controls", "src/App.jsx", 4), ("icon-font", "src/App.jsx", 5), ("password-no-autocomplete", "src/App.jsx", 6),
+    ("max-height-transition", "src/extra.css", 1), ("max-height-transition", "src/extra.css", 2), ("filter-recolor-icon", "src/extra.css", 3), ("checkbox-restyle", "src/extra.css", 4),
+    ("switch-role-on-checkbox", "src/extra.html", 1), ("dialog-click-outside", "src/extra.js", 1),
 ])
 assert got == want, "\n".join(map(str, sorted(set(got) ^ set(want))))
 # The clean files, the comment line, the safe script, the search field and node_modules produce nothing.
 assert not [f for f in r["findings"] if f["file"].startswith("src/modern") or "node_modules" in f["file"]], r["findings"]
-assert r["files_scanned"] == 5 and r["rules"] == len(re.findall(r'^    \("', open(SCRIPT).read(), re.M)), r
+assert r["files_scanned"] == 9 and r["files_skipped"] == 0 and r["rules"] == len(re.findall(r'^    \("', open(SCRIPT).read(), re.M)), r
 assert all(f["guide"] for f in r["findings"])
 
 # A rule that needs the whole project: dark styles with color-scheme declared nowhere, then declared in another file.
@@ -42,6 +46,21 @@ try:
     assert [(x["rule"], x["line"]) for x in f] == [("dark-without-color-scheme", 1)], f
     open(os.path.join(d, "b.css"), "w").write(":root { color-scheme: light dark; }\n")
     assert json.loads(run(d)[1])["findings"] == []
+finally:
+    shutil.rmtree(d)
+
+# The scanned repo is untrusted: a dangling link, a device, an unreadable file and a hostile line neither crash nor stall it.
+d = tempfile.mkdtemp()
+try:
+    os.symlink("/nonexistent/x.js", os.path.join(d, "dangling.js"))
+    os.symlink("/dev/zero", os.path.join(d, "zero.js"))
+    open(os.path.join(d, "hostile.html"), "w").write("<div " * 40000 + "\n" + "<input card " * 14000 + "\n")
+    open(os.path.join(d, "ok.html"), "w").write('<meta name="viewport" content="width=device-width, user-scalable=no">\n')
+    import time
+    t0 = time.time(); code, out, err = run(d); took = time.time() - t0
+    r2 = json.loads(out)
+    assert code == 0 and took < 10, (code, took, err)
+    assert r2["files_skipped"] == 2 and r2["lines_skipped"] == 2 and [x["rule"] for x in r2["findings"]] == ["viewport-zoom-disabled"], r2
 finally:
     shutil.rmtree(d)
 
@@ -58,7 +77,8 @@ for rule in legacy:
         if kind == "scan":
             assert name in {x for x in re.findall(r'^    \("([a-z-]+)"', open(SCRIPT).read(), re.M)}, c
         elif kind == "measure":
-            assert re.search(r'"%s"|`%s`|native-role-' % (re.escape(name), re.escape(name)), measure_js), c
+            measured = set(re.findall(r'found\("([a-z-]+)"', measure_js)) | {"native-role-" + r for r in re.findall(r'(\w+): "[a-z]+",? ?', re.search(r"const GUIDE = \{(.*?)\};", measure_js, re.S).group(1))}
+            assert name in measured, (c, sorted(measured))
         else:
             assert kind == "by-eye" and len(name.strip()) > 20, c
 # Every scan rule names a real guide.

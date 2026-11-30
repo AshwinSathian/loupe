@@ -305,6 +305,7 @@
   let reducedMotionRule = false, unreadableSheets = 0;
   let darkRule = false; // a prefers-color-scheme rule exists (modern: color-scheme-undeclared)
   const vhRules = new Set(); // selectors of matched rules sizing height in vh (modern: vh-height)
+  const cssSized = new WeakSet(); // images whose width and height both come from CSS lengths (modern: img-no-size)
   const logicalProps = { physical: 0, logical: 0 };
   const SIDES = [["margin-left", "margin-right", "physical"], ["padding-left", "padding-right", "physical"], ["left", "right", "physical"],
     ["margin-inline-start", "margin-inline-end", "logical"], ["padding-inline-start", "padding-inline-end", "logical"], ["inset-inline-start", "inset-inline-end", "logical"]];
@@ -325,6 +326,8 @@
         if (r instanceof CSSMediaRule && r.conditionText.includes("prefers-color-scheme")) darkRule = true;
         if (r instanceof CSSStyleRule && matches(r.selectorText)) {
           countSides(r.style);
+          const dim = (v) => v && v !== "auto";
+          if (dim(r.style.getPropertyValue("width")) && dim(r.style.getPropertyValue("height"))) { try { for (const i of root.querySelectorAll(r.selectorText)) if (i.tagName === "IMG") cssSized.add(i); } catch (e) { /* selector not valid in this root */ } }
           for (const prop of ["height", "min-height"]) if (/(^|[^a-z])(100|9\d)vh\b/.test(r.style.getPropertyValue(prop))) vhRules.add(r.selectorText);
         }
         if (r.cssRules) scan(r.cssRules);
@@ -491,8 +494,10 @@
   const MODERN_CAP = 5;
   const modern = [];
   const found = (rule, guide, sc, items) => {
-    if (items.length) modern.push({ rule, guide, sc, count: items.length, examples: items.slice(0, MODERN_CAP).map(([el, detail]) => ({ selector: typeof el === "string" ? el : selectorOf(el), detail })) });
+    if (items.length) modern.push({ rule, guide, sc, count: items.length, examples: items.slice(0, MODERN_CAP).map(([el, detail]) => ({ selector: clip(typeof el === "string" ? el : selectorOf(el), 160), key: typeof el === "string" ? clip(el, 60) : stable(el), detail: clip(detail, 160) })) });
   };
+  // A name for an element that survives inserting a sibling before it (the CLI keys finding ids on it, not on the selector).
+  const stable = (el) => `${el.tagName.toLowerCase()}|${clip((el.id || el.getAttribute("name") || el.getAttribute("aria-label") || (el.getAttribute("src") || el.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop() || el.textContent.trim().replace(/\s+/g, " ")), 40)}`;
   const shown = (el) => visible(el) && !hiddenReason(el, el.getBoundingClientRect());
   const label = (el) => `${el.getAttribute("name") || ""} ${el.id} ${el.getAttribute("placeholder") || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
 
@@ -500,7 +505,7 @@
   for (const m of qsa('meta[name="viewport" i]')) {
     const c = (m.getAttribute("content") || "").toLowerCase();
     const max = /maximum-scale\s*=\s*([\d.]+)/.exec(c);
-    if (/user-scalable\s*=\s*(no|0)/.test(c) || (max && parseFloat(max[1]) < 2)) found("viewport-zoom-disabled", "html", "1.4.4", [["meta[name=viewport]", c]]);
+    if (/user-scalable\s*=\s*(no|0)/.test(c) || (max && parseFloat(max[1]) < 2)) found("viewport-zoom-disabled", "html", "1.4.4", [["meta[name=viewport]", clip(c, 120)]]);
   }
 
   // native-role-on-div: an ARIA role painted onto an element that has a native equivalent. Custom
@@ -511,6 +516,7 @@
   for (const el of qsa("[role]")) {
     const role = (el.getAttribute("role") || "").trim().split(/\s+/)[0].toLowerCase();
     if (el.tagName.includes("-") || !GUIDE[role] || !shown(el)) continue;
+    if (role === "progressbar" && (el instanceof SVGElement || !el.hasAttribute("aria-valuenow"))) continue; // svg rings and spinners are not <progress> candidates
     const native = NATIVE[role] && el.matches(NATIVE[role]);
     const siteNav = (role === "menu" || role === "menubar") && closestUp(el, (n) => n.matches("nav, header"));
     if (!native && (NATIVE[role] || siteNav)) (byRole[role] ||= []).push([el, `role=${role} on <${el.tagName.toLowerCase()}>`]);
@@ -523,7 +529,7 @@
   found("img-no-size", "html", null, qsa("img").filter((i) => {
     if (!shown(i) || /\.svg(\?|#|$)/i.test(i.currentSrc || i.src) || i.getBoundingClientRect().width < 2) return false;
     if (i.hasAttribute("width") && i.hasAttribute("height")) return false;
-    if (cs(i).aspectRatio !== "auto") return false;
+    if (cs(i).aspectRatio !== "auto" || cssSized.has(i) || (i.style.width && i.style.height && i.style.width !== "auto" && i.style.height !== "auto")) return false;
     const box = up(i);
     return !(cs(i).position === "absolute" && box && cs(box).aspectRatio !== "auto");
   }).map((i) => [i, `${i.getAttribute("width") ? "width" : "no width"}, ${i.getAttribute("height") ? "height" : "no height"} attribute`]));
@@ -544,7 +550,7 @@
     const ac = (f.getAttribute("autocomplete") || "").trim().toLowerCase();
     if (ac && ac !== "off") return false;
     return t === "email" || t === "tel" || PERSONAL.test(label(f));
-  }).map((f) => [f, `autocomplete=${f.getAttribute("autocomplete") ?? "(none)"} on ${label(f).trim() || f.type}`]));
+  }).map((f) => [f, `autocomplete=${f.getAttribute("autocomplete") ?? "(none)"} on ${clip(label(f).trim(), 40) || f.type}`]));
 
   // card-or-otp-input: card numbers, CVC and one-time codes typed into number or password inputs, or
   // a code split across single-character boxes.
@@ -552,7 +558,7 @@
   const codeFields = qsa("input").filter((f) => ["number", "password"].includes((f.getAttribute("type") || "").toLowerCase()) && shown(f) && CARDISH.test(`${label(f)} ${f.getAttribute("autocomplete") || ""}`));
   const splits = new Set();
   for (const f of qsa('input[maxlength="1"]')) if (shown(f) && f.parentElement && f.parentElement.querySelectorAll('input[maxlength="1"]').length >= 4) splits.add(f.parentElement);
-  found("card-or-otp-input", "autofill-payment-form", null, [...codeFields.map((f) => [f, `type=${f.type} for ${label(f).trim()}`]), ...[...splits].map((p) => [p, `${p.querySelectorAll('input[maxlength="1"]').length} single-character inputs`])]);
+  found("card-or-otp-input", "autofill-payment-form", null, [...codeFields.map((f) => [f, `type=${f.type} for ${clip(label(f).trim(), 40)}`]), ...[...splits].map((p) => [p, `${p.querySelectorAll('input[maxlength="1"]').length} single-character inputs`])]);
 
   // overflow-x-clip: overflow-x hidden or clip on the root or body with content wider than that box
   // hides the overflow instead of fixing it (reflow, WCAG 1.4.10).
@@ -572,7 +578,9 @@
   // sri-missing: cross-origin script or stylesheet with no integrity attribute (a floating version
   // such as @latest is named in the detail).
   found("sri-missing", "secure-external-subresources", null, qsa("script[src], link[rel~=stylesheet][href]").filter((el) => {
-    try { const u = new URL(el.getAttribute("src") || el.getAttribute("href"), location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin && !el.hasAttribute("integrity"); } catch (e) { return false; }
+    // Mutable vendor files (Google Fonts CSS, tag managers) cannot carry a stable hash: the guide says to use a CSP for them.
+    const MUTABLE = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit\.net|www\.googletagmanager\.com|www\.google-analytics\.com|js\.stripe\.com|challenges\.cloudflare\.com)$/;
+    try { const u = new URL(el.getAttribute("src") || el.getAttribute("href"), location.href); return /^https?:$/.test(u.protocol) && u.origin !== location.origin && !MUTABLE.test(u.hostname) && !el.hasAttribute("integrity"); } catch (e) { return false; }
   }).map((el) => [el, /@latest|\/latest\//.test(el.getAttribute("src") || el.getAttribute("href")) ? "no integrity, floating version" : "no integrity"]));
 
   // stacked-bars: fixed or sticky bars that together cover more than 12% of the viewport height.
@@ -581,7 +589,7 @@
     return r.width >= innerWidth * 0.5 && r.height > 0 && (r.top <= 8 || r.bottom >= innerHeight - 8) && r.height < innerHeight * 0.9;
   });
   const barH = bars.reduce((n, el) => n + el.getBoundingClientRect().height, 0);
-  if (barH > 0.12 * innerHeight) found("stacked-bars", "content-first-noise-reduction", "2.4.11", bars.map((el) => [el, `${Math.round(el.getBoundingClientRect().height)}px of ${innerHeight}px (${Math.round(100 * barH / innerHeight)}% in total)`]));
+  if (barH > 0.12 * innerHeight) found("stacked-bars", "content-first-noise-reduction", null, bars.map((el) => [el, `${Math.round(el.getBoundingClientRect().height)}px of ${innerHeight}px (${Math.round(100 * barH / innerHeight)}% in total)`]));
 
   // autoplay-no-control: media that starts by itself, can run past 5 seconds and has no controls.
   found("autoplay-no-control", "motion", "2.2.2", qsa("video[autoplay], audio[autoplay]").filter((m) => !m.controls && shown(m) && (m.loop || !(m.duration <= 5))).map((m) => [m, `${m.tagName.toLowerCase()} autoplay${m.loop ? " loop" : ""}, no controls`]));

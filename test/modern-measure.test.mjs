@@ -51,6 +51,26 @@ test("modern: every rule names a guide that exists in the MWG list", async () =>
   for (const r of m) assert.ok(ids[r.guide], `${r.rule} names unknown guide ${r.guide}`);
 });
 
+test("modern: a finding keeps its id when a sibling is inserted before the element", async () => {
+  const ids = async (extra) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.setContent(read("./fixtures/legacy-web.html").replace('<img id="noattr"', `${extra}<img id="noattr"`));
+    const m = (await page.evaluate(`(${src})()`)).modern;
+    return toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "no-preference", modern: m, contrast: [], targets: [] }] }).filter((f) => f.rule.startsWith("modern-")).map((f) => f.id).sort();
+  };
+  const before = await ids(""), after = await ids('<img alt="" id="added" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" style="width:10px">');
+  assert.ok(before.length >= 10);
+  assert.deepEqual(before.filter((i) => !after.includes(i)), [], "ids that disappeared when a sibling was inserted");
+});
+
+test("modern: strings from the page are clipped", async () => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setContent(`<meta name="viewport" content="user-scalable=no, ${"x".repeat(5000)}"><input type="email" aria-label="${"y".repeat(5000)}">`);
+  const m = (await page.evaluate(`(${src})()`)).modern;
+  for (const r of m) for (const e of r.examples) assert.ok(e.detail.length <= 160 && e.selector.length <= 160 && e.key.length <= 60, `${r.rule} ${e.detail.length}`);
+  assert.ok(m.length >= 2);
+});
+
 test("modern: findings are warn only, ids are stable across runs", () => {
   const m = [{ rule: "vh-height", guide: "css-layout", sc: null, count: 1, examples: [{ selector: ".hero", detail: "height in vh" }] }];
   const measure = [{ width: 1440, colorScheme: "light", reducedMotion: "no-preference", modern: m, contrast: [], targets: [] }];
@@ -69,4 +89,12 @@ test("modern: the CLI reports them as warnings and does not fail the run", async
   assert.ok(f.length >= 10, `${f.length} modern findings`);
   assert.ok(f.every((x) => x.severity === "warn"));
   assert.match(r.stdout, /\| warn \| 1\.4\.4 \|/);
+});
+
+
+test("modern: modern warnings list after the other warnings", () => {
+  const modern = [{ rule: "vh-height", guide: "css-layout", sc: null, count: 1, examples: [{ selector: ".h", key: "div|h", detail: "height in vh" }] }];
+  const targets = [{ selector: "#b", role: "button", width: 30, height: 30, under24: false, under44: true, spacingOk: true, disabled: false, label: "b" }];
+  const f = toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "no-preference", modern, contrast: [], targets }] });
+  assert.deepEqual(f.map((x) => x.rule), ["target-goal", "modern-vh-height"]);
 });

@@ -76,7 +76,8 @@
    ],
    "covered_by": [
     "measure:autocomplete-missing",
-    "scan:autocomplete-off"
+    "scan:autocomplete-off",
+    "scan:password-no-autocomplete"
    ]
   },
   {
@@ -95,7 +96,8 @@
    ],
    "covered_by": [
     "measure:autocomplete-missing",
-    "scan:autocomplete-off"
+    "scan:autocomplete-off",
+    "scan:password-no-autocomplete"
    ]
   },
   {
@@ -129,7 +131,8 @@
    ],
    "covered_by": [
     "measure:native-role-checkbox",
-    "scan:role-on-div"
+    "scan:role-on-div",
+    "scan:checkbox-restyle"
    ]
   },
   {
@@ -282,7 +285,8 @@
    "covered_by": [
     "measure:native-role-dialog",
     "scan:modal-library",
-    "scan:role-on-div"
+    "scan:role-on-div",
+    "scan:dialog-click-outside"
    ]
   },
   {
@@ -383,7 +387,8 @@
     "The rule already uses CSS mask / mask-image for icon coloring."
    ],
    "covered_by": [
-    "scan:icon-font"
+    "scan:icon-font",
+    "scan:filter-recolor-icon"
    ]
   },
   {
@@ -876,7 +881,8 @@
    ],
    "covered_by": [
     "measure:native-role-switch",
-    "scan:role-on-div"
+    "scan:role-on-div",
+    "scan:switch-role-on-checkbox"
    ]
   },
   {
