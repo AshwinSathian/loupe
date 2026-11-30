@@ -1,0 +1,2 @@
+20  digest's own file number in its title line
+13  tail of the repo commit hash 2b4aa13 in the digest header

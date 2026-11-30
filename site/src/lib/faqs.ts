@@ -12,6 +12,10 @@ export const faqs: { q: string; a: string }[] = [
     a: 'The Playwright MCP server, so Claude can open the page. Without it loupe still reviews source and screenshots, and lists every measured check it couldn’t run under Unverified.',
   },
   {
+    q: 'Does loupe check for outdated web patterns?',
+    a: 'Yes. For web targets it reads all 210 guides of Chrome’s Modern Web Guidance (and its Chrome-extension UI guides) and flags legacy patterns a native platform feature now replaces, such as div-built dialogs, script tooltips, 100vh heights, :invalid styling before the user has typed, and third-party scripts without integrity. Each finding names the guide and the fallback to keep. WCAG still outranks the guides, and a feature that is not Baseline widely available is never reported as a defect when it is absent; set browser_support in .loupe.md to change the bar.',
+  },
+  {
     q: 'Does it change my code?',
     a: 'Not until you ask. Before then the only file it writes is .loupe.md, the project profile, and only after you confirm it. It writes a report, and after you pick findings by number it edits only those, then measures again. It never commits unless you ask.',
   },

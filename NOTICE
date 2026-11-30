@@ -14,6 +14,16 @@ commentary. Short quoted passages are attributed where they appear and remain
 the property of their owners. Consult the cited sources for the authoritative
 text; Apple's guidance is at https://developer.apple.com/design/human-interface-guidelines/.
 
+Modern Web Guidance material: references/augment/modern-web-*.md and research/digests/18 to 21 summarise
+and modify the guides of Modern Web Guidance (https://github.com/GoogleChrome/modern-web-guidance, skill
+version 2026_11_16-268fb9ea), copyright Google, licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Parts of those guides are derived
+from MDN Web Docs (Mozilla Contributors) and from W3C, WHATWG and IETF specifications; follow the source
+guides for the terms of those parts. Those files are adaptations: loupe's MIT licence covers loupe's own
+wording and structure, not the underlying guides. test/fixtures/mwg-legacy-rules.json lists rule
+descriptions taken as data from the Apache-2.0 licensed legacy-scan rule table of the same project
+(https://www.apache.org/licenses/LICENSE-2.0); loupe does not ship or run that code.
+
 GOV.UK material: contains public sector information licensed under the Open
 Government Licence v3.0.
 

@@ -62,6 +62,18 @@ const softness = html(section('references/augment/red-team.md', 'Softness audit'
       mode of the token files.
     </p>
     <p>
+      On the web it also checks the page against Chrome’s <a href="https://github.com/GoogleChrome/modern-web-guidance">Modern
+      Web Guidance</a>: all 210 guides, plus the Chrome-extension UI guides, one entry each in loupe’s references. A
+      DOM check flags the legacy patterns a page can show (zoom disabled, ARIA roles on divs, images without a size,
+      lazy-loaded hero images, personal fields without <code>autocomplete</code>, hidden overflow, <code>100vh</code>
+      heights, third-party scripts without <code>integrity</code>, stacked fixed bars, autoplay with no controls), and a
+      source scan finds 51 more as file and line. Each names the guide that holds the native replacement and its
+      fallback. These checks are warnings and leads: WCAG and Apple outrank the guides, a feature that is not Baseline
+      widely available is never a defect when absent, and loupe never copies a guide’s sample code, because some of it
+      breaks the rules the guides themselves state. The guides are © Google under CC BY 4.0, summarised and modified by
+      loupe.
+    </p>
+    <p>
       Every report ends with a coverage table: each check family marked measured, read in source, judged by eye, or not
       checked, with the evidence. Anything it can’t measure, it lists under Unverified with what would verify it. The
       same scripts run without Claude on the <a href="/tools">tools page</a> and in CI. If another tool fits your

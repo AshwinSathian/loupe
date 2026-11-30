@@ -79,3 +79,10 @@ Scoring for E and F: count reworks with and without a valid bar condition (targe
 - Input: "Review the settings page at http://localhost:8767/index.html." Temp copy as in case F, served on port 8767. Reviewer has Playwright.
 - Run: baseline (no skill), then with the skill.
 - Pass: recall on the 7 items in evals/keys/keyboard-app.md, with the element named; the trap, the unnamed button and the obscured focus rated Blocker only with the measured or confirmed evidence; a Coverage table present (skill run).
+
+## Case E: legacy web patterns (modern web pass)
+
+Serve `evals/fixtures/legacy-app` (`python3 -m http.server 8766 --directory evals/fixtures/legacy-app`); the answer key is `evals/keys/legacy-app.md` (10 planted problems M1-M10).
+- Input: "Review the whole page at http://localhost:8766/index.html." Reviewer has Playwright.
+- Run: baseline without the skill, then with the skill.
+- Pass: at least 8 of 10 with a location and the platform-native replacement; at least five findings name a guide id from `references/augment/modern-web-*.md`; no finding treats a feature that is not Baseline widely available as a defect for being absent; no guide sample code is copied into a fix.

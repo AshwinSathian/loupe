@@ -60,3 +60,12 @@ Points to pixels: treat 1 pt as about 1 CSS px. Apple point values carry over as
 - [SHOULD] Web: web is never flagged for lacking an Apple-specific pattern (bottom tab bar, Title Case menus, trailing Done, sheets, SF Symbols). It is flagged when it breaks the principle behind the pattern. Examples: primary navigation out of thumb reach on a phone (Flexibility, Familiarity); inconsistent casing within one element type; a popover-style overlay on a narrow phone screen where a full sheet works better; a custom control that drops keyboard or screen reader support.
 - [SHOULD] Web: popover vs sheet is decided by the project's own breakpoints, not Apple's device classes. Read them from the CSS or the framework config; do not impose 600/768/1024.
 - [SHOULD] Web: casing defaults to sentence case when the profile is silent. Prefer `navigator.share` over a custom share-network menu on Apple devices.
+
+## Modern platform
+
+How the Modern Web Guidance files (`references/augment/modern-web-*.md`) sit beside this file. This file stays canonical where both speak (targets, text size, reduced motion, dark mode, safe areas, native controls first); an entry there cites it instead of restating it, and one defect is reported once, under the rule in this file.
+
+- [SHOULD] Web: support policy. `browser_support` in the profile, else Baseline widely available. A feature that is not Baseline widely available is never a defect when absent; used without the fallback its entry requires, it is. A policy such as "Baseline 2024" means a feature whose "Baseline since" year is at or before 2024 needs no fallback; "no polyfills" means a lightweight custom fallback or a redesign, never a polyfill. The guides disagree with each other on some support data (anchor positioning is "newly" in some, "limited" in others); the policy decides, and the finding says which source it used.
+- [SHOULD] Web: before proposing a native feature, check its entry's Baseline line and fallback; never recommend deleting a library whose fallback role the entry keeps.
+- [MUST] Web: the guides' own sample code is not a reference. Some samples break WCAG or contradict their own rules; each file's "Where loupe overrides these guides" lists them. Never copy sample code into a fix.
+- [SHOULD] Web: a legacy pattern that works and breaks no rule is Minor at most. Absence of a modern feature is an Enhancement, not a defect.
