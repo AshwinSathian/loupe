@@ -42,3 +42,10 @@ Ran: playwright install (38 s), loupe-review@2 on a local page (16 s, 2 fails an
 - finding 30: fixed. Why skill vs CLI vs axe-core was not on the first screen: added the three-ways-in paragraph under the limits note.
 - finding 31: answered. Token and time cost of a review: not measured anywhere in the repo, so the README says nothing rather than guess.
 - finding 32: answered. Variance between runs ("model-written reviews vary") was never measured; the README states it as a limit, not as a number.
+
+## 5. Round 2 (fresh jig-reviewer on the fixes)
+- finding 33: fixed. "10 false alarms" were blamed on the fail rules; 2 are focus-visible (a warning). Now "8 of the 10".
+- finding 34: fixed. "The CLI runs the first three" missed the legacy-pattern check; now four.
+- finding 35: fixed. MWG was named but not defined on the first screen; the lead sentence now defines it.
+- finding 36: fixed. "125 passing cases" is "passed or inapplicable" in the ACT notes; wording matched.
+- finding 37: fixed. "loupe edits nothing until you pick" restated as the skill's instruction to the agent.

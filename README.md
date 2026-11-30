@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml/badge.svg)](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/loupe-review?label=npm%20loupe-review)](https://www.npmjs.com/package/loupe-review) [![License: MIT](https://img.shields.io/github/license/AshwinSathian/loupe)](https://github.com/AshwinSathian/loupe/blob/main/LICENSE)
 
-**Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines (HIG) and the research around them, and web code against Chrome's Modern Web Guidance (MWG). It measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly the HIG states each rule it cites, and flags template-made screens.
+**Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines (HIG) and the research around them, and web code against Modern Web Guidance (MWG), Chrome's guides to the native web features that now replace legacy patterns such as dialog libraries and tooltip scripts. It measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly the HIG states each rule it cites, and flags template-made screens.
 
 For developers who ask Claude Code, Codex, Cursor or Gemini CLI to review UI, and want findings that carry measurements. It works on iOS, iPadOS, macOS, iPhone Duo and the web (SwiftUI, UIKit, React, Next.js, React Native, Expo, Angular, Vue, plain HTML).
 
@@ -111,7 +111,7 @@ Ask from the repo you want reviewed:
 - "Whole-app review of this Expo app. A simulator is running it."
 - "Does this landing page look AI-made?" (with a screenshot)
 
-A review runs in steps: scope, profile, category research, intake and measurement, stress states, nine passes (slop scan, structure, visual, interaction and motion, content, accessibility, platform fit, distinctiveness, red team), then the report. Large apps are split across subagents. loupe edits nothing until you pick findings by number; then it fixes those and measures again. [`.loupe.md` keys](https://github.com/AshwinSathian/loupe/blob/main/references/profile-template.md) are documented in the profile template.
+A review runs in steps: scope, profile, category research, intake and measurement, stress states, nine passes (slop scan, structure, visual, interaction and motion, content, accessibility, platform fit, distinctiveness, red team), then the report. Large apps are split across subagents. The skill tells the agent to edit nothing until you pick findings by number; then it fixes those and measures again. [`.loupe.md` keys](https://github.com/AshwinSathian/loupe/blob/main/references/profile-template.md) are documented in the profile template.
 
 <details>
 <summary>Method: what it reads, how it rates, how it checks its own report</summary>
@@ -126,7 +126,7 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 
 ## What it measures
 
-The rows below run without a model, as scripts the skill calls. The CLI runs the first three (the web runners); the rest run from the skill or by hand. Everything else is judged, and the report says which is which.
+The rows below run without a model, as scripts the skill calls. The CLI runs the first four (the web runners and their legacy-pattern check); the rest run from the skill or by hand. Everything else is judged, and the report says which is which.
 
 <details>
 <summary>The full list of inputs, what is measured, and the script that does it</summary>
@@ -169,7 +169,7 @@ npx -y playwright@1.64.1 install chromium
 npx -y loupe-review@2 http://localhost:3000/ http://localhost:3000/settings
 ```
 
-Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast, targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. The fail rules can false-alarm (10 in 125 passing W3C cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
+Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast, targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. The fail rules can false-alarm (8 of the 10 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
 
 In CI, use the [Loupe Review action](https://github.com/AshwinSathian/loupe-action), or call the CLI yourself. Create a baseline once, commit it, then fail only on new findings:
 
@@ -250,7 +250,7 @@ Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/ma
 **The measuring engine.**
 
 - `npm run eval:mutation` plants 12 defects at WCAG boundaries (4.48 against 4.54:1, 23 against 24 px) in a clean page, plus 8 decoys that look wrong but pass, with the operators committed under a sha256 before each run. It detected 12 of 12 and stayed quiet on all 8 decoys. The same author wrote the engine and the operators, so this is an upper bound ([mutation notes](https://github.com/AshwinSathian/loupe/blob/main/evals/mutation/notes.md)).
-- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 40 of 58 failing cases, with 10 false alarms in 125 passing ones: 69% caught, 8% false alarms. Eight of the 10 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
+- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 40 of 58 failing cases, with 10 false alarms in 125 passed or inapplicable ones: 69% caught, 8% false alarms. Eight of the 10 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
 
 **The code.** `npm install && npx playwright install chromium && npm test` runs the scripts and the CLI against fixtures in Chromium (WebKit and Firefox too, when installed), plus the Python scripts and the maintenance tools. CI runs the same checks in Chromium on every pull request and push to `main`; CodeQL scans separately.
 
