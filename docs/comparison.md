@@ -17,7 +17,7 @@ loupe is two things: a design-review skill for coding agents (a full review has 
 
 - **Keyboard use matters.** loupe presses Tab through the page and reports focusable controls with no accessible name, keyboard traps outside dialogs, and focus hidden under a fixed bar. I found no equivalent in the other tools' documentation: Impeccable's README doesn't mention a keyboard walk, and axe-core's rule list has no keyboard-trap rule. That is absence from documentation, not proof that they can't.
 - **Layout under stress matters.** It applies a 320 px window, WCAG text spacing, 200% text, text 40% longer and right-to-left, keeps only what each one broke, and undoes each one.
-- **You ship for Apple platforms.** Each rule it cites shows how strongly Apple states it (MUST, SHOULD or CONSIDER, copied from Apple's wording), and a source scan covers SwiftUI, UIKit and React Native. Impeccable also covers native iOS, from the HIG; its README doesn't say it tags rule strength.
+- **You ship for iOS, iPadOS or macOS.** Each rule it cites shows how strongly the HIG states it (MUST, SHOULD or CONSIDER, copied from the guidelines' wording), and a source scan covers SwiftUI, UIKit and React Native. Impeccable also covers native iOS, from the HIG; its README doesn't say it tags rule strength.
 - **You want a review, not a list.** Findings carry an Impact (Blocker, Major, Minor, Polish) that needs evidence, a table says which checks were measured and which were judged, and "no rework warranted" is a normal answer.
 - **You want CI baselines.** `loupe-review --baseline` reports new, fixed and still-present findings with ids that don't change when an element moves.
 

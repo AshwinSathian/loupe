@@ -1,4 +1,4 @@
-// Regenerates docs/media/loupe-demo.gif and loupe-demo.png from a live run of the CLI, so the picture is the
+// Regenerates docs/media/loupe-demo.gif, loupe-demo.png and loupe-demo-light.png from a live run of the CLI, so the picture is the
 // tool's real output. A maintainer tool, not part of the skill or CI: it needs ffmpeg on the PATH.
 // Usage: node tools/make-demo.mjs
 // It serves evals/fixtures/keyboard-app on a free local port, runs bin/loupe.mjs against it, and renders the
@@ -44,7 +44,7 @@ const exitLine = `exit ${run.status}`;
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const page = (typed, shown, finale) => `<!doctype html><meta charset=utf-8><style>
 *{box-sizing:border-box}body{margin:0;background:#0d1117;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e6edf3}
-.win{width:960px;height:380px;padding:0;display:flex;flex-direction:column}
+.win{width:960px;height:310px;padding:0;display:flex;flex-direction:column}
 .bar{height:34px;background:#161b22;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:7px;padding:0 14px}
 .bar i{width:11px;height:11px;border-radius:50%;background:#30363d;display:block}.bar span{margin-left:10px;color:#8b949e;font-size:12px}
 .body{padding:18px 22px;overflow:hidden}
@@ -69,7 +69,7 @@ frames.push([page(cmd, fails.length, true), 3.2]);
 const work = join(tmpdir(), `loupe-demo-${process.pid}`);
 mkdirSync(work, { recursive: true });
 const browser = await chromium.launch();
-const pg = await browser.newPage({ viewport: { width: 960, height: 380 } });
+const pg = await browser.newPage({ viewport: { width: 960, height: 310 } });
 const list = [];
 for (const [i, [html, secs]] of frames.entries()) {
   await pg.setContent(html);
@@ -80,6 +80,9 @@ for (const [i, [html, secs]] of frames.entries()) {
 list.push(`file '${join(work, `f${String(frames.length - 1).padStart(3, "0")}.png`)}'`);
 writeFileSync(join(work, "list.txt"), list.join("\n"));
 await pg.screenshot({ path: join(OUT, "loupe-demo.png") });
+// Light variant for README's <picture>: the same final frame with a light palette.
+await pg.addStyleTag({ content: "body{background:#fff;color:#1f2328}.bar{background:#f6f8fa;border-color:#d0d7de}.bar i{background:#d0d7de}.bar span,.dim,.where{color:#57606a}.p{color:#116329}.fail{color:#cf222e}.warn{color:#7d4e00}.sc{color:#0550ae}.cur{background:#1f2328}" });
+await pg.screenshot({ path: join(OUT, "loupe-demo-light.png") });
 await browser.close();
 const pal = join(work, "pal.png");
 const ff = (...a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a]);
@@ -87,4 +90,4 @@ ff("-f", "concat", "-safe", "0", "-i", join(work, "list.txt"), "-vf", "fps=12,sc
 ff("-f", "concat", "-safe", "0", "-i", join(work, "list.txt"), "-i", pal, "-lavfi", "fps=12,scale=800:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=none", join(OUT, "loupe-demo.gif"));
 rmSync(work, { recursive: true, force: true });
 writeFileSync(join(OUT, "loupe-demo.alt.txt"), `Terminal running loupe-review on a settings page. It reports ${counts[1]} failures: ${fails.map((r) => `${r.sc} ${r.text}`).join("; ")}. Then ${warns} warnings, and exit code ${run.status}.\n`);
-console.log(`wrote docs/media/loupe-demo.{gif,png,alt.txt}: ${fails.length} fail rows shown, ${warns} warnings`);
+console.log(`wrote docs/media/loupe-demo.{gif,png,alt.txt} and loupe-demo-light.png: ${fails.length} fail rows shown, ${warns} warnings`);

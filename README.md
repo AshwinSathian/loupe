@@ -2,15 +2,18 @@
 
 [![CI](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml/badge.svg)](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/loupe-review?label=npm%20loupe-review)](https://www.npmjs.com/package/loupe-review) [![License: MIT](https://img.shields.io/github/license/AshwinSathian/loupe)](https://github.com/AshwinSathian/loupe/blob/main/LICENSE)
 
-**Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines and the research around them, measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly Apple states each rule it cites, and tells you when a screen looks like every other template.
+**Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines (HIG) and the research around them, and for web code against Chrome's Modern Web Guidance (MWG), the guides that replace legacy patterns with what the platform now does natively. It measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly the HIG states each rule it cites, and tells you when a screen looks like every other template.
 
 For developers who ask Claude Code, Codex, Cursor or Gemini CLI to review UI and want findings with numbers behind them, not a list of guesses. Works on iOS, iPadOS, macOS, iPhone Duo and the web (SwiftUI, UIKit, React, Next.js, React Native, Expo, Angular, Vue, plain HTML).
 
-<img src="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo.png" width="760" alt="Terminal running loupe-review on a settings page: it reports 2 failures, a keyboard trap (WCAG 2.1.2) and a button with no accessible name (4.1.2), then 10 warnings, exit code 1.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo.png">
+  <img src="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo-light.png" width="760" alt="Terminal running loupe-review on a settings page: it reports 2 failures, a keyboard trap (WCAG 2.1.2) and a button with no accessible name (4.1.2), then 11 warnings, exit code 1.">
+</picture>
 
-*Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 10 warnings are summarised.*
+*Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 11 warnings are summarised.*
 
-> **What it is not:** no score, far fewer rules than axe-core, and model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; judges preferred its reviews in 6 of 9 pairs ([details](#how-it-was-tested)). loupe is independent and not affiliated with Apple ([NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE)).
+> **What it is not:** no score, far fewer rules than axe-core, and model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; judges preferred its reviews in 6 of 9 pairs ([details](#how-it-was-tested)).
 
 ## Quick start
 
@@ -59,15 +62,15 @@ For Cursor, add the same server to `.cursor/mcp.json` ([Cursor's MCP documentati
 
 ## What a review looks like
 
-Three rows from a real report, shortened (full rows also cite the Apple page behind each rule): Claude Opus with loupe, reviewing a tool-library page written for the [held-out blind round](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout) ([full report](https://github.com/AshwinSathian/loupe/blob/main/evals/heldout/runs/opus/web-sloppy/skill.md)).
+Three rows from a real report, shortened (full rows also cite the HIG page behind each rule): Claude Opus with loupe, reviewing a tool-library page written for the [held-out blind round](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout) ([full report](https://github.com/AshwinSathian/loupe/blob/main/evals/heldout/runs/opus/web-sloppy/skill.md)).
 
-| # | Finding | Where | Impact | Apple | Fix |
+| # | Finding | Where | Impact | Source | Fix |
 |---|---|---|---|---|---|
 | 3 | Card meta text (category · note) is #a9b0ab on #fff at 2.21:1, 14 px, on all 6 cards. That includes "Back 14 Nov", the only explanation of why a tool can't be reserved. This fails WCAG 1.4.3 (needs 4.5:1). | Browse tools, every card `.meta`, index.html:33 | Blocker | Web | Use `--muted` #5f6b64 (5.56:1 on #fff, measured) and drop `--faint` for text. |
 | 5 | Changing **Loan length** rebuilds the whole dialog (`renderDlg()` on change). The chosen pickup date is cleared (measured: `2026-11-05` became `""`) and focus drops to `<body>`. Submit then fails with "Please fill out this field." | Reserve dialog, index.html:117 | Major | SHOULD | Don't re-render on change. Read both fields on submit, or store `date` from the input's `change` event and keep focus on the select. |
 | 6 | **Cancel** deletes a reservation on one click, with no confirm and no undo. The toast says "Done" for 3 s and focus falls to `<body>` (measured). | My reservations, Cancel button, index.html:106–108 | Major | SHOULD | Remove the row, then show a toast with an Undo button for at least 6 s: "Socket set reservation cancelled. Undo". |
 
-Every finding names the element and where it is, and carries a measurement or a source line. **Impact** is Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; an Apple MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Apple** says how strongly Apple states the rule, copied from its wording (MUST, SHOULD, CONSIDER), or marks the check as Web, Research or Taste.
+Every finding names the element and where it is, and carries a measurement or a source line. **Impact** is Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; a HIG MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Source** says how strongly the HIG states the rule, copied from its wording (MUST, SHOULD, CONSIDER), or marks the check as Web, Research or Taste.
 
 After the findings come the category landscape (3 to 6 peers, with sources), a distinctiveness verdict, a measured verdict for each typeface, up to three reworks when the evidence clears a stated bar, up to 8 enhancements, a coverage table saying how each check family was checked (measured, from source, by eye, or not at all), and what it couldn't verify.
 
@@ -78,7 +81,8 @@ Ask a coding agent for a design review and it finds most of what is wrong; in lo
 loupe changes how findings are argued and rated:
 
 - It **measures** contrast after compositing every translucent layer, presses Tab through the page, and stresses it with a 320 px window, wider text spacing, 200% text, longer text and right-to-left.
-- It **shows its sources**: each rule cited carries Apple's own strength, and a Blocker needs evidence.
+- It **shows its sources**: each rule cited carries the strength the HIG gives it, and a Blocker needs evidence.
+- It **flags legacy web code** the platform now replaces (a dialog library, a tooltip script, `100vh` heights), naming the MWG guide that holds the native replacement and the fallback to keep.
 - It **stays quiet on good work**: on the well-built control in the blind round, reviews with loupe reported no Blockers, while the same models without it put 10 findings in their top tier.
 
 ### Pick something else when
@@ -91,7 +95,7 @@ loupe doesn't replace the tools you already use, and most are better at their ow
 | One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse) |
 | Your agent steered while it builds | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, a live browser mode, 19 agents |
 | Your agent steered toward native platform features while it writes code | Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) (loupe also reads its guides when it reviews) |
-| **A review where keyboard use and layout under stress matter, where each Apple rule shows how strongly Apple states it, where every Blocker has evidence, and a CI baseline** | **loupe** |
+| **A review where keyboard use and layout under stress matter, where each rule shows how strongly the HIG states it, where every Blocker has evidence, and a CI baseline** | **loupe** |
 
 ## Using it
 
@@ -108,9 +112,9 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 <details>
 <summary>Method: what it reads, how it rates, how it checks its own report</summary>
 
-**What it reads.** Paraphrased digests of the HIG (snapshot 23 October 2026), Apple's other design literature (WWDC sessions, the Apple Style Guide, App Review Guidelines, WebKit guidance), and outside research: WCAG 2.2, Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon and the typography canon. Apple's guidance is the base; outside research adds to it and never replaces it. Each outside check says whether it adds to an Apple rule, covers ground Apple leaves open, or conflicts with Apple, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from anything Apple says. A review loads only the files its current pass needs, and `SKILL.md` stays under 5,000 tokens so it survives context compaction.
+**What it reads.** Paraphrased digests of the HIG (snapshot 23 October 2026), the design literature around it (WWDC sessions, the Style Guide, App Review Guidelines, WebKit guidance), and outside research: WCAG 2.2, Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon and the typography canon. The HIG is the base; outside research adds to it and never replaces it. Each outside check says whether it adds to a HIG rule, covers ground the HIG leaves open, or conflicts with it, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from anything the HIG says. A review loads only the files its current pass needs, and `SKILL.md` stays under 5,000 tokens so it survives context compaction.
 
-**What it rates.** Impact is Blocker, Major, Minor or Polish, and a Blocker needs evidence (see above). "No rework warranted" is the usual answer: a structural rework has to clear a stated bar, such as three or more findings with one root cause that row-by-row fixes can't remove, a primary screen that doesn't serve the product's purpose, a measured gap against a named peer, a template identity, or fixes that can't be made consistent without a token layer. The product's look stays the product's: loupe never proposes making it look like Apple's, a competitor's or a trend, Liquid Glass included. The full rules are in [SKILL.md](https://github.com/AshwinSathian/loupe/blob/main/SKILL.md) and the [rework bar](https://github.com/AshwinSathian/loupe/blob/main/references/augment/red-team.md).
+**What it rates.** Impact is Blocker, Major, Minor or Polish, and a Blocker needs evidence (see above). "No rework warranted" is the usual answer: a structural rework has to clear a stated bar, such as three or more findings with one root cause that row-by-row fixes can't remove, a primary screen that doesn't serve the product's purpose, a measured gap against a named peer, a template identity, or fixes that can't be made consistent without a token layer. The product's look stays the product's: loupe never proposes making it look like the platform's own apps, a competitor's or a trend, Liquid Glass included. The full rules are in [SKILL.md](https://github.com/AshwinSathian/loupe/blob/main/SKILL.md) and the [rework bar](https://github.com/AshwinSathian/loupe/blob/main/references/augment/red-team.md).
 
 **How it checks its own report.** Before the report goes out, a red team attacks the draft. It rewrites hedged findings as claims or drops them, reruns "would this fit any product?" on every row, and counts proposals that add against proposals that remove, because people asked to improve a design tend to overlook removals (Adams and colleagues, Nature, 2021) and GPT-4 does so more, most of all when told to "improve" (Uhler and colleagues, Communications Psychology, 2026). A fix only stops one instance, so when a cause would produce the same finding again, the offer names a guardrail too: a baseline in CI, a lint rule the repo already has, or a token that makes the error impossible. It doesn't add a dependency unless you ask.
 
@@ -139,11 +143,11 @@ Everything below runs without a model through the CLI, and the skill runs the sa
 </details>
 
 <details>
-<summary>Modern web platform: Chrome's Modern Web Guidance</summary>
+<summary>Modern web platform: Chrome's Modern Web Guidance (MWG)</summary>
 
-For web targets loupe also reads Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance), the guides that steer coding agents from legacy patterns to what the platform now does natively. All 210 guides, and the 23 Chrome-extension guides, are summarised under `references/augment/modern-web-*.md`, one entry per guide with the legacy pattern, the native replacement, the gotchas, how to detect it, and the fallback. A finding names the guide id, and a removal (a dialog library, a tooltip script, a textarea autosizer) is proposed before an addition.
+For web targets loupe also reads Chrome's [Modern Web Guidance (MWG)](https://github.com/GoogleChrome/modern-web-guidance), the guides that steer coding agents from legacy patterns to what the platform now does natively. All 210 guides, and the 23 Chrome-extension guides, are summarised under `references/augment/modern-web-*.md`, one entry per guide with the legacy pattern, the native replacement, the gotchas, how to detect it, and the fallback. A finding names the guide id, and a removal (a dialog library, a tooltip script, a textarea autosizer) is proposed before an addition.
 
-- **WCAG and Apple still outrank it.** A modern-web finding shows Research (Web when WCAG-backed) and caps at Major. Where a guide's own sample code breaks WCAG or another guide, each file's last section says so, and loupe never copies the sample.
+- **WCAG and the HIG still outrank it.** A modern-web finding shows Research (Web when WCAG-backed) and caps at Major. Where a guide's own sample code breaks WCAG or another guide, each file's last section says so, and loupe never copies the sample.
 - **Support is a policy, not a guess.** A feature that is not Baseline widely available is never a defect when absent, only when used without its fallback. `browser_support` in `.loupe.md` (or a `Browser Support:` line in `AGENTS.md`) sets the bar.
 - **Detection is accounted for.** The guides ship 52 `legacy-scan` rules. Each is mapped to a DOM check, a source rule, or "by eye" with a reason, and a test fails if one is missing.
 - **Nothing is fetched or run from the guides' package.** loupe never calls `npx modern-web-guidance`.
@@ -243,16 +247,16 @@ Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/ma
 ## FAQ
 
 <details>
-<summary>Is this Apple's tool, or endorsed by Apple?</summary>
+<summary>Is this an official tool?</summary>
 
-No. loupe is an independent open-source project. It paraphrases Apple's published Human Interface Guidelines and links to them; Apple has nothing to do with it.
+No. loupe is an independent open-source project, not affiliated with or endorsed by Apple. It paraphrases the published HIG and links to it ([NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE)).
 
 </details>
 
 <details>
-<summary>Does it work for web apps that aren't trying to look like Apple's?</summary>
+<summary>Does it work for web apps that aren't trying to look native?</summary>
 
-Yes. On the web it uses Apple's reasoning (hierarchy, feedback, restraint, accessibility) as the default and translates platform rules where they apply, but it never asks a site to look like Apple's. A web rule that comes only from Apple and has no WCAG criterion behind it can be Major at most, never a Blocker.
+Yes. On the web it uses the HIG's reasoning (hierarchy, feedback, restraint, accessibility) as the default and translates platform rules where they apply, but it never asks a site to look like a native app. A web rule that comes only from the HIG and has no WCAG criterion behind it can be Major at most, never a Blocker.
 
 </details>
 
@@ -301,7 +305,7 @@ It was tested with Claude Haiku, Sonnet and Opus. The skill format is an open st
 <details>
 <summary>Is the HIG content up to date?</summary>
 
-The digests paraphrase a snapshot of the HIG from 23 October 2026, including the iOS 26 Liquid Glass guidance and iPhone Duo. Each reference file says its snapshot date. If a rule has changed, [open an issue](https://github.com/AshwinSathian/loupe/issues/new/choose) with the Apple page and what it says now. The maintainer refreshes the digests by hand; the repo ships no crawler.
+The digests paraphrase a snapshot of the HIG from 23 October 2026, including the iOS 26 Liquid Glass guidance and iPhone Duo. Each reference file says its snapshot date. If a rule has changed, [open an issue](https://github.com/AshwinSathian/loupe/issues/new/choose) with the HIG page and what it says now. The maintainer refreshes the digests by hand; the repo ships no crawler.
 
 </details>
 
@@ -332,10 +336,10 @@ Text that loupe reads from your pages and from the web reaches the model as evid
 ```
 SKILL.md                   the workflow and the rules (under 5,000 tokens)
 references/workflow-*.md   detail for each step, loaded when the step runs
-references/apple/          paraphrased digests of Apple's guidance, tagged MUST / SHOULD / CONSIDER
-references/augment/        outside research, each check labelled against Apple;
+references/apple/          paraphrased digests of the HIG, tagged MUST / SHOULD / CONSIDER
+references/augment/        outside research, each check labelled against the HIG;
                            modern-web-*.md: Chrome's Modern Web Guidance, one entry per guide
-references/slop-catalog.md dated catalog of template tells, kept apart from Apple's rules
+references/slop-catalog.md dated catalog of template tells, kept apart from the HIG's rules
 references/writing.md      interface copy rules
 scripts/                   measure, keyboard and stress runners, type-eval.js, swift_scan.py, tokens.py, contrast.py, png_contrast.py
 bin/, lib/                 the CLI and its finding ids, severities and baseline diff
@@ -351,4 +355,4 @@ Reports of wrong findings and outdated rules help most. [CONTRIBUTING.md](https:
 
 ## License
 
-MIT for the code and the original text. Quoted and summarised material from Apple and other sources stays with its owners; the `modern-web-*` references and digests adapt Chrome's Modern Web Guidance under CC BY 4.0; see [NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE).
+MIT for the code and the original text. Quoted and summarised material from the HIG and other sources stays with its owners; the `modern-web-*` references and digests adapt Chrome's Modern Web Guidance under CC BY 4.0; see [NOTICE](https://github.com/AshwinSathian/loupe/blob/main/NOTICE).

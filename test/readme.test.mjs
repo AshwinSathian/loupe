@@ -26,6 +26,7 @@ test("every in-page anchor matches a heading", () => {
 
 test("images have alt text and stay inside the size budget", () => {
   // Badges carry their label as alt text; every other image needs a description.
+  for (const [, u] of readme.matchAll(/srcset="([^"]+)"/g)) assert.ok(statSync(root + REPO.exec(u)[1]).size <= 100 * 1024, `${u} is over 100 KB`);
   const imgs = [...readme.matchAll(/<img\b[^>]*>|!\[[^\]]*\]\([^)]*\)/g)].map((m) => m[0]).filter((i) => !/shields\.io|badge\.svg/.test(i));
   assert.ok(imgs.length >= 1);
   for (const i of imgs) {
@@ -40,6 +41,14 @@ test("one h1, and headings never skip a level", () => {
   const levels = [...noFence.matchAll(/^(#{1,6}) /gm)].map((m) => m[1].length);
   assert.equal(levels.filter((l) => l === 1).length, 1);
   levels.reduce((prev, l) => { assert.ok(l <= prev + 1, `h${prev} then h${l}`); return l; });
+});
+
+// Name Apple for the HIG and for the non-affiliation line, not on every rule. MWG is named where it is first used.
+test("Apple is named twice at most, and the HIG and MWG are defined", () => {
+  assert.ok((readme.match(/Apple/g) ?? []).length <= 2, "Apple appears more than twice");
+  assert.match(readme, /Apple's Human Interface Guidelines \(HIG\)/);
+  assert.match(readme, /Modern Web Guidance \(MWG\)/);
+  assert.ok(readme.indexOf("(MWG)") < readme.indexOf("## Quick start"), "MWG is named before Quick start");
 });
 
 test("badges stay few and real (CI, npm, licence)", () => {
