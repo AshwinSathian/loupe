@@ -90,3 +90,13 @@ Checks: C5
 - 2026-11-30: Review round 2 (jig-reviewer on the diff) found 10 issues, all fixed: quadratic regex time in `web_scan.py` on hostile input (57 s on 200 KB; now 0.16 s, lines over 2,000 characters skipped and counted, quantifiers bounded); a crash on dangling links and a hang on devices (links and devices skipped); JSX spellings, one-line CSS rules and `public/` missed; five MWG rules mapped to detectors that did not detect them (five scan rules added, map corrected); a coverage-map check that could not fail; unstable `modern-*` finding ids (now keyed on a name for the element); false positives (CSS-sized images, svg progress rings, mutable vendor hosts); unbounded page strings; modern rows now list after other warnings. The scan has 51 rules.
 - 2026-11-30: Case E eval run with and without the skill, case A re-run: evals/results/2026-11-30.md.
 - 2026-11-30: Review round 3 (same reviewer, on the fixes) closed 9 of 10 and found the rest of the regex-time problem plus four more: comment blanking was still quadratic (now one `str.find` pass; the first attempt re-searched the other opener each loop and took 17 s on a hostile file, the test caught it), `promise-deferred` whitespace bounded, the id test passed on the old code (rewritten with id-less elements; both new id tests were shown to fail when the old key is put back), `checkbox-restyle` flagged the guide's own pattern (now needs `opacity: 0` plus a sibling-drawn box), multi-line tags in password and switch rules (matched as whole tags), and page-level ids taken from page text (string keys).
+- 2026-11-30 11:54: jig verify S1: C1 FAIL (output did not match /# fail 0/)
+- 2026-11-30 11:54: jig verify S2: C2 FAIL (output did not match /# fail 0/)
+- 2026-11-30 11:54: jig verify S3: C3 FAIL (output did not match /# fail 0/)
+- 2026-11-30 11:54: jig verify S4: C4 pass
+- 2026-11-30 11:54: jig verify S5: C8 FAIL (output did not match /# fail 0/)
+- 2026-11-30 11:54: jig verify S1: C1 pass. checks changed since the last record: C1 (expect), C2 (expect), C3 (expect), C8 (expect)
+- 2026-11-30 11:54: jig verify S2: C2 pass
+- 2026-11-30 11:54: jig verify S3: C3 pass
+- 2026-11-30 11:54: jig verify S4: C4 pass
+- 2026-11-30 11:54: jig verify S5: C8 pass
