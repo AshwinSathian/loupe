@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 (30 November 2026)
+
+Documentation only. The loupe website is gone, so the package, plugin and extension metadata now point at the repository, and the README is loupe's home page and primary documentation: install for Claude Code, Codex, Cursor and Gemini CLI, the method, how it was tested with the real numbers and their limits, a FAQ, a comparison, and the CLI and Action. The measure bookmarklet is built from the repository by `tools/make-bookmarklet.mjs`. Nothing in the skill, the CLI or the scripts changed. Links to the old website in earlier releases cannot be edited and no longer resolve; the website's last state is the git tag `site-final`.
+
 ## 2.3.0 (30 November 2026)
 
 loupe now reviews web UI against Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) as well: the 210 guides that steer coding agents from legacy patterns to what the platform does natively, plus the 23 Chrome-extension guides.
