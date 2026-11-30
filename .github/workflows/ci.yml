@@ -31,23 +31,3 @@ jobs:
         run: python3 -I tools/toc.py --check
       - name: Gemini extension archive builds
         run: python3 -I tools/build_extension.py --check
-
-  site:
-    name: Site builds
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci
-        working-directory: site
-      # Type-checks, builds, then runs the page, font, header and sitemap checks. The build also fails if a colour pair
-      # on the site drops below its WCAG threshold.
-      - run: npm test
-        working-directory: site

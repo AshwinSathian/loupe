@@ -31,7 +31,7 @@ loupe now reviews web UI against Chrome's [Modern Web Guidance](https://github.c
 
 - **Gemini CLI extension.** `gemini extensions install https://github.com/AshwinSathian/loupe` installs the skill, from an archive that CI builds and attaches to each GitHub release (`tools/build_extension.py`, `.github/workflows/release-assets.yml`). Two earlier layouts failed in testing and were dropped: symlinks (Gemini rewrites them to absolute paths into a temporary clone), and a committed copy under `skills/loupe/` (`npx skills add` installs it inside the skill, so Codex listed loupe twice; found by the pre-release review). Loaded on Gemini CLI 0.68.0.
 - **Install docs for Codex, Cursor and Gemini CLI**, with what was checked for each. Codex CLI 0.169.0 and Gemini CLI 0.68.0 were run; Cursor was checked against its documentation only, because its CLI needs a login.
-- **Comparison page** ([docs/comparison.md](docs/comparison.md), on the site at /compare): when to pick axe-core, Lighthouse, Pa11y, Impeccable, Anthropic's frontend-design or Vercel's web-design-guidelines instead, and what loupe does not do. Facts were verified against each tool's own documentation and dated.
+- **Comparison page** ([docs/comparison.md](docs/comparison.md), originally also on the website): when to pick axe-core, Lighthouse, Pa11y, Impeccable, Anthropic's frontend-design or Vercel's web-design-guidelines instead, and what loupe does not do. Facts were verified against each tool's own documentation and dated.
 - **Supply chain.** `loupe-review` ships an `npm-shrinkwrap.json`, so `npx loupe-review` installs the tested dependency tree. The README now says how to verify the signed provenance (`npm audit signatures`) and that the repository holds no npm token.
 - **GitHub Action.** [AshwinSathian/loupe-action](https://github.com/AshwinSathian/loupe-action) runs the CLI in a workflow, with baselines.
 - **README visual**, regenerated from a live run of the CLI by `tools/make-demo.mjs`.
@@ -88,7 +88,7 @@ loupe 1.x measured the web page as it looked after load, and nothing else: keybo
 
 **Site**
 
-The website was rebuilt from Next.js to Astro, served from Cloudflare's edge as static files. loupe reviewed the rebuild: 26 findings (no Blocker, 7 Major), all addressed. The report and the fixes are on the [specimen page](https://loupe.ashwinsathian.com/specimen#third-h) and in `site/review/third-review.md`.
+The website was rebuilt from Next.js to Astro, served from Cloudflare's edge as static files. loupe reviewed the rebuild: 26 findings (no Blocker, 7 Major), all addressed. The website has since been removed; its last state is the git tag `site-final`.
 
 - Bricolage Grotesque for all text, JetBrains Mono for code only, both cut to Latin. About 26 KB and 8 KB; the mono file loads only on a page with code.
 - Inline CSS, the font sent as an HTTP `Link` early hint, prefetch and prerender on hover, CSS page transitions, a strict CSP with no inline script.
@@ -98,7 +98,7 @@ The website was rebuilt from Next.js to Astro, served from Cloudflare's edge as 
 
 ## 1.1.0 (26 October 2026)
 
-loupe's own site, reviewed after launch with one question: does it look AI-made? It did. It met the slop catalogue's cluster threshold with 6 tells across 5 channels; the pre-launch review had counted 5 across 4 and stopped one short. The report and the fixes are on the site's [specimen page](https://loupe.ashwinsathian.com/specimen#second-h) and in `site/review/second-review.md`.
+loupe's own site, reviewed after launch with one question: does it look AI-made? It did. It met the slop catalogue's cluster threshold with 6 tells across 5 channels; the pre-launch review had counted 5 across 4 and stopped one short. The website has since been removed (git tag `site-final`).
 
 **Skill**
 
@@ -154,7 +154,7 @@ After the round, from the judges' criticisms (not re-tested): a 4.1.2 Blocker ne
 **Repository**
 
 - The HIG crawler is no longer in the public repo; Apple's site terms don't allow robots. The digests cite their sources.
-- New: NOTICE, SECURITY.md, issue templates, a held-out blind evaluation in `evals/heldout/`, and a website at https://loupe.ashwinsathian.com.
+- New: NOTICE, SECURITY.md, issue templates, a held-out blind evaluation in `evals/heldout/`, and a website (since removed; git tag `site-final`).
 
 ## 0.1.0 (23 October 2026)
 

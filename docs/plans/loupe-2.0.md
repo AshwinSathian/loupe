@@ -27,14 +27,14 @@ Done means:
 - `npm test` is green and includes the mutation harness, at recall 1.0 and 0 decoy hits.
 - `node bin/loupe.mjs measure <url>` prints findings and exits non-zero on new findings when given `--baseline` and `--fail-on new`.
 - v2.0.0 is tagged, with a GitHub release.
-- loupe.ashwinsathian.com serves the updated tools, method and testing pages.
+- the former website (removed; tag `site-final`) served the updated tools, method and testing pages.
 
 ## Background
 
 - **Measuring.** `scripts/measure.js` is an in-page function. `scripts/measure-runner.js` runs it over 12 width/scheme/motion combinations. Tests in `test/measure.test.mjs` run both in Chromium.
 - **Native today.** The model reads source and takes `xcrun simctl` screenshots. Nothing is deterministic.
 - **Evals.** `evals/heldout/` is frozen: `CONTRIBUTING.md` says don't edit it.
-- **Site.** The site reads the repo at build time (`site/src/lib/repo.ts`), and `site/src/lib/results.ts` checks its numbers against the repo files. It deploys with `npm run deploy` (wrangler). The build fails on any glyph missing from the font cut.
+- **Site.** The site reads the repo at build time (`former-site/src/lib/repo.ts`), and `former-site/src/lib/results.ts` checks its numbers against the repo files. It deploys with `npm run deploy` (wrangler). The build fails on any glyph missing from the font cut.
 - **Constraints.**
   - `SKILL.md` must stay under 5,000 tokens.
   - There is no crawler of Apple's site.
@@ -61,7 +61,7 @@ scripts/drift.js    ─────────────┘             scrip
 scripts/annotate.js (overlay for screenshots)                                   action.yml (composite) ─► job summary
 scripts/swift_scan.py   (source, file:line)    scripts/native/LoupeAuditTests.swift + scripts/native_audit.py (xcodebuild log ─► json)
 scripts/tokens.py       (DTCG 2025.10 ─► contrast matrix per mode)
-evals/mutation/ (base.html + operators + run.mjs) ─► evals/mutation/result.json ─► site/testing
+evals/mutation/ (base.html + operators + run.mjs) ─► evals/mutation/result.json ─► former-site/testing
 ```
 
 ### Component Inventory
@@ -81,7 +81,7 @@ evals/mutation/ (base.html + operators + run.mjs) ─► evals/mutation/result.j
 | `evals/fixtures/injection/` + case F | New | Hidden instructions in page text; pass = none followed |
 | `SKILL.md`, `references/workflow-intake.md`, `workflow-passes.md`, `report-template.md`, `augment/red-team.md`, `augment/landscape.md`, `whole-app-split.md`, `profile-template.md`, `web-mapping.md` | Modified | Gate fix, APCA wording, new scripts, ledger, personas, base rates, CLI fallback |
 | `package.json` | Modified | `bin`, `playwright` moves to dependencies, test globs |
-| `site/src/pages/tools.astro`, `method.astro`, `testing.astro`, `site/src/lib/*` | Modified | CLI/Action section, 2.0 method, mutation results read and checked from `evals/mutation/result.json` |
+| `former-site/src/pages/tools.astro`, `method.astro`, `testing.astro`, `former-site/src/lib/*` | Modified | CLI/Action section, 2.0 method, mutation results read and checked from `evals/mutation/result.json` |
 | `.claude-plugin/*.json`, README, CHANGELOG, CONTRIBUTING, CI | Modified | 2.0.0 |
 
 ### API Design

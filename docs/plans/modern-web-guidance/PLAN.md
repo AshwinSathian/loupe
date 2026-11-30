@@ -61,11 +61,11 @@ Checks: C3
 Goal: `scripts/web_scan.py` prints leads per MWG rule; all 52 legacy rules mapped.
 Touch: `scripts/web_scan.py (new)`, `test/test_web_scan.py (new)`, `test/fixtures/web-src (new)`, `test/fixtures/mwg-legacy-rules.json (new)`, `references/workflow-intake.md`, `package.json`
 Checks: C4
-- Risk: leads flood a real repo. Detect: run on `site/src` and a legacy-heavy repo. Fallback: require a second signal per rule, never a global cap.
+- Risk: leads flood a real repo. Detect: run on a legacy-heavy repo. Fallback: require a second signal per rule, never a global cap.
 
 ### S5: Docs, site, eval case, version 2.3.0 [done]
 Goal: README, CHANGELOG, site pages, eval case, `docs/comparison.md` and all version files agree; numbers come from the fixtures.
-Touch: `README.md`, `CHANGELOG.md`, `package.json`, `npm-shrinkwrap.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `gemini-extension.json`, `evals/cases.md`, `site/src/pages/method.astro`, `site/src/pages/faq.astro`, `site/src/pages/llms.txt.ts`, `docs/comparison.md`
+Touch: `README.md`, `CHANGELOG.md`, `package.json`, `npm-shrinkwrap.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `gemini-extension.json`, `evals/cases.md`, `former-site/src/pages/method.astro`, `former-site/src/pages/faq.astro`, `former-site/src/pages/llms.txt.ts`, `docs/comparison.md`
 Checks: C8
 - Risk: the site claims coverage the code lacks. Detect: the numbers test in C2. Fallback: cut the claim.
 
