@@ -263,7 +263,7 @@ A filled block covers: 3–4 principles, each with what it means and its "not" s
 
 ## Conflicts resolved
 
-Policy: native Apple targets, Apple wins on platform conventions. Web, Apple's rule is the default, other sources may sharpen it, and the conflict is shown.
+Policy: native Apple targets, Apple wins on platform conventions. Web, WCAG first, then the better-evidenced source over a rule that rests only on Apple's guidance, and the conflict is shown ("Sources by target" in SKILL.md).
 
 | # | Conflict | Resolution |
 |---|---|---|

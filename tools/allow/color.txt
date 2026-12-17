@@ -168,3 +168,5 @@
 96  # DOI, URL or record id
 98  # APCA version string 0.0.98G
 99  # company name 99designs
+0.4%  # Birch 2012 prevalence (unverified); the reference uses Crameri et al. 2020 (fetched) instead
+14px  # dark-mode small-text size; the reference defers to ux-research.md (15 pt) to avoid two thresholds

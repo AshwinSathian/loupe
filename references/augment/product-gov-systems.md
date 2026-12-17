@@ -9,7 +9,7 @@ Snapshot: 2026-10-23
 Licence: Contains public sector information licensed under the Open Government Licence v3.0.
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. [Taste] always shows 'Taste' in reports, whatever its label.
 
-These sources only augment Apple; none replaces an Apple rule. Many resolutions turn on the profile's `audience` field (occasional-public vs daily-professional): ask for it before flagging either side. Items marked `(unverified)` came from memory or a snippet: weight them lower and never make them a Blocker on their own. Carbon, Polaris and Atlassian numbers are system specs, not research findings; label them as specs so nobody treats 40px rows as law. Overused patterns from these sources are listed in references/slop-catalog.md ("Slop tells" live there, not here).
+On native Apple targets these sources add to Apple and none replaces an Apple rule; on the web they are evidence in their own right ("Sources by target" in SKILL.md). Many resolutions turn on the profile's `audience` field (occasional-public vs daily-professional): ask for it before flagging either side. Items marked `(unverified)` came from memory or a snippet: weight them lower and never make them a Blocker on their own. Carbon, Polaris and Atlassian numbers are system specs, not research findings; label them as specs so nobody treats 40px rows as law. Overused patterns from these sources are listed in references/slop-catalog.md ("Slop tells" live there, not here).
 
 ## Question pages and form architecture (GOV.UK)
 

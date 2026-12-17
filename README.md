@@ -84,7 +84,7 @@ Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast esti
 
 - It **measures** contrast after compositing every translucent layer, presses Tab through the page, and stresses it with a 320 px window, wider text spacing, 200% text, longer text and right-to-left.
 - It **grades its evidence**: each finding names its basis (a WCAG criterion, a platform guideline's own MUST, SHOULD or CONSIDER, a research source, or taste), and a Blocker needs a measurement or a confirmed source.
-- It **judges color with color science**: palettes built and checked in perceptual spaces, contrast in every state and appearance, color-vision deficiency, meaning and data-visualization color, with design folklore kept out.
+- It **judges color with color science**: palettes built and checked in perceptual spaces, contrast checked in each state and appearance it can drive, color-vision deficiency, meaning and data-visualization color, with design folklore kept out.
 - It **rates less severely on good work**: on the well-built control, reviews with loupe reported no Blockers, while the same models without it put 10 findings in their top tier. Judges still preferred the review without loupe in 2 of the 3 control pairs.
 - It **flags legacy web code** the platform now replaces (a dialog library, a tooltip script, `100vh` heights), naming the MWG guide that holds the native replacement and the fallback to keep.
 

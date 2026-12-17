@@ -9,7 +9,7 @@ Snapshot: 2026-10-23
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. [Taste] always shows 'Taste' in reports, whatever its label.
 
 
-Conflicts follow the policy: native Apple target, Apple wins on platform conventions; web, Apple's principle is the default and research may sharpen it, with the conflict shown; brand, split by surface; accessibility, strictest wins. Items marked `(unverified)` were recalled from memory or seen only as a snippet; they carry lower weight and never make a Blocker alone. Android-only implementation details are cut to what transfers to iOS, macOS and web. Overused patterns from these sources: see references/slop-catalog.md.
+Conflicts follow the policy: native Apple target, Apple wins on platform conventions; web, WCAG first, then the better-evidenced source over a rule that rests only on another platform's guideline, with the conflict shown ("Sources by target" in SKILL.md); brand, split by surface; accessibility, strictest wins. Items marked `(unverified)` were recalled from memory or seen only as a snippet; they carry lower weight and never make a Blocker alone. Android-only implementation details are cut to what transfers to iOS, macOS and web. Overused patterns from these sources: see references/slop-catalog.md.
 
 ## M3 Expressive research (Google UX research)
 

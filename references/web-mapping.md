@@ -2,7 +2,7 @@ Covers: how Apple rules translate to web: targets, text, color and contrast, saf
 Loaded by: every pass on web
 Snapshot: 2026-10-23
 
-How Apple rules translate to web, fixed once and applied everywhere. Every rule here is tagged Web (our translation of an Apple rule, not Apple's words) plus a strength. Apple's principle is the default on web; research may sharpen it, and any conflict is shown. Accessibility: the strictest source wins. [MUST] is reserved for WCAG AA success criteria and for strictest-source resolutions labelled CONFLICT; everything else is [SHOULD] or [CONSIDER].
+How Apple rules translate to web, fixed once and applied everywhere. Every rule here is tagged Web (our translation of an Apple rule, not Apple's words) plus a strength. On the web, WCAG, web platform guidance and web conventions govern; an Apple principle applies only where its reason holds on the web, and any conflict is shown ("Sources by target" in SKILL.md). Accessibility: the strictest source wins. [MUST] is reserved for WCAG AA success criteria and for strictest-source resolutions labelled CONFLICT; everything else is [SHOULD] or [CONSIDER].
 
 Points to pixels: treat 1 pt as about 1 CSS px. Apple point values carry over as CSS px at the same number, then convert to `rem` in code (see Text).
 
