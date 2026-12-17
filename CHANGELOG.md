@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.2 (17 December 2026)
+
+Fixes from the 2.4.1 eval run (evals/results/2026-12-17.md), where four of nine cases failed on procedure, not recall. In the re-runs the legacy-app, screenshot and SwiftUI cases pass. The no-profile case now proposes directions with dark values and no Blocker on an estimate, but still asks too many questions. The red-team case still fails on incomplete theming sketches (see the results file).
+
+- **Theming sketches give dark values and state contrast.** Each color role now carries a light and a dark candidate, and contrast is computed for every text pair and for the focus ring, selected, error and disabled states in both appearances. The report template has a table for them, followed by a line naming the nearest slop-catalog combination and the motion tokens (name, duration, easing, reduced-motion behavior). The values are computed from hex, so offline and screenshot-only runs fill the table too. Two runs had stopped at "dark set not computed".
+- **Second-layer defaults are checked by name.** Each direction states the nearest slop-catalog combination, first or second layer, and the channel that differs.
+- **Research needs a source.** A finding on the Research basis names its file and line, guide id or URL, else it shows Taste. A modern-web finding names its guide id, copied from the guide's heading; one run had named none, and a re-run made up three.
+- **Estimates cap at Major.** A ratio computed from source colors over a translucent, image or unknown backdrop, or a failure no engine was shown to produce, is never a Blocker.
+- **Fewer intake questions.** The intake asks at most five questions, only what the source, the code and the safe defaults cannot settle and whose answer changes a finding or a proposal.
+- **Directions are proposed without a profile.** The intake's no-answers rule said the distinctiveness pass "offers directions", and a reviewer read that as permission to skip them. It now says the pass proposes 2 to 3, and that a missing profile or skipped research is never a reason to skip them.
+
 ## 2.4.1 (17 December 2026)
 
 Fixes 2.4.0's skill file. The new description contained `: `, which is invalid in an unquoted YAML value, so strict parsers rejected the frontmatter and `npx skills add` reported "No valid skills found". The description now parses, and a test fails if `: ` or ` #` appears in it again. Nothing else changed.

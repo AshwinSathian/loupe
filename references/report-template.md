@@ -58,7 +58,16 @@ The category and the 3 to 6 products studied (name, why chosen, URL, date checke
 
 ## 5. Distinctiveness verdict
 
-One of: authored / partly authored / default-assembled. Then evidence: the channels classified as platform default, library default, trend default, or authored (need at least two authored), the counted slop-catalog tells that support the verdict, the profile `direction` if set, and the logo-off and competitor-swap test results. If the profile has no direction, propose 2 to 3 here, each differing on at least two channels, derived from the product's subject and landscape, each with a theming sketch (color roles with candidate OKLCH values and computed contrast, type role map with open-licensed candidates, shape, motion tokens, iconography, signature element and moments, three voice samples) and one line per peer saying how it differs. No numeric score.
+One of: authored / partly authored / default-assembled. Then evidence: the channels classified as platform default, library default, trend default, or authored (need at least two authored), the counted slop-catalog tells that support the verdict, the profile `direction` if set, and the logo-off and competitor-swap test results. If the profile has no direction, propose 2 to 3 here, each differing on at least two channels, derived from the product's subject and landscape, each with a theming sketch (color roles with light and dark candidate values and computed contrast, including state pairs, type role map with open-licensed candidates, shape, motion tokens, iconography, signature element and moments, three voice samples) and one line per peer saying how it differs. No numeric score.
+
+Each direction's colors go in one table, every cell computed with `scripts/contrast.py`:
+
+| Role | Light (OKLCH, hex) | Dark (OKLCH, hex) | Pair | Light ratio | Dark ratio |
+|---|---|---|---|---|---|
+| text | | | text on base | | |
+| accent | | | focus ring on base | | |
+
+Rows cover every text pair and the focus, selected, error and disabled states (a state the product does not have is written "none", not skipped). Under the table: "Nearest catalog combination: <slop-catalog row, first or second layer>; differs on: <channel>." Then the motion tokens: name, duration, easing and the reduced-motion behavior for each.
 
 ## 6. Type
 
