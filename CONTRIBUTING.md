@@ -3,7 +3,7 @@
 Most useful contributions start as an issue. The two that matter most:
 
 - **A wrong or inflated finding.** A review flagged something that is fine, or called a Minor a Blocker. Use the [wrong finding form](https://github.com/AshwinSathian/loupe/issues/new?template=wrong-finding.yml) and paste the row from the report.
-- **An outdated rule.** A file in `references/` says something Apple's guidance, or another cited source, no longer says. Use the [outdated rule form](https://github.com/AshwinSathian/loupe/issues/new?template=outdated-rule.yml) with a link to the current page.
+- **An outdated rule.** A file in `references/` says something its cited source (Apple's guidelines, WCAG, a web platform guide, a study) no longer says. Use the [outdated rule form](https://github.com/AshwinSathian/loupe/issues/new?template=outdated-rule.yml) with a link to the current page.
 
 Questions about using loupe go to [Discussions](https://github.com/AshwinSathian/loupe/discussions). Security problems go through [private vulnerability reporting](https://github.com/AshwinSathian/loupe/security/advisories/new), as described in [SECURITY.md](SECURITY.md).
 
@@ -11,7 +11,7 @@ Questions about using loupe go to [Discussions](https://github.com/AshwinSathian
 
 Some limits are deliberate, and a pull request that crosses them will be closed:
 
-- Pushing an Apple look, or any trending look, onto a product with its own brand. loupe applies Apple's principles and keeps the product's identity.
+- Pushing an Apple look, a Material look, or any trending look, onto a product with its own brand. loupe judges each product against the sources that govern its platform and keeps the product's identity.
 - visionOS, watchOS and tvOS, visual regression testing and pixel diffing. They are out of scope for now; open a discussion if you want to make the case.
 - A crawler or scraper for Apple's site. Apple's site terms forbid robots, so the digests are refreshed by hand.
 - Long passages copied from Apple or other sources. The references paraphrase and quote briefly with attribution; see [NOTICE](NOTICE).
@@ -36,7 +36,7 @@ To try your copy of the skill in Claude Code, run `claude --plugin-dir /path/to/
 
 The files in `references/` are what the model reads during a review, so small wording changes can move its ratings.
 
-1. Keep Apple's strength words. MUST, SHOULD and CONSIDER are copied from Apple's own wording; don't upgrade a "consider" to a "should".
+1. Keep each source's strength words. MUST, SHOULD and CONSIDER copy the source's own wording (Apple's for the HIG, the spec's or the study's for the rest); don't upgrade a "consider" to a "should". Our own rules are tagged [Taste].
 2. Cite the page you took the rule from.
 3. If you edited a file that was built from a digest in `research/digests/`, check that no number was dropped:
    ```bash

@@ -6,7 +6,7 @@ body:
     id: finding
     attributes:
       label: The finding
-      description: Paste the row from the report (number, impact, Apple column, finding, fix).
+      description: Paste the row from the report (number, impact, Basis column, finding, fix).
     validations:
       required: true
   - type: textarea

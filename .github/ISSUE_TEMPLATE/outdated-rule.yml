@@ -1,5 +1,5 @@
 name: Outdated or wrong rule
-description: A reference file says something Apple's guidance or another cited source no longer says
+description: A reference file says something its cited source no longer says
 labels: [rule]
 body:
   - type: input
@@ -13,7 +13,7 @@ body:
     id: source
     attributes:
       label: Source page
-      description: The URL of the Apple page (or other cited source) that disagrees.
+      description: The URL of the cited source (Apple page, WCAG document, web guide, paper) that disagrees.
     validations:
       required: true
   - type: textarea

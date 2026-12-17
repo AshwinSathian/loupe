@@ -1,6 +1,6 @@
 # Profile template: `.loupe.md`
 
-Lives at the reviewed repo root. The skill infers what it can on first run, asks only for the rest, writes the file, and reuses it. Edit freely; later runs obey it. Brand expression follows the profile on display-only surfaces; Apple wins in task flows.
+Lives at the reviewed repo root. The skill infers what it can on first run, asks only for the rest, writes the file, and reuses it. Edit freely; later runs obey it. Brand expression follows the profile on display-only surfaces; platform conventions win in task flows.
 
 ```markdown
 ---
@@ -71,7 +71,7 @@ Free notes below: context the skill should know, links to brand or voice docs, a
 - `deployment_targets`: used for the (26+) gate only when `build_sdk` is unknown, with an Unverified line saying so.
 - `release_stage`: App Review 4.2 minimum-functionality and 2.1 app-completeness checks (placeholder content, broken links or features) run only when it is `release` (or the user says the build is going to App Review). Otherwise placeholders are notes under Unverified, not Blockers. 4.1 Copycats, 4.2.6 template apps and 4.3 Spam are not gated.
 - `density`: picks the type scale for web and native measurement (iOS 17 pt vs macOS 13 pt body) and row-height expectations.
-- `brand`: brand wins on display-only surfaces if accessibility passes; Apple wins in task flows. `licensed_fonts` limits font suggestions; `signature_elements` feed the distinctiveness verdict.
+- `brand`: brand wins on display-only surfaces if accessibility passes; platform conventions win in task flows. `licensed_fonts` limits font suggestions; `signature_elements` feed the distinctiveness verdict.
 - `voice`: the standard for every copy finding and rewrite. Rewrites are in this voice. `spelling` and `casing` drive consistency flags; `we_policy` and `contractions` drive pronoun and contraction flags; `humor: unset` means no humor until the user answers. `personal_voice_opt_in` stays false unless the product opts in.
 - `category`, `peers`, `landscape`: drive the landscape step; landscape claims are evidence for enhancements, reworks and directions, never for Blockers.
 - `direction`: the distinctiveness pass judges against it. Empty triggers proposals.

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml/badge.svg)](https://github.com/AshwinSathian/loupe/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/loupe-review?label=npm%20loupe-review)](https://www.npmjs.com/package/loupe-review) [![License: MIT](https://img.shields.io/github/license/AshwinSathian/loupe)](https://github.com/AshwinSathian/loupe/blob/main/LICENSE)
 
-**Design review for coding agents that measures before it judges.** loupe checks an interface against Apple's Human Interface Guidelines (HIG) and the research around them, and web code against Modern Web Guidance (MWG), Chrome's guides to the native web features that now replace legacy patterns such as dialog libraries and tooltip scripts. It measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing), says how strongly the HIG states each rule it cites, and flags template-made screens.
+**Design review for coding agents that measures before it judges.** loupe measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing, longer and right-to-left text), then judges the rest against the source that governs each target, and every finding says what it rests on. WCAG is the floor everywhere. On iOS, iPadOS and macOS, Apple's Human Interface Guidelines (HIG) govern platform conventions. On the web, Modern Web Guidance (MWG), Chrome's guides to the native features that replace legacy patterns such as dialog libraries and tooltip scripts, and web conventions do; no HIG rule outranks them there. UX research, craft, typography, motion and color science add evidence on both. It also flags template-made and AI-made screens, and proposes fixes that keep your product's look its own.
 
 For developers who ask Claude Code, Codex, Cursor or Gemini CLI to review UI, and want findings that carry measurements. It works on iOS, iPadOS, macOS, iPhone Duo and the web (SwiftUI, UIKit, React, Next.js, React Native, Expo, Angular, Vue, plain HTML).
 
@@ -66,11 +66,11 @@ For Cursor, add the same server to `.cursor/mcp.json` ([Cursor's MCP documentati
 
 ## What a review looks like
 
-A report is a table of findings. Each has an **Impact**: Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; a HIG MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Source** says how strongly the HIG states the rule, copied from its wording (MUST, SHOULD, CONSIDER), or marks the check as Web, Research or Taste.
+A report is a table of findings. Each has an **Impact**: Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; a HIG MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Basis** says what the finding rests on: MUST, SHOULD or CONSIDER copied from the platform guideline's own wording (the HIG on iOS, iPadOS and macOS), Web for a WCAG-backed rule, Research for research, craft, color science or web platform guidance, or Taste.
 
-Three rows from a real report, shortened (full rows also cite the HIG page behind each rule): Claude Opus with loupe, reviewing a tool-library page written for the [held-out blind round](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout) ([the whole report](https://github.com/AshwinSathian/loupe/blob/main/evals/heldout/runs/opus/web-sloppy/skill.md)).
+Three rows from a real report, shortened (full rows also cite the source behind each rule): Claude Opus with loupe, reviewing a tool-library page written for the [held-out blind round](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout) ([the whole report](https://github.com/AshwinSathian/loupe/blob/main/evals/heldout/runs/opus/web-sloppy/skill.md)).
 
-| # | Finding | Where | Impact | Source | Fix |
+| # | Finding | Where | Impact | Basis | Fix |
 |---|---|---|---|---|---|
 | 3 | Card meta text (category · note) is #a9b0ab on #fff at 2.21:1, 14 px, on all 6 cards. That includes "Back 14 Nov", the only explanation of why a tool can't be reserved. This fails WCAG 1.4.3 (needs 4.5:1). | Browse tools, every card `.meta`, index.html:33 | Blocker | Web | Use `--muted` #5f6b64 (5.56:1 on #fff, measured) and drop `--faint` for text. |
 | 5 | Changing **Loan length** rebuilds the whole dialog (`renderDlg()` on change). The chosen pickup date is cleared (measured: `2026-11-05` became `""`) and focus drops to `<body>`. Submit then fails with "Please fill out this field." | Reserve dialog, index.html:117 | Major | SHOULD | Don't re-render on change. Read both fields on submit, or store `date` from the input's `change` event and keep focus on the select. |
@@ -83,7 +83,8 @@ Every finding names the element and where it is, and carries a measurement or a 
 Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast estimated from hex values, severities inflated, a well-built app handed a list of "critical" problems. In loupe's blind round, reviews written without loupe found nearly every planted defect too.
 
 - It **measures** contrast after compositing every translucent layer, presses Tab through the page, and stresses it with a 320 px window, wider text spacing, 200% text, longer text and right-to-left.
-- It **shows its sources**: each rule cited carries the strength the HIG gives it, and a Blocker needs evidence.
+- It **grades its evidence**: each finding names its basis (a WCAG criterion, a platform guideline's own MUST, SHOULD or CONSIDER, a research source, or taste), and a Blocker needs a measurement or a confirmed source.
+- It **judges color with color science**: palettes built and checked in perceptual spaces, contrast checked in each state and appearance it can drive, color-vision deficiency, meaning and data-visualization color, with design folklore kept out.
 - It **rates less severely on good work**: on the well-built control, reviews with loupe reported no Blockers, while the same models without it put 10 findings in their top tier. Judges still preferred the review without loupe in 2 of the 3 control pairs.
 - It **flags legacy web code** the platform now replaces (a dialog library, a tooltip script, `100vh` heights), naming the MWG guide that holds the native replacement and the fallback to keep.
 
@@ -97,7 +98,7 @@ Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast esti
 | One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse) |
 | Your agent steered while it builds | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, a live browser mode, 20 agents |
 | Your agent steered toward native platform features while it writes code | [MWG](https://github.com/GoogleChrome/modern-web-guidance) itself, which retrieves guides at the start of a task and has its own `legacy-scan`. loupe reads the same guides when it reviews and does not run MWG's CLI |
-| Keyboard use and layout under stress, HIG rule strength per finding, evidence for every Blocker, a CI baseline | loupe |
+| Keyboard use and layout under stress, a stated basis for every finding, evidence for every Blocker, a CI baseline | loupe |
 
 They stack. A common setup is axe-core in your tests for breadth, `loupe-review` in CI for the keyboard walk and stress modes, Impeccable or MWG while you build, and loupe before you ship. Impeccable and MWG overlap with loupe's template and legacy-pattern findings, so expect some duplicates.
 
@@ -116,7 +117,7 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 <details>
 <summary>Method: what it reads, how it rates, how it checks its own report</summary>
 
-**What it reads.** Paraphrased digests of the HIG (snapshot 23 October 2026), the design literature around it (WWDC sessions, the Style Guide, App Review Guidelines, WebKit guidance), and outside research: WCAG 2.2, Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon and the typography canon. The HIG is the base; outside research adds to it and never replaces it. Each outside check says whether it adds to a HIG rule, covers ground the HIG leaves open, or conflicts with it, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from anything the HIG says. A review loads only the files its current pass needs, and `SKILL.md` stays under 5,000 tokens so it survives context compaction.
+**What it reads.** Paraphrased digests of WCAG 2.2 and accessibility research; the HIG (snapshot 23 October 2026) with WWDC sessions, the Style Guide and the App Review Guidelines; MWG's 210 web guides; and the research and craft literature: Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon, the typography and motion canon, and color science (perceptual color spaces, contrast models, color-vision deficiency, color meaning and data-visualization color). Which source governs depends on the target. Accessibility is the floor everywhere and the strictest source wins. On iOS, iPadOS and macOS the HIG governs platform conventions and research adds to it; on the web, web conventions, MWG and research evidence govern, and a rule that rests only on the HIG is Major at most. Each outside check records whether it adds to a HIG rule, covers ground the HIG leaves open, or conflicts with it, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from every rule. A review loads only the files its current pass needs, and `SKILL.md` stays under 5,000 tokens so it survives context compaction.
 
 **What it rates.** Impact is Blocker, Major, Minor or Polish, and a Blocker needs evidence. "No rework warranted" is the usual answer: a structural rework has to clear a stated bar, such as three or more findings with one root cause that row-by-row fixes can't remove, a primary screen that doesn't serve the product's purpose, a measured gap against a named peer, a template identity, or fixes that can't be made consistent without a token layer. The skill is written to keep the product's look the product's: it does not propose making it look like the platform's own apps, a competitor's or a trend. The full rules are in [SKILL.md](https://github.com/AshwinSathian/loupe/blob/main/SKILL.md) and the [rework bar](https://github.com/AshwinSathian/loupe/blob/main/references/augment/red-team.md).
 
@@ -151,7 +152,7 @@ The rows below run without a model, as scripts the skill calls. The CLI runs the
 
 For web targets loupe also reads Chrome's [Modern Web Guidance (MWG)](https://github.com/GoogleChrome/modern-web-guidance), the guides that steer coding agents from legacy patterns to what the platform now does natively. All 210 guides, and the 23 Chrome-extension guides, are summarised under `references/augment/modern-web-*.md`, one entry per guide with the legacy pattern, the native replacement, the gotchas, how to detect it, and the fallback. A finding names the guide id, and a removal (a dialog library, a tooltip script, a textarea autosizer) is proposed before an addition.
 
-- **WCAG and the HIG still outrank it.** A modern-web finding shows Research (Web when WCAG-backed) and caps at Major. Where a guide's own sample code breaks WCAG or another guide, each file's last section says so, and loupe never copies the sample.
+- **WCAG still outranks it.** A modern-web finding shows Research (Web when WCAG-backed) and caps at Major. Where a guide's own sample code breaks WCAG or another guide, each file's last section says so, and loupe never copies the sample.
 - **Support is a policy, not a guess.** A feature that is not Baseline widely available is never a defect when absent, only when used without its fallback. `browser_support` in `.loupe.md` (or a `Browser Support:` line in `AGENTS.md`) sets the bar.
 - **Detection is accounted for.** The guides ship 52 `legacy-scan` rules. Each is mapped to a DOM check, a source rule, or "by eye" with a reason, and a test fails if one is missing.
 - **Nothing is fetched or run from the guides' package.** The skill tells the agent not to run `npx modern-web-guidance`, and loupe's own scripts never do.
@@ -264,9 +265,9 @@ No. loupe is an independent open-source project, not affiliated with or endorsed
 </details>
 
 <details>
-<summary>Does it work for web apps that aren't trying to look native?</summary>
+<summary>Is it only for iPhone and Mac apps?</summary>
 
-Yes. On the web it uses the HIG's reasoning (hierarchy, feedback, restraint, accessibility) as the default and translates platform rules where they apply. A web rule that comes only from the HIG, with no WCAG criterion behind it, is Major at most and never a Blocker.
+No. Most of what it checks has nothing to do with any one platform: measured accessibility, stress states, web platform guidance, UX research, craft, color and template tells. On the web no HIG rule outranks WCAG, web conventions or research evidence, and a rule that comes only from the HIG is Major at most and never a Blocker. It never proposes making a product look like a platform's own apps.
 
 </details>
 
@@ -292,9 +293,9 @@ Yes, from source. With a booted simulator it also captures screens in light and 
 </details>
 
 <details>
-<summary>Is the HIG content up to date?</summary>
+<summary>Are the sources up to date?</summary>
 
-The digests paraphrase a snapshot of the HIG from 23 October 2026, including the iOS 26 Liquid Glass guidance and iPhone Duo. Each reference file says its snapshot date. If a rule has changed, [open an issue](https://github.com/AshwinSathian/loupe/issues/new/choose) with the HIG page and what it says now. The maintainer refreshes the digests by hand; the repo ships no crawler.
+Each reference file says its snapshot date: the HIG from 23 October 2026 (including the iOS 26 Liquid Glass guidance and iPhone Duo), MWG's release of 16 November 2026 (read on 30 November), the color science from 17 December 2026. If a rule has changed, [open an issue](https://github.com/AshwinSathian/loupe/issues/new/choose) with the page and what it says now. The maintainer refreshes the digests by hand; the repo ships no crawler.
 
 </details>
 
@@ -330,8 +331,8 @@ Reports of wrong findings and outdated rules help most. [CONTRIBUTING.md](https:
 
 ```
 SKILL.md                   the workflow and the rules (under 5,000 tokens)
-references/                what the skill loads: HIG digests, outside research, one MWG entry per guide,
-                           the template-tell catalogue, interface copy rules
+references/                what the skill loads: platform digests (HIG), research, craft and color science,
+                           one MWG entry per guide, the template-tell catalogue, interface copy rules
 scripts/                   web runners, type-eval.js, swift_scan.py, web_scan.py, tokens.py, contrast.py, png_contrast.py
 bin/, lib/                 the CLI and its finding ids, severities and baseline diff
 gemini-extension.json      the Gemini CLI extension manifest; tools/build_extension.py builds its release archive
