@@ -1,0 +1,75 @@
+// The MCP server over a real child process, and one end-to-end review of evals/fixtures/sloppy-app.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const CHECKS = fileURLToPath(new URL("./fixtures/review/checks", import.meta.url));
+
+function server() {
+  const p = spawn(process.execPath, ["--input-type=module", "-e", `const { main } = await import(${JSON.stringify(pathToFileURL(`${ROOT}lib/cli-review.mjs`).href)}); process.exitCode = await main(["mcp"]);`],
+    { cwd: ROOT, env: { ...process.env, LOUPE_CHECKS_DIR: CHECKS }, stdio: ["pipe", "pipe", "pipe"] });
+  const lines = [], waiters = [];
+  createInterface({ input: p.stdout }).on("line", (l) => { lines.push(l); waiters.splice(0).forEach((w) => w()); });
+  let id = 0;
+  const raw = (s) => p.stdin.write(s + "\n");
+  const until = async (pred) => { for (;;) { const hit = lines.map((l) => JSON.parse(l)).find(pred); if (hit) return hit; await new Promise((r) => waiters.push(r)); } };
+  const send = (method, params, extra = {}) => { const i = ++id; raw(JSON.stringify({ jsonrpc: "2.0", id: i, method, params, ...extra })); return i; };
+  const call = async (method, params) => { const i = send(method, params); return until((m) => m.id === i); };
+  const exit = new Promise((r) => p.on("exit", (code) => r(code)));
+  return { p, lines, raw, send, until, call, exit, order: () => lines.map((l) => JSON.parse(l)) };
+}
+
+test("mcp: handshake, flat schemas, errors, ping during long work, progress, clean exit", { timeout: 180000 }, async () => {
+  const s = server();
+  const init = await s.call("initialize", { protocolVersion: "1999-01-01", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+  assert.equal(init.result.protocolVersion, "2025-11-25");
+  assert.ok(init.result.instructions.split(/\s+/).length < 120);
+  s.raw(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
+  const modern = await s.call("tools/list", { _meta: { "io.modelcontextprotocol/protocolVersion": "1900-01-01" } });
+  assert.equal(modern.error.code, -32022);
+  const list = await s.call("tools/list", {});
+  assert.deepEqual(list.result.tools.map((t) => t.name), ["review_start", "review_step", "review_report", "lookup", "check_palette"]);
+  assert.doesNotMatch(JSON.stringify(list.result.tools), /\$ref|oneOf|anyOf|allOf/);
+  for (const t of list.result.tools) assert.equal(typeof t.annotations.readOnlyHint, "boolean");
+  assert.equal((await s.call("tools/call", { name: "nope", arguments: {} })).error.code, -32602);
+  assert.equal((await s.call("no/such", {})).error.code, -32601);
+  s.raw("{not json");
+  await s.until((m) => m.error?.code === -32700);
+  const outside = await s.call("tools/call", { name: "review_start", arguments: { urls: ["file:///etc/hosts"] } });
+  assert.equal(outside.result.isError, true);
+  assert.match(outside.result.content[0].text, /inside the working directory/);
+
+  // A real review: ping is answered while review_start is still measuring.
+  const url = pathToFileURL(`${ROOT}evals/fixtures/sloppy-app/index.html`).href;
+  const startId = s.send("tools/call", { name: "review_start", arguments: { urls: url }, _meta: { progressToken: "p1" } });
+  const pingId = s.send("ping", {});
+  const started = await s.until((m) => m.id === startId);
+  const order = s.order();
+  assert.ok(order.findIndex((m) => m.id === pingId) < order.findIndex((m) => m.id === startId), "ping waited for review_start");
+  const prog = order.filter((m) => m.method === "notifications/progress").map((m) => m.params.progress);
+  assert.ok(prog.length >= 2 && prog.every((v, i) => !i || v > prog[i - 1]));
+  assert.equal(started.result.isError, false, started.result.content[0].text);
+  const text = started.result.content[0].text;
+  assert.match(text, /Step 1 of 8: purpose/);
+  assert.match(text, /M1 Blocker/);
+  assert.ok(text.length < 20000);
+
+  let r;
+  for (let i = 0; i < 8; i++) {
+    r = await s.call("tools/call", { name: "review_step", arguments: { review: "latest", findings: [] } });
+    assert.equal(r.result.isError, false);
+    assert.ok(r.result.content[0].text.length < 20000);
+  }
+  assert.match(r.result.content[0].text, /All 8 steps are done/);
+  const rep = await s.call("tools/call", { name: "review_report", arguments: { review: "latest" } });
+  assert.match(rep.result.content[0].text, /^## Coverage$/m);
+  assert.match(rep.result.content[0].text, /\| Text contrast \(1\.4\.3\) \| Measured \|/);
+
+  // stdout held nothing but JSON-RPC, and closing stdin ends the server cleanly.
+  for (const l of s.lines) assert.equal(JSON.parse(l).jsonrpc, "2.0");
+  s.p.stdin.end();
+  assert.equal(await s.exit, 0);
+});

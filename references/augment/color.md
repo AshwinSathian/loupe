@@ -6,24 +6,24 @@ Covers: color science for review and for theming proposals: which color space su
 Loaded by: visual (pass 3), accessibility (pass 6), distinctiveness and theming sketches (pass 8), design system only. Load by heading.
 Snapshot: 2026-12-17. Sources for every line: research/digests/25-color-science.md (section in brackets: A perception and spaces, B contrast and color vision, C palette systems and CSS, D meaning and data visualization).
 Digest numbers are provenance only; do not load them during a review.
-Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength (a WCAG success criterion or platform rule is MUST; a study or design system's finding is at most SHOULD); [Taste] = our rule. In reports on native Apple targets, a check labelled 'adds to Apple' shows the Apple file's tag; on web targets see the Basis column rule in SKILL.md; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. `(unverified)` never backs a Blocker.
+Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength (a WCAG success criterion or platform rule is MUST; a study or design system's finding is at most SHOULD); [Taste] = our rule. In reports on native Apple targets, a check labelled 'adds to Apple' shows the Apple file's tag; on web targets see the Basis column rule in SKILL.md; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label. `(unverified)` never backs a Blocker.
 
 Apple's color pages (references/apple/visual.md, Color and Dark Mode) still govern native apps: system and semantic colors, appearance variants, Liquid Glass color. This file adds the science underneath, and on the web it is the main color source after WCAG. A computed number (marked "computed" here) is our arithmetic on published formulas, not a literature claim.
 
 ## Reasons a review may give for a color
 **Intent**: color advice is full of folklore. A finding or a theming proposal justifies a color only with evidence that transfers to interfaces. [D folklore, D implications 9]
 **Checks**
-- [Taste] Allowed reasons: contrast (measured), robustness to color-vision deficiency, fit between a color and its meaning within the set, fit between a scheme and its data type, consistency of meaning across the product, distinctiveness against category peers, and platform rules. — Apple silent
+- [Taste] Allowed reasons: contrast (measured), robustness to color-vision deficiency, fit between a color and its meaning within the set, fit between a scheme and its data type, consistency of meaning across the product, distinctiveness against category peers, and platform rules.
 - [Taste] Never argue from emotion or conversion claims. These do not hold up:
-  - "Red raises urgency or conversions" and "red hurts performance": preregistered replications and a bias-corrected meta-analysis found small or no effects (Lehmann et al.; Gnambs 2020, 67 effect sizes) (unverified).
+  - "Red raises urgency or conversions" and "red hurts performance": preregistered replications and a bias-corrected meta-analysis found small or no effects (Lehmann et al.; Gnambs 2020, 67 effect sizes from 38 samples, Psychon Bull Rev 27:1374).
   - Button-color A/B legends.
   - Fixed meanings such as "blue = trust": meaning depends on the category and the surround (Palmer and Schloss 2010; JCR 2024).
   - "Complementary and triadic schemes are harmonious": measured harmony rises with hue similarity (Schloss and Palmer 2011).
   - "60-30-10" (decorating advice with no traceable source).
   - "People can tell only 5 to 7 colors apart" (an uncited anecdote; the limit depends on mark size and task).
   — Apple silent
-- [Taste] Never claim dark mode reduces eye strain, migraine or myopia, and never propose tinted backgrounds or colored overlays as an accessibility fix: a systematic review found the evidence for overlays mostly at high risk of bias, and overlays "cannot be endorsed" (Griffiths et al. 2016, unverified). [B4] — Apple silent
-- [Taste] "Colour X means Y in culture Z" only with a specific source. Supported example: white is associated with mourning and red with weddings in China (Jonauskaitė et al. 2020, unverified figures). [D2] — Apple silent
+- [Taste] Never claim dark mode reduces eye strain, migraine or myopia, and never propose tinted backgrounds or colored overlays as an accessibility fix: a systematic review found the evidence for overlays mostly at high risk of bias, and overlays "cannot be endorsed" (Griffiths et al. 2016, unverified). [B4]
+- [Taste] "Colour X means Y in culture Z" only with a specific source. Supported example: white is associated with mourning and red with weddings in China (Jonauskaitė et al. 2020, unverified figures). [D2]
 
 ## Color spaces: which one for which job
 **Intent**: most palette bugs come from doing a job in the wrong space. OKLab is a strong engineering default, not ground truth: its lightness and chroma were fitted to CAM16-generated data rather than human experiments, and it models no viewing conditions. [A1, A conflicts]
@@ -81,7 +81,7 @@ Apple's color pages (references/apple/visual.md, Color and Dark Mode) still gove
 **Intent**: WCAG 2's ratio is the legal floor and also an imperfect model: it overstates contrast for dark colors and is symmetric, while perceived contrast depends on polarity, size and weight. APCA models those, but its thresholds have thin independent evidence and it is not part of WCAG 3. The WCAG 3 Working Draft of 10 September 2026 says the contrast algorithm "is yet to be determined"; APCA was removed from the draft in 2023. [B1]
 **Checks**
 - [MUST] Pass or fail on the unrounded WCAG 2 ratio: 4.5:1 body text, 3:1 large text (24 px, or 18.66 px bold) and non-text. 4.499:1 fails; for non-text, 2.999:1 fails. [B3, B6] — adds to Apple
-- [Taste] Never call APCA "WCAG 3" and never let an APCA score pass a pair that fails WCAG 2. Report APCA as advice, with the Lc, its sign (polarity) and the tool that computed it; an implementation that ignores polarity is not APCA. [B1] — adds to Apple
+- [Taste] Never call APCA "WCAG 3" and never let an APCA score pass a pair that fails WCAG 2. Report APCA as advice, with the Lc, its sign (polarity) and the tool that computed it; an implementation that ignores polarity is not APCA. [B1]
 - [CONSIDER] Report the two known disagreements, as advice (Research, Minor at most):
   - WCAG passes but |Lc| is under 60 for body text: typically dark-on-dark, a false pass.
   - WCAG fails but |Lc| is 75 or more: typically white on a saturated mid-tone, a false fail. In one published orange case black text measured 6.44:1 and white 3.26:1, while APCA gave black Lc 45 and white Lc 64 (blog case study, unverified). Write "fails WCAG 2; perceptually readable; choose a pair that passes both". It is still a WCAG failure.
@@ -90,12 +90,12 @@ Apple's color pages (references/apple/visual.md, Color and Dark Mode) still gove
 - [MUST] Placeholder text and text shown on hover or focus need 4.5:1; APCA's Lc 30 "spot readable" row never passes a placeholder. Disabled controls are exempt, but disabled text under Lc 30 is still a usability note. [B6, B implications 2] — adds to Apple
 - [MUST] State indicators (selected, checked, focused) need 3:1 against adjacent colors. Hover styling is not required to identify a state and is exempt, but it must not lower the component's own contrast. Inactive components are exempt. [B3] — adds to Apple
 - [SHOULD] Custom focus indicators meet 2.4.13 (AAA) as loupe's quality bar even at AA: at least a 2 CSS px perimeter and 3:1 between focused and unfocused pixels. [B3] — adds to Apple
-- [MUST] Text over images, gradients or glass needs the same contrast; insufficient contrast over an image fails (F83). How to measure is our inference, since WCAG gives none: for flat or gradient backgrounds score the worst background behind the glyphs; for photos score a low percentile (about the 5th) of the background pixels, not the single darkest; for translucent bars sample several scroll positions. `scripts/png_contrast.py` reports the most common color in a box as the background, so crop boxes tightly around the weakest-looking glyphs and run several. A Blocker needs a measured ratio from such a box; a percentile estimate alone is Major at most. [B6, B implications 8] — adds to Apple
+- [MUST] Text over images, gradients or glass needs the same contrast; insufficient contrast over an image fails (F83). How to measure is our inference, since WCAG gives none: for flat or gradient backgrounds score the worst background behind the glyphs; for photos score a low percentile (about the 5th) of the background pixels, not the single darkest; for translucent bars sample several scroll positions. `scripts/png_contrast.py` reports the most common color in a box as the background, so crop boxes tightly around the weakest-looking glyphs and run several. A Blocker needs a measured ratio from such a box; a percentile estimate alone is Major at most. Light text on an image also needs a fallback `background-color` behind it: block the images (Playwright route) and re-measure, because a failed or slow image leaves the text on white (Shadeed, Defensive CSS, 2021). [B6, B implications 8] — adds to Apple
 - [SHOULD] Thin weights render fainter than their color suggests; at weight 300 and below, exceed the minimum (WCAG advisory). [B6] — adds to Apple
 - [CONSIDER] APCA's license covers web content only (AGPL outside the W3 agreement). Don't present an APCA number for native screens as a licensed APCA result; use it, if at all, as a perceptual hint. [B1] — Apple silent
 
 ## Color-vision deficiency
-**Intent**: about 8% of men and 0.5% of women worldwide have a color-vision deficiency (Crameri et al. 2020), mostly red–green; deuteranomaly, a mild form, is the most common (about 5% of men). Simulating only full dichromacy overstates what most affected people see. [B2]
+**Intent**: about 8% of men and 0.5% of women of Northern European ancestry have a red–green color-vision deficiency (MedlinePlus: 1 in 12 men, 1 in 200 women); rates are lower in most other populations (about 4 to 6.5% of Chinese and Japanese men, Birch 2012). Deuteranomaly, a mild form, is the most common (about 5% of European men). Simulating only full dichromacy overstates what most affected people see. [B2]
 **Checks**
 - [MUST] Color is never the only carrier of meaning (WCAG 1.4.1; Apple "Convey information with more than color alone"):
   - A link that differs from body text by color alone needs 3:1 against the surrounding text plus a non-color cue (G183, F73).
@@ -106,7 +106,7 @@ Apple's color pages (references/apple/visual.md, Color and Dark Mode) still gove
 - [SHOULD] Red/green pairs for good/bad, diff views, and diverging maps need a lightness difference and a second cue (icon, sign, position). [D4] — adds to Apple
 
 ## Dark mode and appearances
-**Intent**: dark mode is a user preference that apps honor (Apple asks apps to follow the system setting), not a readability gain. Positive polarity (dark text on light) won for both younger and older adults, and the advantage grows as text shrinks (Piepenbrock et al. 2013); light mode was also better at night (Dobres 2017). Dark helps some people with cloudy ocular media (Legge 1985, n = 7). Small text in dark mode gets extra contrast review per references/augment/ux-research.md (under 15 pt). [B4]
+**Intent**: dark mode is a user preference that apps honor (Apple asks apps to follow the system setting), not a readability gain. Positive polarity (dark text on light) won for both younger and older adults, and the advantage grows as text shrinks (Piepenbrock, Mayr and Buchner 2014, Human Factors 56(5)); light mode was also better at night (Dobres 2017). Dark helps some people with cloudy ocular media (Legge 1985, n = 7). Small text in dark mode gets extra contrast review per references/augment/ux-research.md (under 15 pt). [B4]
 **Checks**
 - [MUST] Dark is not a mirrored light ramp. Re-check contrast per pair in each appearance, because the luminance curve is non-linear and a mirrored step gives a different ratio. Material: light and dark schemes "aren't necessarily inversions". [A4, C1] — adds to Apple
 - [SHOULD] Lower chroma for dark-mode accents than for light; saturated colors "visually vibrate" on dark surfaces (Material M2, unverified) and look heavier (Helmholtz–Kohlrausch). Flag dark accents with the same or higher chroma than light. Material's M2 dark surface was #121212 rather than black (unverified; M3 moved to tonal surface containers). [A3, A implications 7] — adds to Apple
@@ -135,7 +135,7 @@ Apple's color pages (references/apple/visual.md, Color and Dark Mode) still gove
 |---|---|
 | `oklch()`, `oklab()`, `color-mix()` | Widely available since 2025-11-09 |
 | Gradient interpolation (`in oklab`, `in oklch`) | Widely available 2026-12-11; default space is OKLab |
-| `light-dark()` | Widely available; works only with `color-scheme` including `dark` |
+| `light-dark()` | Widely available since 2026-11-13; works only with `color-scheme` including `dark` |
 | `forced-colors`, `forced-color-adjust` | Widely available since 2025-03-12 |
 | `color-gamut` media query | Widely available since 2025-08-14 |
 | Relative color (`oklch(from var(--x) l c h)`) | Newly available since 2024-09-16 |
@@ -160,8 +160,8 @@ Apple's color pages (references/apple/visual.md, Color and Dark Mode) still gove
 ## Harmony and composition
 **Intent**: in measured judgments, pair preference and harmony rise with hue similarity, and pairs of highly contrasting hues are judged neither preferable nor harmonious; a figure on a field is preferred with more hue contrast (Schloss and Palmer 2011). Color-wheel schemes have no empirical support. [D3]
 **Checks**
-- [Taste] Justify a theme by: near or analogous hues with a deliberate lightness step for coherence; one contrasting accent reserved for figure-level and action elements; fit to the product's subject. Never by "complementary" or "triadic". Wheel schemes may generate candidates, never justify one. — Apple silent
-- [Taste] Say which judgment applies: whole-palette coherence favours similar hues, an accent on a field favours contrast. A reviewer who cites one for the other is wrong. — Apple silent
+- [Taste] Justify a theme by: near or analogous hues with a deliberate lightness step for coherence; one contrasting accent reserved for figure-level and action elements; fit to the product's subject. Never by "complementary" or "triadic". Wheel schemes may generate candidates, never justify one.
+- [Taste] Say which judgment applies: whole-palette coherence favours similar hues, an accent on a field favours contrast. A reviewer who cites one for the other is wrong.
 
 ## Data-visualization color
 **Intent**: scheme type follows data type, and the number of colors people can tell apart depends on mark size. Jet-like maps distort the data by up to more than 7% of its displayed variation and are unreadable for common color-vision deficiencies (Crameri, Shephard and Heron 2020). [D4]

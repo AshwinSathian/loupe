@@ -7,7 +7,7 @@ Covers: Apple non-HIG design literature: WWDC design sessions (2017 to 2026), Ap
 Loaded by: interaction and motion, visual, content, accessibility, slop scan
 Snapshot: 2026-10-23
 
-Tag note: Liquid Glass checks are tagged (26+) so the skill can gate them on deployment target. Sessions are cited by title, year and number. [MUST] is reserved for App Review rules and lines where the source itself says must/never/always/don't; talk advice and Nutrition Label criteria are [SHOULD].
+Tag note: Liquid Glass checks are tagged (26+) so the skill can gate them ("26 gate" in SKILL.md: build SDK, not deployment target). Sessions are cited by title, year and number. [MUST] is reserved for App Review rules and lines where the source itself says must/never/always/don't; talk advice and Nutrition Label criteria are [SHOULD].
 
 ## Cross-cutting takeaways
 

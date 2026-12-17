@@ -1,1 +1,5 @@
 18  digest's own file number in its title line
+151  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)
+153  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)
+2022  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)
+2023  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)

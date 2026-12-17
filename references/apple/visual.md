@@ -7,7 +7,7 @@ Covers: layout, typography (full type and tracking tables), color, Dark Mode, ma
 Loaded by: visual, interaction and motion
 Snapshot: 2026-10-23
 
-Tags: [MUST]/[SHOULD]/[CONSIDER] follow Apple's wording (must, never, always, don't = MUST; avoid, essential, plain imperatives = SHOULD). "Web" lines are our translation, "Slop tells" are ours. `(26+)` marks Liquid Glass checks, gated on a deployment target of iOS/iPadOS/macOS 26 or later. The current layout page has no margin, safe-area or per-device dimension table, so this file never cites such numbers as HIG. visionOS, tvOS and watchOS detail is cut to what transfers to phone, desktop and web.
+Tags: [MUST]/[SHOULD]/[CONSIDER] follow Apple's wording (must, never, always, don't = MUST; avoid, essential, plain imperatives = SHOULD). "Web" lines are our translation, "Slop tells" are ours. `(26+)` marks Liquid Glass checks, gated by "26 gate" in SKILL.md (build SDK, not deployment target). The current layout page has no margin, safe-area or per-device dimension table, so this file never cites such numbers as HIG. visionOS, tvOS and watchOS detail is cut to what transfers to phone, desktop and web.
 ## Layout: visual hierarchy
 **Intent**
 People read top to bottom, leading to trailing. Alignment, indentation and grouping say what relates to what before a word is read.

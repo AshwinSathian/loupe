@@ -2,7 +2,7 @@ Covers: typeface and typography evaluation: whether each face fits its role, mea
 Loaded by: visual, accessibility (legibility and scaling), distinctiveness and theming sketches, design system only
 Snapshot: 2026-10-26. Sources for every line: research/digests/17-typography-evaluation.md (section in brackets). Type composition rules (measure, leading, scale, hierarchy) stay in references/augment/craft.md and references/apple/visual.md; this file is about the faces.
 Digest numbers are provenance only; do not load them during a review.
-Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. `(unverified)` never backs a Blocker.
+Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label. `(unverified)` never backs a Blocker.
 
 Legibility and role fit come before identity. A distinctive face that fails the confusables test at the product's working size is a finding, not a brand asset. On Apple platforms SF and New York need no justification; a custom face has to earn its place. On the web every face is a choice.
 
@@ -24,14 +24,14 @@ Legibility and role fit come before identity. A distinctive face that fails the 
 
 - [MUST] Apple minimum and default sizes apply to custom and system fonts alike: iOS and iPadOS 11 pt minimum, 17 pt default; macOS 10 pt and 13 pt. — adds to Apple
 - [MUST] No Ultralight, Thin or Light weights for small text; a custom face with a thin weight needs larger than the recommended sizes. — adds to Apple
-- [Taste] Confusables: in any role that shows codes, IDs, hosts, tokens, keys, passwords, one-time codes or user-typed names, `I/l/1` and `0/O` must differ at the working size on a 1× display. A pair with `px` 0 there is a finding (Minor, Major when the role is codes or credentials a person must copy or compare). Fix by the face's own alternates (`cv`, `ss`, `zero`) if the shipped build keeps them (measure again: subsetted builds often drop features), or by another face in that role. — Apple silent
+- [Taste] Confusables: in any role that shows codes, IDs, hosts, tokens, keys, passwords, one-time codes or user-typed names, `I/l/1` and `0/O` must differ at the working size on a 1× display. A pair with `px` 0 there is a finding (Minor, Major when the role is codes or credentials a person must copy or compare). Fix by the face's own alternates (`cv`, `ss`, `zero`) if the shipped build keeps them (measure again: subsetted builds often drop features), or by another face in that role.
 - [SHOULD] x-height ratio (x-height ÷ cap height from the script, or OS/2 `sxHeight` ÷ units per em): two faces at the same nominal size can differ by 10 to 15% in apparent size. Compare candidates at the same size; a low x-height face reads small at 11 to 14 px (the bands are heuristics, unverified). — Apple silent
 - [SHOULD] Weight ladder: at least Regular, Semibold and Bold for HIG's emphasised styles, and on Apple a heavier step for every weight used so Bold Text works. A custom face that cannot follow Bold Text breaks an Apple rule ("If you use a custom font, make sure it implements the same behaviors"). — adds to Apple
-- [SHOULD] Figures: tabular lining figures wherever values change in place or align (tables, prices, timers, durations, status codes); a distinct zero in codes and IDs; a true minus (U+2212). SF digits are proportional by default: `.monospacedDigit()` in SwiftUI, `font-variant-numeric: tabular-nums` on the web. — adds to Apple
+- [SHOULD] Figures: tabular lining figures wherever values change in place or align (tables, prices, timers, durations, status codes); a distinct zero in codes and IDs; a true minus (U+2212). SF digits are proportional by default: `.monospacedDigit()` in SwiftUI, `font-variant-numeric: tabular-nums` on the web. In some faces (Inter) tabular figures also change the digit shapes: check the rendered digits, not only the width (Krehel). — adds to Apple
 - [SHOULD] Coverage matches the product's locales and the data people type: no tofu, no visible jump to a fallback face of another weight or x-height mid-line (Vietnamese stacked marks, Turkish dotless ı, Polish ogonek, mixed CJK or Arabic with Latin). — Apple silent
 - [SHOULD] Spacing survives WCAG 1.4.12 overrides (line height 1.5, letter 0.12 em, word 0.16 em) with no clipping. — adds to Apple
 - [CONSIDER] Low stroke contrast and open apertures survive small sizes and low-density screens; a high-contrast display serif in body or controls is a finding. Test on a 1× display: macOS has drawn greyscale antialiasing since 10.14, and Windows ClearType is the hardest case. — Apple silent
-- [Taste] Never recommend a "dyslexia font" as an accessibility fix (no measured benefit); recommend respecting user spacing, size and font overrides instead. — Apple silent
+- [Taste] Never recommend a "dyslexia font" as an accessibility fix (no measured benefit); recommend respecting user spacing, size and font overrides instead.
 
 ## Roles and pairing
 **Intent**: few faces, each with a job. [B1-B4]
@@ -47,20 +47,21 @@ Legibility and role fit come before identity. A distinctive face that fails the 
 ## Web delivery
 **Intent**: the face arrives fast, without layout shift, respecting the user. [C1-C6]
 
-- [SHOULD] Text sizes in `rem` or `em`, never `html { font-size: <px> }`, so the user's text size applies. Rate it as SKILL.md's accessibility pass says: px text that still zooms passes WCAG 1.4.4 and is Major, not Blocker. — adds to Apple
+- [SHOULD] Text sizes in `rem` or `em`, never `html { font-size: <px> }`, so the user's text size applies. Rate it as SKILL.md's accessibility pass says: px text that still zooms passes WCAG 1.4.4 and is Major, not Blocker. Test with the browser's default font size at 32 px as well as zoom: px font sizes ignore it, and px media queries keep the wide layout while text doubles (Comeau, 2022, updated 2025-05-15; an `html{font-size:200%}` injection is a proxy, say so). Breakpoints in `rem` or `em`; `html { font-size: 62.5% }` shrinks third-party rem components and is a finding. — adds to Apple
+- [SHOULD] No global `-webkit-font-smoothing: antialiased` on `html` or `body` with dark text on a light background: it thins strokes and lowers apparent contrast, worst on light grey and thin weights. Light-on-dark text on macOS is the exception (Fadeyev, 2012; Krehel recommends it on root, CONFLICT resolved by polarity). (source) — Apple silent
 - [SHOULD] WOFF2, subset with `unicode-range`, at most two critical preloads, self-hosted where privacy law is a concern (one German court ruling, LG München I, 2022, on Google-hosted fonts; check with counsel). — Apple silent
 - [SHOULD] `font-display` is `swap` or `optional`, never `block` for text faces; a metric-matched fallback (`size-adjust`, and `ascent-override` and friends where supported: not in Safari) or `font-size-adjust` (Baseline 2024) keeps the swap from shifting layout. — Apple silent
 - [SHOULD] `font-variant-numeric` and `font-optical-sizing: auto` over low-level `font-feature-settings` and `font-variation-settings`, which reset each other and override optical sizing. — Apple silent
-- [CONSIDER] `text-wrap: balance` for headings (Baseline); `pretty` and `text-box` are progressive enhancement only (no Firefox). — Apple silent
+- [CONSIDER] `text-wrap: balance` for headings (Baseline widely since 2026-11-13); `text-box` is newly Baseline (2026-08-18) and `pretty` is limited, so both are progressive enhancement with a fallback. — Apple silent
 - [CONSIDER] `ui-monospace` and the other `ui-*` generics resolve only in Safari; give stacks explicit fallbacks. On Windows, `system-ui` can map to a locale font with poor Latin. — Apple silent
 
 ## Distinctiveness
 **Intent**: popularity is a fact about identity, not quality. [D1-D3]
 
-- [Taste] Flag a default-tier face (Inter, Roboto, Poppins, Montserrat, Open Sans, and the second-layer defaults in references/slop-catalog.md: Geist, Satoshi, General Sans, Instrument Serif, Fraunces, Space Grotesk, Bricolage Grotesque) only when it is the sole identity carrier, used with its default settings (no optical size, alternates, tracking or weight decisions), or swapped in by name for another default. — Apple silent
-- [Taste] Identity can come from treatment inside one family (optical sizes, widths, alternates, an off-grid weight, a display cut limited to display roles: Linear's Inter Display; Gentler Streak's SF widths and SF Rounded) as well as from a new face. — Apple silent
-- [Taste] Every credible custom face started from a named product constraint (one rendering across operating systems, dense UI, brand and UI in one face, licence control: Atlassian, Airbnb Cereal, GitHub Mona Sans, Figma Sans). A proposal for a custom or different face names its constraint and its measurements. — Apple silent
-- [Taste] Candidate faces are free or open-licensed unless the profile lists licensed ones. Check the licence file: Satoshi and most Fontshare faces are not OFL (no redistribution). — Apple silent
+- [Taste] Flag a default-tier face (Inter, Roboto, Poppins, Montserrat, Open Sans, and the second-layer defaults in references/slop-catalog.md: Geist, Satoshi, General Sans, Instrument Serif, Fraunces, Space Grotesk, Bricolage Grotesque) only when it is the sole identity carrier, used with its default settings (no optical size, alternates, tracking or weight decisions), or swapped in by name for another default.
+- [Taste] Identity can come from treatment inside one family (optical sizes, widths, alternates, an off-grid weight, a display cut limited to display roles: Linear's Inter Display; Gentler Streak's SF widths and SF Rounded) as well as from a new face.
+- [Taste] Every credible custom face started from a named product constraint (one rendering across operating systems, dense UI, brand and UI in one face, licence control: Atlassian, Airbnb Cereal, GitHub Mona Sans, Figma Sans). A proposal for a custom or different face names its constraint and its measurements.
+- [Taste] Candidate faces are free or open-licensed unless the profile lists licensed ones. Check the licence file: Satoshi and most Fontshare faces are not OFL (no redistribution).
 
 ## Verdict block
 One per face, in the report's Type section:

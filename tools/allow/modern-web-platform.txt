@@ -1,3 +1,4 @@
 21  digest's own file number in its title line
 1.6  a reader's cross-reference ("security (WebSocket 1.6)"), not a guide value
 13  tail of the repo commit hash 2b4aa13 in the digest header
+2017  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)

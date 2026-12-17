@@ -1,5 +1,5 @@
 <!-- contents -->
-Contents: Signifiers: flat and ghost UI (NN/g, 2017) · Response time and loading indicators (NN/g 1993, updated 2014; skeleton screens 2023, reviewed 2026; Laws of UX Doherty threshold) · Hidden navigation and hamburger menus (NN/g 2016; mobile navigation patterns 2015) · Reading and scanning patterns (NN/g, 2017; F-pattern first reported 2006) · Error messages (NN/g, 2023) · Icons and labels (NN/g icon usability 2014; sparkles icon 2024) · Dark mode versus light mode (NN/g) · Infinite scroll and carousels (NN/g 2022; carousels 2013, reviewed 2026) · Tooltips and empty states (NN/g tooltips 2019; empty states 2021) · Accordions, progressive disclosure and cards (NN/g 2023, 2006, 2016) · AI and chatbot UX (NN/g, 2023–2026) · Handmade as a trust signal (NN/g, 2026; opinion piece) · Inline form validation (Baymard, 2024) · Checkout fields, abandonment, passwords and labels (Baymard) · Form design authors: labels, fields and questions (Wroblewski, Silver, Jarrett, GOV.UK, NN/g) · Laws of UX: non-obvious applications · Trust gate: deceptive design (pass/fail) · Validity conditions for patterns that became generic · Sources not reached (treat related claims as unverified) · Thresholds the review can test
+Contents: Signifiers: flat and ghost UI (NN/g, 2017) · Response time and loading indicators (NN/g 1993, updated 2014; skeleton screens 2023, reviewed 2026; Laws of UX Doherty threshold) · Hidden navigation and hamburger menus (NN/g 2016; mobile navigation patterns 2015) · Reading and scanning patterns (NN/g, 2017; F-pattern first reported 2006) · Error messages (NN/g, 2023) · Icons and labels (NN/g icon usability 2014; sparkles icon 2024) · Dark mode versus light mode (NN/g) · Infinite scroll and carousels (NN/g 2022; carousels 2013, reviewed 2026) · Tooltips and empty states (NN/g tooltips 2019; empty states 2021) · Accordions, progressive disclosure and cards (NN/g 2023, 2006, 2016) · AI and chatbot UX (NN/g, 2023–2026) · Handmade as a trust signal (NN/g, 2026; opinion piece) · Inline form validation (Baymard, 2024) · Checkout fields, abandonment, passwords and labels (Baymard) · Checkout: review step, address and card fields (Baymard) · Search, filtering and navigation scent (NN/g, Baymard) · Form design authors: labels, fields and questions (Wroblewski, Silver, Jarrett, GOV.UK, NN/g) · Laws of UX: non-obvious applications · Trust gate: deceptive design (pass/fail) · Validity conditions for patterns that became generic · Folklore a review never cites · Sources not reached (treat related claims as unverified) · Thresholds the review can test
 <!-- /contents -->
 
 
@@ -7,7 +7,7 @@ Covers: NN/g, Baymard, Laws of UX, form-design authors (Wroblewski, Silver, Jarr
 Loaded by: structure, content, interaction and motion, accessibility
 Snapshot: 2026-10-23
 Digest numbers are provenance only; do not load them during a review.
-Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. [Taste] always shows 'Taste' in reports, whatever its label.
+Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label.
 
 `(unverified)` marks items recalled from memory or seen only as a search snippet; the skill weights them lower and never makes them Blockers alone. Numbers are quoted from the fetched pages. Slop tells for these patterns live in references/slop-catalog.md. Apple claims below were checked against references/apple/*.md.
 
@@ -54,6 +54,7 @@ Evidence tiers: topic 1 is measured (71 participants); topic 12 is an opinion pi
 - [SHOULD] Long text screens have scannable subheads every few paragraphs (support layer-cake). — Apple silent
 - [SHOULD] Numbers, prices and dates are visually distinct (support spotted scanning). — Apple silent
 - [SHOULD] No "Learn more" or "Click here" link text without a target noun. — adds to Apple
+- [SHOULD] No false floor: a hero exactly one viewport tall, a full-width rule or a footer-like band at the fold, with nothing cut off below it, stops people scrolling. Leave content peeking or a clear continuation cue. People do scroll (57% of viewing time above the fold, 74% within two screenfuls, NN/g eyetracking, Fessenden, 2018-04-15), so the fix is priority, not cramming. (DOM, screenshot) — Apple silent
 **Apple note**: HIG covers typography and hierarchy but not how users scan prose.
 
 ## Error messages (NN/g, 2023)
@@ -169,6 +170,22 @@ Sources: checkout average form fields (2024); cart abandonment rate (updated 202
 - [SHOULD] Support autofill, password managers and passkeys (correct `autocomplete` / `textContentType`). — adds to Apple
 **Apple note**: HIG covers text fields, Apple Pay and Sign in with Apple, and the digests ask for easy cancellation and disclosed trials, but not field budgets or abandonment data. Apple Pay buttons agree with "fewer fields".
 
+## Checkout: review step, address and card fields (Baymard)
+Sources: Baymard, order review (Edward Scott, 2019-07-15); address validator (2023-11-28); perceived security of payment forms (Jamie Holst, 2016, with 2023 and 2025 data). All fetched 2026-12-18.
+**Checks**
+- [SHOULD] The order-review page cannot be mistaken for the confirmation page: a "Place order" button sits above the fold as well as below (or stays sticky), the total and cost breakdown are prominent, and each group has an Edit link beside it that returns to review. 11.6% of test users took review for confirmation; 23% of sites misplace the button; 38% send users backward to edit. (screenshot at 390x844, flow) — Apple silent
+- [SHOULD] Addresses are validated, and the suggestion appears in an overlay beside the person's own entry, both selectable; an inline suggestion styled like the form gets missed. 9% of 150+ test orders had address typos; 47% of sites have no validator. (flow) — Apple silent
+- [SHOULD] Card fields sit in a visually enclosed area (a border or background used only for payment). 19% abandoned a checkout because they did not trust the site with card details (2025, n=1,026). A seal or padlock that implies a check that never happened is a Trust-gate item, whatever it does for conversion. (screenshot) — Apple silent
+
+## Search, filtering and navigation scent (NN/g, Baymard)
+Sources: NN/g, applying filters (Sherwin, 2016-02-07), site search suggestions (2018-05-20), the 3-click rule (Laubheimer, 2019-08-11); Baymard, applied filters (updated 2026-05-13), autocomplete (Scott, 2022-08-02). All fetched; Baymard guideline 1125 not served (unverified).
+**Checks**
+- [SHOULD] Filters update live only when results return in under 1 s; otherwise, and by default on mobile, batch them behind an Apply button. While results update, dim the result area with one progress cue and keep the scroll position. (flow, throttled network) — Apple silent
+- [SHOULD] The mobile filter tray has a sticky Apply button that says what it will show ("Show 24 results"), and facet options show counts so people avoid zero-result combinations (count label from Baymard 1125, unverified). (DOM) — Apple silent
+- [SHOULD] Applied filters appear above the results as removable chips with "Clear all"; a bare "Filter (3)" makes people reopen the tray. 28% of sites have no such overview. (DOM) — Apple silent
+- [SHOULD] Autocomplete shows at most 10 suggestions on desktop and 4 to 8 on mobile, with no inner scrollbar; the predicted remainder is bold, not the typed letters; arrow keys move through the list and Return submits. 80% of sites have autocomplete, only 19% get it fully right. (DOM: options in `role="listbox"`) — Apple silent
+- [SHOULD] Navigation labels predict their page: specific, front-loaded words, not "Solutions", "Resources" or invented product nouns. Judge depth by scent and wayfinding (breadcrumbs, local nav), never by a click count. (DOM: list the nav labels) — Apple silent
+
 ## Form design authors: labels, fields and questions (Wroblewski, Silver, Jarrett, GOV.UK, NN/g)
 Sources: Wroblewski on label alignment eye tracking, citing Matteo Penzo's UXmatters study (2006, year unverified); Silver, "Material Design Text Fields Are Badly Designed" (Smashing, 2021); Jarrett & Gaffney, Forms That Work (2008), three-layer model (found via search, not fetched, unverified); GOV.UK Service Manual form structure; NN/g placeholders (2014).
 **Intent**:
@@ -183,6 +200,7 @@ Sources: Wroblewski on label alignment eye tracking, citing Matteo Penzo's UXmat
 - [SHOULD] Each field passes a question-protocol test the review can state ("why is phone number asked?"). Unjustified fields are findings. — Apple silent
 - [SHOULD] Long or branching flows use one question or topic per screen, with eligibility first. — CONFLICT: Apple's grouped, scrolling form (iOS Settings style) vs GOV.UK one question per page; resolution: a native Apple target uses Apple's grouped form by default; on web, use one question per page for branching and eligibility flows aimed at an occasional-public audience, and grouped forms for daily-professional use, settings and frequent edits; read the profile's audience before flagging either way, and show the conflict in the report.
 - [SHOULD] Hint text is persistent and placed between the label and the field. — adds to Apple
+- [SHOULD] A field with a predictable answer defaults to the common value (country from the event location), because people rarely change defaults; an arbitrary default (first in the alphabet) is a miss, and a default set to the costliest option is a Trust-gate item. Swapping the top two search results moved top-hit clicks only from 42% to 34% (Joachims, via Nielsen, "The Power of Defaults", 2005-09-25). — Apple silent
 - [CONSIDER] Review forms through Jarrett's layers: does the relationship (trust, reason for asking) justify the conversation? (unverified) — Apple silent
 **Apple note**: Verified against the Text fields page: Apple suggests a separate label beside placeholder text ("it can also be useful"), and the web translation bans placeholder-only labels on every audience, so Apple's suggestion is close to the research. The tension is the Apple-style settings row copied into long data-entry forms. Apple is silent on question protocol and field budgets; on one-thing-per-page it differs (see the CONFLICT above).
 
@@ -206,7 +224,7 @@ Sources: Wroblewski on label alignment eye tracking, citing Matteo Penzo's UXmat
 **Apple note**: HIG implies several of these (hit targets to Fitts; simplicity to Tesler) but doesn't name them or their counter-uses.
 
 ## Trust gate: deceptive design (pass/fail)
-Every gate item below is Blocker impact in the report, in a Trust section. Any hit fails the gate. Apply equally to web and native.
+Every hit fails the gate and goes in the report's Trust section. A hit is a Blocker only when the deception is about money, consent or data sharing, or when a claim on screen is shown false; every other hit caps at Major. Each item says which. Apply equally to web and native. Dark patterns are judged by effect, not intent: an asymmetric choice fails whatever the team meant, and consent obtained through a dark pattern is not consent (California Privacy Protection Agency, Enforcement Advisory 2024-02, 2024-09-04).
 Sources: Mathur et al., "Dark Patterns at Scale" (CSCW 2019); deceptive.design types; FTC, Bringing Dark Patterns to Light (Sept 2022; only the landing page was fetched, contents unverified); Eighth Circuit, Custom Communications, Inc. v. FTC, No. 24-3137, July 8, 2025 (per law-firm summaries via search); EU DSA Art. 25 and the planned Digital Fairness Act (seen via search snippets, unverified).
 **Intent**:
   - Mathur et al.: about 11K shopping sites and about 53K product pages crawled. 1,818 dark-pattern instances on 1,254 sites (about 11.1%). 22 third-party providers sell these as plug-ins. The taxonomy has 7 categories and 15 types:
@@ -218,17 +236,18 @@ Sources: Mathur et al., "Dark Patterns at Scale" (CSCW 2019); deceptive.design t
     - Obstruction: Hard to Cancel
     - Forced Action: Forced Enrollment
   - deceptive.design lists 18 types. Beyond Mathur's set it adds Preselection, Nagging, Disguised ads, Comparison prevention, Addictive design, and Currency confusion.
-  - Legal status, as of 2026-10-23. EU: the Commission's 2024 Digital Fairness Fitness Check found 97% of the most popular websites and apps used by EU consumers deployed at least one dark pattern (per search snippet, not fetched from the primary source; unverified). The Digital Fairness Act was announced as a Q4 2026 initiative, and no draft is confirmed as of the search. DSA Art. 25 already bans deceptive interface design for online platforms, except for practices covered by the UCPD. US: the FTC's 2024 Negative Option ("click-to-cancel") Rule was vacated on procedural (APA / §22) grounds on July 8, 2025. ROSCA, FTC Act §5, and state auto-renewal laws still apply (California's updated law took effect July 1, 2025). These rules are moving, so keep the date stamp.
-**Gate items** (all Blocker)
-- [MUST] Cancel is at least as easy as sign-up: same channel, a similar number of steps, no forced call or chat. ROSCA- and state-law-relevant even after the vacatur. (Hard to Cancel) — adds to Apple
-- [MUST] No preselected add-ons, insurance, donations or marketing opt-ins. (Preselection, Sneak into Basket) — adds to Apple
-- [MUST] No price that grows at the final step. Matches Baymard's 40% abandonment reason. (Hidden Costs) — adds to Apple
-- [MUST] Trials that convert to paid state the date and amount up front and send a reminder. (Hidden Subscription) — adds to Apple
-- [MUST] No confirmshaming decline copy ("No thanks, I hate saving money"). — adds to Apple
-- [MUST] Countdown timers and "Only 2 left" / "12 people viewing" messages are backed by real data. Without real data they are fake urgency or social proof. — adds to Apple
-- [MUST] Accept and decline (cookie, tracking, upsell) have equal visual weight. (Visual Interference) Ties to the EU consent-banner enforcement line. — adds to Apple
-- [MUST] No double negatives or trick questions in opt-in/out checkboxes. — adds to Apple
-- [MUST] Ads and sponsored items are labeled. (Disguised Ads) — adds to Apple
+  - Legal status, as of 2026-10-23. EU: the Commission's 2024 Digital Fairness Fitness Check found 97% of the most popular websites and apps used by EU consumers deployed at least one dark pattern (per search snippet, not fetched from the primary source; unverified). The Commission published the Digital Fairness Act proposal, COM(2026) 1100, on 11 November 2026: a regulation with a general ban on behaviour-distorting interfaces, a fixed list of banned patterns, a right to switch off compulsive-use features, easier cancellation, and reminders before trials end or subscriptions renew. It is a proposal, not law (European Parliament Legislative Train, updated 2026-11-20). DSA Art. 25 already bans deceptive interface design for online platforms, except for practices covered by the UCPD. US: the FTC's 2024 Negative Option ("click-to-cancel") Rule was vacated on procedural (APA / §22) grounds on July 8, 2025. ROSCA, FTC Act §5, and state auto-renewal laws still apply (California's updated law took effect July 1, 2025). FTC v. Amazon settled on 2025-09-25 for $2.5B ($1B penalty, $1.5B refunds, no admission of wrongdoing) over Prime enrolment with loaded decline wording and a hard cancellation path. These rules are moving, so keep the date stamp.
+**Gate items** (cap in brackets)
+- [MUST] Cancel is at least as easy as sign-up: same channel, a similar number of steps, no forced call or chat. ROSCA- and state-law-relevant even after the vacatur. (Hard to Cancel) [Blocker: money] — adds to Apple
+- [MUST] No preselected add-ons, insurance or donations [Blocker: money], and no preselected marketing or data-sharing opt-ins [Blocker: consent]. (Preselection, Sneak into Basket) — adds to Apple
+- [MUST] No price that grows at the final step. Matches Baymard's 40% abandonment reason. (Hidden Costs) [Blocker: money] — adds to Apple
+- [MUST] Trials that convert to paid state the date and amount up front and send a reminder. (Hidden Subscription) [Blocker: money] — adds to Apple
+- [MUST] The decline path on an offer is a plain, equal button: no confirmshaming or loaded wording ("No thanks, I don't want free shipping"). [Major; Blocker when it guards a charge or consent, as in FTC v. Amazon] — adds to Apple
+- [MUST] Countdown timers and "Only 2 left" / "12 people viewing" messages are backed by real data. [Blocker when shown false (the timer resets on reload, the count is hard-coded); otherwise Major and Unverified] — adds to Apple
+- [MUST] Accept and decline have equal visual weight. (Visual Interference) [Blocker on cookie, tracking and data-sharing choices: consent; Major on upsells] — adds to Apple
+- [MUST] No double negatives or trick questions in opt-in/out checkboxes. [Blocker: consent] — adds to Apple
+- [MUST] Ads and sponsored items are labeled. (Disguised Ads) [Major] — adds to Apple
+- [MUST] No seal, badge or padlock that implies a verification that never happened. [Blocker: a false claim] — adds to Apple
 **Outside the gate** (reported at the strength shown, not as Blockers)
 - [SHOULD] Permission or upgrade prompts don't reappear after a decline within a short window. (Nagging) — adds to Apple
 - [SHOULD] Virtual currency shows its real-money price. (Currency confusion) — adds to Apple
@@ -255,9 +274,24 @@ These patterns started as valid fixes for a narrow case. references/slop-catalog
 - Hamburger or drawer: only when navigation cannot fit; combo pattern with the top 3–4 destinations visible.
 - Placeholder-as-label: only in search fields, where a scoped placeholder is the norm; every other field keeps a persistent label.
 
+## Folklore a review never cites
+A finding never rests on these. Color folklore (red and conversions, "blue = trust", 60-30-10) is listed in color.md "Reasons a review may give for a color".
+- The 3-click rule: no data supports it; Porter found no extra drop-off past three clicks (NN/g, 2019). Judge scent instead.
+- "7±2 items per menu": Miller measured memory span; menus are recognised, not recalled (lawsofux.com).
+- "Users don't scroll": they do; the problem is false floors and priority (NN/g, 2018).
+- Zebra striping as a requirement: no consistent speed or accuracy effect, n=244 (Enders, A List Apart, 2008). Flag it only when it clashes with hover or selected states.
+- "Lines over 75 characters hurt reading": 100-character lines read faster with equal comprehension (Dyson and Kipping, 1998). A long measure alone is Minor at most.
+- Global `-webkit-font-smoothing: antialiased` as a fix: it thins dark text on light backgrounds (Fadeyev, 2012).
+- `focusable="false"` on every SVG: an IE11 workaround; not a finding either way (Soueidan).
+- "`display: flex` or `grid` on a table removes its semantics": fixed in all three engines (Roselli, updated 2023-10-07); only `display: contents` stays risky.
+- Trust seals, made-up or not, as conversion tools: a seal implying a check that never happened is deceptive (Baymard).
+- Progress bars that speed up or misstate progress to feel faster: dishonest progress (Harrison et al., numbers unverified).
+- "Industry benchmark" targets for AI autonomy (85% acceptance and similar): no source (Yocco, 2026).
+- Step-by-step model reasoning as an explanation: often unfaithful after the fact (Turpin et al., NeurIPS 2023).
+
 ## Sources not reached (treat related claims as unverified)
 - FTC Bringing Dark Patterns to Light (2022): only the landing page was fetched; PDF findings and categories were not read.
-- EU 2024 Digital Fairness Fitness Check primary document: the 97% figure comes from a law-firm search snippet. DSA Art. 25 guidelines text was not fetched. DFA status (Q4 2026) comes from a news snippet.
+- EU 2024 Digital Fairness Fitness Check primary document: the 97% figure comes from a law-firm search snippet. DSA Art. 25 guidelines text was not fetched. The DFA proposal status comes from the European Parliament Legislative Train page (updated 2026-11-20); its list of banned patterns and fine levels come from law-firm snippets (unverified).
 - Matteo Penzo's UXmatters eye-tracking article was not fetched; only Lukew's summary was, and it has no fixation numbers.
 - Adam Silver, "Floating labels are problematic" (2017) and the Form Design Patterns book: not fetched.
 - Caroline Jarrett, Forms That Work text: the model is known only via search snippets and slides.

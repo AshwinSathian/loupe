@@ -1,3 +1,7 @@
+<!-- contents -->
+Contents: Procedure · Platform capabilities · Category seed playbooks · AI features · Identity mechanisms
+<!-- /contents -->
+
 Covers: the landscape step: how to research a product's category and peers, what to record, and a seed of current category playbooks, platform capabilities, AI-feature practice and identity mechanisms to check the product against.
 Loaded by: landscape (step 1b), distinctiveness, red team
 Snapshot: 2026-10-26. Sources for every seed line: research/digests/16-landscape-frontier.md (section given in brackets). Seed facts age fast; re-check anything you state as current.
@@ -17,10 +21,10 @@ The sources that govern the target stay the base ("Sources by target" in SKILL.m
 6. **Without web tools**: use the seed playbooks below and memory, mark every claim `(unverified)`, and say so in the report's Run notes. The source checks below then apply only to what was sourced, and `(unverified)` landscape data cannot satisfy the peer-gap condition of the rework bar.
 
 **Checks**
-- [Taste] At least three studied products, each with a source; at least one is not in the product's own category (the adjacent exemplar). — Apple silent
-- [Taste] Every frontier move and opening names its source and why it fits this product's job. A move that only fits "any product" is dropped. — Apple silent
-- [Taste] Openings come from the product's subject, data or audience, not from inverting a peer ("they are dark, so go light" is substitution, not an opening). — Apple silent
-- [Taste] Landscape claims never raise Impact. They support enhancements, reworks (the peer-gap bar condition in references/augment/red-team.md) and directions. — Apple silent
+- [Taste] At least three studied products, each with a source; at least one is not in the product's own category (the adjacent exemplar).
+- [Taste] Every frontier move and opening names its source and why it fits this product's job. A move that only fits "any product" is dropped.
+- [Taste] Openings come from the product's subject, data or audience, not from inverting a peer ("they are dark, so go light" is substitution, not an opening).
+- [Taste] Landscape claims never raise Impact. They support enhancements, reworks (the peer-gap bar condition in references/augment/red-team.md) and directions.
 
 ## Platform capabilities
 **Intent**: capabilities a product in 2026 should consider when its nouns and verbs fit. Missing ones become enhancements, never defects, unless an Apple MUST is cited. [A1, A2]
@@ -34,9 +38,10 @@ Apple (iOS/iPadOS/macOS 26 shipped Sep 2025; the 27 releases were announced at W
 - iPadOS 26: free window resizing and an app-customisable menu bar. Question: does the layout reflow at every width, and is every command in the menu bar with a shortcut?
 - Icon: does it survive light, dark, tinted and clear (Icon Composer)?
 
-Web (Baseline status read 2026-10-26; "Limited" ships only as enhancement with a fallback):
+Web (Baseline status read 2026-12-18 from webstatus.dev; anything short of widely ships only as an enhancement with a fallback):
 - Baseline now: same-document View Transitions, Popover API, invoker commands (`command`/`commandfor`), Navigation API, `@starting-style`, container style queries, `light-dark()`, relative color syntax, `contrast-color()`, `field-sizing: content`, `text-wrap: balance`.
-- Limited: cross-document View Transitions, scroll-driven animations, anchor positioning (status inconsistent; recheck), `interestfor`, customizable `<select>` (no Firefox), Speculation Rules, `text-wrap: pretty`.
+- Newly since late 2026: scroll-driven animations (2026-10-27), anchor positioning and cross-document View Transitions (2026-12-08).
+- Limited: `interestfor`, customizable `<select>` (no Firefox), Speculation Rules, `text-wrap: pretty`.
 - Questions: do state changes cut abruptly where a view transition would keep orientation? Are home-made popovers, dropdowns or autosize scripts re-implementing what the platform now does with better keyboard and accessibility behavior? Is dark mode hand-maintained where `light-dark()` and relative colors would derive it?
 - Agents are users too: semantic HTML, real labels and markup that matches visual structure serve AI agents as well as assistive tech (NN/g, 2026-04).
 
@@ -68,7 +73,7 @@ Web (Baseline status read 2026-10-26; "Limited" ships only as enhancement with a
 Calibration: the 2026 Apple Design Award app winners (grug, Guitar Wiz, Moonlitt, Tide Guide, and two Vision Pro apps) are small, focused apps with a strong point of view; none is a productivity, finance or commerce app. Best-in-class in 2026 reads as restraint, context and a committed point of view, not more features. NN/g's State of UX 2026 names trust as the major design problem and predicts "AI fatigue". [A1, 0]
 
 ## AI features
-**Intent**: when the product has AI features, these are the current review questions. Apple's Generative AI HIG (updated 2026-06-08) is the base. [C1-C4]
+**Intent**: when the product has AI features, these are the current review questions. Apple's Generative AI HIG (updated 2026-06-08) is the base. Microsoft's 18 Human-AI Interaction guidelines (Amershi et al., CHI 2019; 150+ recommendations condensed, checked by 49 practitioners against 20 AI products) cover what it leaves out; walk them as questions, not a mechanical list. [C1-C4]
 
 - [SHOULD] Every generated result offers edit, undo or revert, and retry next to it, with a clear signal the correction took effect; a non-AI path exists where possible. — adds to Apple
 - [SHOULD] No automated destructive or hard-to-undo actions (deletes, purchases); confirm significant actions taken on someone's behalf. — adds to Apple
@@ -76,8 +81,15 @@ Calibration: the 2026 Apple Design Award app winners (grug, Guitar Wiz, Moonlitt
 - [SHOULD] Citations sit next to the claim, deep-link to the passage and carry the source title; searched sources are shown so "couldn't find" is not read as "doesn't exist" (NN/g 2025-12, 2026-10). — Apple silent
 - [SHOULD] Approvals are reserved for irreversible or costly actions; the rest is bounded by scope or sandbox, because a prompt per action causes approval fatigue (Anthropic, 2025-10). — Apple silent
 - [SHOULD] Agent state is visible (pending, active, awaiting input, error, complete), Stop is immediate and real, and agent edits are attributed and restorable (Linear agent guidelines). — Apple silent
+- [SHOULD] The feature says what it can do and how well: known limits or failure rate, shown before use (HAX G1, G2). (flow) — Apple silent
+- [SHOULD] A proactive suggestion, auto-panel or "Try AI" banner closes in one action, stays closed for the session, and the dismissal is learned (HAX G8, G13). (flow) — Apple silent
+- [SHOULD] When the request is ambiguous the feature asks or narrows its scope instead of guessing (HAX G10); behaviour does not shift disruptively between sessions (G14). (flow) — Apple silent
+- [SHOULD] Settings let people switch AI features off and control use of their data, and a model or behaviour change is announced in the product (HAX G17, G18). (flow: settings) — Apple silent
+- [SHOULD] Model reasoning or step lists are not offered as the explanation of why an answer is right; such traces are often unfaithful after the fact (Turpin et al., NeurIPS 2023, via NN/g 2025-12-12). Show sources and stated limits instead. — Apple silent
+- [CONSIDER] Dense-citation answers suit an aligned sidebar of sources; the source title is visible without a click, because people rarely click citations (He and Liu, arXiv 2601.14611, n=372, preprint). — Apple silent
+- [CONSIDER] An agent's action log shows status per action (done, running, undone) and, where undo expires, the window ("Undo available for 15 minutes"); autonomy is set per task type, not one global level (Yocco, Smashing, 2026-02-11, no studies cited). — Apple silent
 - [CONSIDER] Confidence shown as categories with an action per level, never raw percentages; skip it if it changes no decision (Google PAIR). — Apple silent
-- [Taste] AVOID: ✨ as the only AI label (NN/g: people did not link it to AI); chat bolted on because peers have it; fake reasoning transcripts; decorative citations; generic "Want me to…?" chips; glow orbs and iridescent gradients. — Apple silent
+- [Taste] AVOID: ✨ as the only AI label (NN/g: people did not link it to AI); chat bolted on because peers have it; fake reasoning transcripts; decorative citations; generic "Want me to…?" chips; glow orbs and iridescent gradients.
 
 ## Identity mechanisms
 **Intent**: what distinctive products do in 2024-2026, as mechanisms to check for and propose. Each look below is already imitated at scale; only the mechanism transfers. Feeds "Theming and identity proposals" in references/augment/distinctiveness.md. [D1-D6]

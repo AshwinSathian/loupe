@@ -1,0 +1,30 @@
+0.34  # A1 Nielsen model parameter; the 35% single-evaluator figure is kept, the computed 3- and 5-evaluator curve is not
+71%  # A1 computed recall at 3 evaluators (ours, not quoted); left out
+87%  # A1 computed recall at 5 evaluators (ours, not quoted); left out
+0356  # J1 procedure number 2026/0356(COD); the COM(2026) 1100 number is kept
+11%  # C8 abandonment upper bound; the 11.6% and 23%/38% figures are kept
+1280×  # B2 detection viewport, kept as 1280x400 (ASCII x)
+320×  # B2 detection viewport, kept as 320x256 (ASCII x)
+390×  # C8 screenshot viewport, kept as 390x844 (ASCII x)
+13,000  # A4 Deque page count; the 57% and 2,000+ audits are kept
+300,000  # A4 Deque issue count; left out
+136  # D4 sample size behind the 23% suggestion-use figure; left out
+2001  # I1 Dyson and Haselgrove citation, unverified; left out
+95  # I1 95 cpl replication (Shaikh and Chaparro 2005), unverified; left out
+205  # A2 CUE-4 count; CUE-2 figure kept
+340  # A2 CUE-4 count; CUE-2 figure kept
+59%  # A2 Sauro controlled-condition agreement; left out (secondary)
+6%  # A2 CUE-4 ratio fragment; left out
+20240904  # J3 CPPA announcement URL path; the date 2024-09-04 is kept
+43%  # Rejected item (users don't scroll): 43% below the fold; folklore list keeps the source only
+46%  # Rejected item (zebra striping) preference share; left out
+52  # A5 CUE report length range (5 to 52 pages); A5 not adopted here
+55%  # C9 share of sites without address lookup; left out
+56.1  # A4 WebAIM errors per page; left out
+95.9%  # A4 WebAIM home pages failing; left out
+5671  # I1 journal URL id
+57  # A4 57% kept as "57%"; bare token from the URL slug
+62  # J1 "points 53-62", unverified law-firm snippet; left out
+66%  # C10 2016 share of sites not emphasising card fields; superseded by 2025 data, left out
+75ch  # I1 our own measure wording; the 45 to 75 range is kept
+81%  # D7 three-screenfuls share; the 57% and 74% figures are kept

@@ -1,2 +1,4 @@
 19  digest's own file number in its title line
 13  tail of the repo commit hash 2b4aa13 in the digest header
+151  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)
+2020  # Baseline line rewritten from webstatus.dev 2026-12-18 (old newly date or browser version replaced)
