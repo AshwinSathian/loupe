@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tide charts for surfers">
+<title>Tides</title>
+<style>
+  body { margin: 0; font: 16px/1.5 Georgia, serif; color: #222; background: #fafafa; }
+  .skip { position: absolute; top: -999px; }
+  .hero { text-align: center; padding: 80px 24px; color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px #0002; }
+  .glass { margin: 24px; padding: 16px; background: linear-gradient(90deg, #0e7490, #38bdf8); }
+  .glass p { background: rgba(255,255,255,.2); backdrop-filter: blur(8px); color: #fff; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .fade { opacity: 0; }
+  .track { overflow: hidden; width: 200px; white-space: nowrap; }
+  .slide { display: inline-block; width: 200px; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 40px; background: #111; color: #eee; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="hero">
+  <p class="eyebrow">New season</p>
+  <h1>Know the tide</h1>
+  <a href="#go" style="background:#fff;color:#3730a3;padding:10px">Start free</a>
+</div>
+<main id="main">
+  <div class="grid">
+    <article class="card"><div class="icon">🌊</div><h3>Accurate</h3><p>Reliable data.</p></article>
+    <article class="card"><div class="icon">⚡</div><h3>Fast</h3><p>Fresh numbers.</p></article>
+    <article class="card"><div class="icon">🔔</div><h3>Smart alerts</h3><p>Get notified.</p></article>
+  </div>
+  <p>Read the <a href="/terms">terms</a> first. © 2026</p>
+  <div class="glass"><p id="g">4.2 ft swell</p></div>
+  <table><tr><th>Time</th><th>Height</th></tr><tr><td>04:41</td><td>0.6 ft</td></tr></table>
+  <form>
+    <input type="email" name="email" placeholder="Email" required>
+    <label for="n">Name</label><input id="n" name="n">
+    <button type="button" id="icon"><svg width="16" height="16"><path d="M0 0h16v16z"/></svg></button>
+    <div role="button" tabindex="0" id="fake">Book</div>
+  </form>
+  <span class="sr">Opens in a new tab</span>
+  <p id="err" hidden>Card declined. Try another card.</p>
+  <div role="status" id="toast"></div>
+  <section class="fade"><h2>Later section</h2></section>
+  <div role="status" style="opacity:0;padding:10px"></div>
+  <div class="track"><span class="slide">Slide one</span><span class="slide">Slide two</span></div>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40" id="noalt">
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40" alt="" id="deco">
+  <x-card id="host"></x-card>
+</main>
+<dialog id="dlg"><p>Delete this spot?</p></dialog>
+<template><p>Row template text</p></template>
+<div class="bar"><span>Pinned bar</span></div>
+<script>
+  customElements.define("x-card", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<h4>Shadow title</h4>"; } });
+</script>
+</body>
+</html>

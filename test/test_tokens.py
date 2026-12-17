@@ -58,3 +58,13 @@ assert code == 2 and "--base" in err, err
 code, rows, err = run(T("glass.json"), "--base", "color.surface", "--pair", "color.text:color.glass")
 assert code == 0 and rows[0]["pass"] and rows[0]["bg_hex"] == "#202020", rows
 print("tokens base: ok")
+
+# C20: a 1,200-deep alias chain resolves (no RecursionError, which would exit 1 like a failing pair).
+import tempfile
+deep = {"c": {"$type": "color", "bg": {"$value": "#ffffff"}, "a0": {"$value": "#000000"}, **{f"a{i}": {"$value": "{c.a%d}" % (i - 1)} for i in range(1, 1200)}}}
+with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+    json.dump(deep, fh)
+code, rows, err = run(fh.name, "--pair", "c.a1199:c.bg")
+os.unlink(fh.name)
+assert code == 0 and rows[0]["fg_hex"] == "#000000", (code, err[-200:])
+print("tokens deep alias: ok")
