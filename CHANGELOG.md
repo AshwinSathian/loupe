@@ -2,7 +2,37 @@
 
 ## 3.0.0 (18 December 2026)
 
-A review is now a program any agent can drive, with any model.
+A review is now a program that any agent can drive. In 2.x the skill was a long procedure the model had to read and remember: about 235,000 tokens of instructions for one web page. A small open-weight model did not get through it. In 3.0 loupe hands the model one short step at a time, checks each answer, and writes the report.
+
+**Breaking**
+
+- **Baselines must be re-created.** Finding ids changed, so a baseline written by 2.x stops with exit code 2 and says to run `--update-baseline`. Colours in ids are now hex, so a browser update that prints colours differently no longer renames findings.
+- **More can fail a run.** Text over images, gradients and blur is now measured from screenshots instead of being reported as unmeasurable, and contrast in a link's or button's hover state counts. A page that passed on 2.4 can fail on 3.0.
+- The 44 px touch goal is only reported at widths under 600 px.
+
+**Reviews**
+
+- **`loupe review start`, `step`, `report`.** Eight steps: purpose, structure, visual, interaction, content, accessibility, distinctiveness, red team. Each one prints its checks with the evidence for them. A finding must cite a check and point at something on the page. loupe fills in its Basis and caps its Impact, and sends back what it refuses with the reason.
+- **`loupe mcp`.** The same review as an MCP server on stdio, with five tools and no added dependency.
+- **Models without vision can review.** A text outline describes the page (headings, controls, images, repeated blocks, spacing and type in use), and checks that need eyes go to Unverified unless the caller says it can see.
+- **`loupe lookup`** prints the reference section behind a check, a guide or a topic, so the references are no longer read whole. Instructions for one web review fall to about 14,000 tokens.
+- **`loupe palette`** checks a proposed palette: contrast for every role pair in light and dark, and distance from common template palettes.
+- `SKILL.md` is 8 KB, down from 20 KB.
+
+**Checks and sources**
+
+- 55 practices from working designers and design teams were added to the references and checks, each with its source and the condition under which it holds (`research/digests/26-expert-practice.md`).
+- About a dozen outdated statements in the references were corrected, and `tools/check-baseline.mjs` now tests the browser-support claims against web-features data.
+
+**Measuring**
+
+- The W3C ACT cases caught go from 40 to 45 of 58, and false alarms from 10 to 7 of 125.
+- Scripts run in an isolated world, so a page cannot change what loupe reads by overriding built-ins.
+- New warnings: layout shift at load, focus indicators under 3:1, focus hidden in a short window, and `coverage` when a run could not measure everything.
+
+**Fixes**
+
+- The README's quick start installed a Playwright version whose browser the CLI could not use. A test now keeps the two in step.
 
 ## 2.4.3 (17 December 2026)
 

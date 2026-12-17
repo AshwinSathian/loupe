@@ -44,7 +44,7 @@ The files in `references/` are what the model reads during a review, so small wo
    ```
 4. Refresh the contents line at the top of the file with `python3 -I tools/toc.py`. CI fails if it is stale.
 
-`SKILL.md` stays under 5,000 tokens. Detail that only one step needs belongs in that step's `references/workflow-*.md` file.
+The checks a review runs are in `references/checks/<step>.md`, one line per check: id, targets, highest Impact, Basis, evidence needed, rule, what breaks it, exceptions and source. Every model reads those lines whole, including small ones, so keep them short and make each one decidable from the evidence. `npm test` checks the format and that the source heading exists. `SKILL.md` stays under 8,000 bytes.
 
 ## Changing how reviews behave
 
