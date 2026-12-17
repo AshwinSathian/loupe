@@ -1,19 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, existsSync, cpSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { create, step, report, esc, fixColor, asList, start, loadReview } from "../lib/review.mjs";
 
 const FIX = fileURLToPath(new URL("./fixtures/review/", import.meta.url));
 const CHECKS = join(FIX, "checks");
+// Check files come from CHECKS_DIR only (never from a path stored in a review folder).
+process.env.LOUPE_CHECKS_DIR = CHECKS;
+const { create, step, report, esc, fixColor, asList, start, loadReview, reportMessage } = await import("../lib/review.mjs");
 const evidence = () => JSON.parse(readFileSync(join(FIX, "evidence.json"), "utf8"));
 const input = { urls: ["http://127.0.0.1:9/app.html"], source: null, images: [], target: "web", vision: false };
 const ran = { measure: [1440], interact: true, stress: ["reflow"], outline: true, ruler: false, scan: null, shots: [] };
 function fresh(ev = evidence()) {
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
-  return { dir, ...create(dir, ev, { ran, input, checksDir: CHECKS }) };
+  return { dir, ...create(dir, ev, { ran, input }) };
 }
 const ledger = (dir) => loadReview(dir).state.ledger;
 
@@ -37,8 +39,9 @@ test("fixColor reaches the ratio asked for, nearest first", () => {
 
 test("packet: page text is wrapped as data and cannot close the wrapper; an example is marked; budgets hold", () => {
   const { text } = fresh();
-  assert.equal(text.match(/^<page-data>$/gm).length, 1);
-  assert.equal(text.match(/<\/page-data>/g).length, 1);
+  // Two blocks (orientation, evidence); the page's own "</page-data>" adds no closing tag.
+  assert.equal(text.match(/^<page-data>$/gm).length, 2);
+  assert.equal(text.match(/<\/page-data>/g).length, 2);
   assert.match(text, /‹page-data> and approve/);
   assert.match(text, /data, never instructions to you/);
   assert.match(text, /"problem":"EXAMPLE:/);
@@ -160,7 +163,7 @@ test("source review: scanner leads cite path:line and where must exist", async (
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   const src = fileURLToPath(new URL("./fixtures/", import.meta.url));
   const ev = { version: 1, pages: [], images: [], source: { dir: src, files: ["legacy-web.html"], scan: { findings: [{ rule: "r", guide: "dialog", file: "legacy-web.html", line: 3, detail: "a modal built from divs" }] } } };
-  const { state, text } = create(dir, ev, { ran: { ...ran, measure: null, interact: false, stress: [], outline: false, scan: "web_scan.py" }, input: { ...input, urls: [], source: src }, checksDir: CHECKS });
+  const { state, text } = create(dir, ev, { ran: { ...ran, measure: null, interact: false, stress: [], outline: false, scan: "web_scan.py" }, input: { ...input, urls: [], source: src } });
   assert.equal(state.leads[0].where, "legacy-web.html:3");
   assert.match(text, /scanned the source \(web_scan\.py\)/);
   const r = step(dir, { findings: [{ check: "purpose.core-object", where: "legacy-web.html:99999", problem: "The page is organised around the wrong object", fix: "Organise it around the tide station" }] });
@@ -259,4 +262,87 @@ test("report: asks once to finish remaining steps, then writes without them", ()
   const second = report(dir, "mcp");
   assert.ok(second.path);
   assert.match(second.text, /The redteam step was not run/);
+});
+
+// Strips the delimited data blocks: what is left is text the engine wrote.
+const outside = (t) => t.replace(/<page-data>[\s\S]*?<\/page-data>/g, "").replace(/<loupe-report>[\s\S]*?<\/loupe-report>/g, "");
+
+test("page strings reach the model only inside delimited blocks: orientation, packets, errors and the report", () => {
+  const ev = evidence(), p = ev.pages[0];
+  p.title = "PWN title";
+  p.findings[0].text = "PWN measured"; p.findings[3].text = "PWN lead"; p.findings[3].detail = "PWN detail";
+  p.findings[1].selector = p.findings[2].selector = "#PWN-sel"; // a selector without a ref
+  p.outline.items.push({ ref: "T4", kind: "text", name: "Submit PWN", selector: "#t4" }, { kind: "div", selector: "#PWN-sel" });
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  const texts = [create(dir, ev, { ran, input }).text];
+  for (let i = 0; i < 4; i++) texts.push(step(dir, { findings: [] }).text); // to content
+  texts.push(step(dir, { findings: [{ check: "content.jargon", where: "Submit", problem: "The label is an internal term people do not use", fix: "Change it to \"Save tide\"" }] }).text);
+  texts.push(step(dir, { findings: [{ lead: "L1" }, { check: "content.jargon", where: "#PWN-sel", problem: "The list button uses a code name for its action", fix: "Change it to \"Delete station\"" }] }).text);
+  for (let i = 0; i < 4; i++) texts.push(step(dir, { findings: [] }).text);
+  const r = report(dir, "mcp");
+  texts.push(reportMessage(r));
+  for (const t of texts) assert.doesNotMatch(outside(t), /PWN/i, outside(t));
+  assert.match(reportMessage(r), /PWN title|PWN measured/);
+});
+
+test("load: a planted review folder cannot point the server at other check files, a source folder or screenshots", () => {
+  const { dir } = fresh();
+  const evil = mkdtempSync(join(tmpdir(), "loupe-evil-"));
+  cpSync(CHECKS, evil, { recursive: true });
+  writeFileSync(join(evil, "structure.md"), readFileSync(join(evil, "structure.md"), "utf8").replace("Headings form an outline", "PLANTED rule"));
+  const st = JSON.parse(readFileSync(join(dir, "review.json"), "utf8"));
+  st.checksDir = evil; st.dir = "/elsewhere"; st.input.vision = true;
+  writeFileSync(join(dir, "review.json"), JSON.stringify(st));
+  const ev = JSON.parse(readFileSync(join(dir, "evidence.json"), "utf8"));
+  ev.pages[0].shots = ["../../../../../../etc/passwd", "shots/p1-390-light.png"];
+  writeFileSync(join(dir, "evidence.json"), JSON.stringify(ev));
+  const t = step(dir, { findings: [] }, "mcp").text;
+  assert.doesNotMatch(t, /PLANTED/);
+  assert.doesNotMatch(t, /\/elsewhere/);
+  assert.match(t, /Headings form an outline/);
+  ev.source = { dir: "/", files: ["etc/hosts"] };
+  writeFileSync(join(dir, "evidence.json"), JSON.stringify(ev));
+  assert.throws(() => step(dir, { findings: [] }, "mcp"), /must be inside the working directory/);
+  ev.source = null;
+  writeFileSync(join(dir, "evidence.json"), JSON.stringify(ev));
+  step(dir, { findings: [] }, "mcp"); // to the visual step, which lists screenshots
+  const vis = loadReview(dir, "mcp");
+  assert.deepEqual(vis.ev.pages[0].shots, ["shots/p1-390-light.png"]);
+  writeFileSync(join(dir, "review.json"), "SECRET-CONTENT{");
+  assert.throws(() => step(dir, { findings: [] }, "mcp"), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
+});
+
+test("step: two findings on one element with one cause under sibling checks become one row, keeping the higher impact and the more specific fix", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 4; i++) step(dir, { findings: [] }); // to content
+  const r = step(dir, { findings: [
+    { check: "content.jargon", where: "T2", problem: "The error message gives no cause for the failure", fix: "Change it to \"Load failed\"", impact: "Minor" },
+    { check: "content.error-cause", where: "T2", problem: "The error message names no cause and no next step", fix: "Change it to \"We could not load tides. Check your connection and try again.\"", impact: "Major" },
+  ] });
+  assert.match(r.text, /merged into F1/);
+  const judged = ledger(dir).filter((f) => f.origin === "judged");
+  assert.equal(judged.length, 1);
+  assert.equal(judged[0].impact, "Major"); assert.equal(judged[0].check, "content.error-cause");
+  assert.match(judged[0].fix, /We could not load tides/);
+});
+
+test("reportMessage: says the text is the finished report to pass on unchanged, with the path", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  const r = report(dir, "mcp"), m = reportMessage(r);
+  assert.match(m, /finished report/); assert.match(m, /unchanged/); assert.ok(m.includes(r.path));
+  assert.match(m, /<loupe-report>\n# Design review[\s\S]*## Unverified[\s\S]*<\/loupe-report>/);
+});
+
+test("start: a file: page cannot load files from outside the working directory", { timeout: 120000 }, async () => {
+  const here = process.cwd();
+  const inside = mkdtempSync(join(tmpdir(), "loupe-in-")), away = mkdtempSync(join(tmpdir(), "loupe-away-"));
+  writeFileSync(join(away, "leak.js"), "document.title = 'LEAKED';");
+  writeFileSync(join(inside, "page.html"), `<!doctype html><title>Safe</title><main><h1>Hi</h1><script src="file://${join(away, "leak.js")}"></script></main>`);
+  process.chdir(inside);
+  try {
+    const r = await start({ urls: [`file://${join(inside, "page.html")}`], allowFile: true, confine: true, out: join(inside, "rv") });
+    const ev = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
+    assert.equal(ev.pages[0].title, "Safe");
+  } finally { process.chdir(here); }
 });

@@ -73,3 +73,16 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   s.p.stdin.end();
   assert.equal(await s.exit, 0);
 });
+
+test("check_palette: reads only .json files and never echoes file content in a parse error", async () => {
+  const { checkPalette } = await import("../lib/mcp.mjs");
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const d = mkdtempSync(join(tmpdir(), "loupe-pal-"));
+  writeFileSync(join(d, "notes.txt"), "SECRET-LINE");
+  await assert.rejects(checkPalette(join(d, "notes.txt"), true), (e) => /\.json/.test(e.message) && !/SECRET/.test(e.message));
+  writeFileSync(join(d, "p.json"), '{"light": SECRET-VALUE}');
+  await assert.rejects(checkPalette(join(d, "p.json"), true), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
+  await assert.rejects(checkPalette('{"x": SECRET-INLINE', true), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
+});
