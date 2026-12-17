@@ -1,5 +1,5 @@
 {
   "name": "loupe",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Evidence-graded design review that measures before it judges: contrast, keyboard focus, reflow and text spacing in the running app, then WCAG, Apple's Human Interface Guidelines on Apple platforms, Chrome's Modern Web Guidance on the web, UX research and color science, and flags template-made interfaces."
 }

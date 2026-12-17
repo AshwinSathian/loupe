@@ -1,12 +1,12 @@
 {
   "name": "loupe-review",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "loupe-review",
-      "version": "2.4.2",
+      "version": "2.4.3",
       "license": "MIT",
       "dependencies": {
         "playwright": "1.66.0"
