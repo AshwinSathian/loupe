@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.3 (17 December 2026)
+
+Dependency update only. The CLI's Playwright moves from 1.64.1 to 1.66.0; each Playwright release uses its own browser build, so run `npx playwright install chromium` again after updating. The Scorecard workflow's actions are updated. No review behavior changed.
+
 ## 2.4.2 (17 December 2026)
 
 Fixes from the 2.4.1 eval run (evals/results/2026-12-17.md), where four of nine cases failed on procedure, not recall. In the re-runs the legacy-app, screenshot and SwiftUI cases pass. The no-profile case now proposes directions with dark values and no Blocker on an estimate, but still asks too many questions. The red-team case still fails on incomplete theming sketches (see the results file).
