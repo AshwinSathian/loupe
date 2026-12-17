@@ -59,6 +59,8 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   const text = started.result.content[0].text;
   assert.match(text, /Step 1 of 8: purpose/);
   assert.match(text, /M1 Blocker/);
+  // The same measuring as the CLI: the glass panel's white text is settled from pixels.
+  assert.match(text, /M\d Blocker: Text "Swell height" measure [\d.]+:1 .*\(measured from pixels\)/);
   assert.ok(text.length < 20000);
 
   let r;
@@ -89,4 +91,24 @@ test("check_palette: reads only .json files and never echoes file content in a p
   writeFileSync(join(d, "p.json"), '{"light": SECRET-VALUE}');
   await assert.rejects(checkPalette(join(d, "p.json"), true), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
   await assert.rejects(checkPalette('{"x": SECRET-INLINE', true), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
+});
+
+test("mcp: \"latest\" is refused once two reviews were started; lookup follows the started review's target", { timeout: 60000 }, async () => {
+  const s = server();
+  await s.call("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "0" } });
+  const startRn = () => s.call("tools/call", { name: "review_start", arguments: { source: "test/fixtures/review/rn-app" } });
+  const a = await startRn();
+  assert.equal(a.result.isError, false, a.result.content[0].text);
+  assert.match(a.result.content[0].text, /target apple/);
+  const look = await s.call("tools/call", { name: "lookup", arguments: { query: "icons" } });
+  assert.match(look.result.content[0].text.split("\n")[0], /\(references\/apple\//);
+  const b = await startRn();
+  const dirs = [a, b].map((r) => /Review folder: (.+)/.exec(r.result.content[0].text)[1]);
+  const latest = await s.call("tools/call", { name: "review_step", arguments: { review: "latest", findings: [] } });
+  assert.equal(latest.result.isError, true);
+  for (const d of dirs) assert.ok(latest.result.content[0].text.includes(d));
+  const named = await s.call("tools/call", { name: "review_step", arguments: { review: dirs[0], findings: [] } });
+  assert.equal(named.result.isError, false, named.result.content[0].text);
+  s.p.stdin.end();
+  assert.equal(await s.exit, 0);
 });

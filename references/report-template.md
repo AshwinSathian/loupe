@@ -14,7 +14,7 @@ The `redteam` packet accepts these fields beside `findings`. The engine checks t
 
 ## Added after the report
 
-Edit `report.md` in the review folder after `review report` has written it; the engine does not re-render these sections.
+Edit `report.md` in the review folder after `review report` has written it; the engine does not re-render these sections. Only an agent that did this extra work adds them; a text-only or small model passes the report on unchanged.
 
 - **Type**, under the engine's Type facts: one verdict block per face the product ships, in the format at the end of `references/augment/typography.md`, from `scripts/type-eval.js` and magnified specimens. Skip it when type-eval did not run and say so in Unverified. Type defects also go in the findings.
 - **Directions**, after Distinctiveness, when the profile has no `direction`.
@@ -26,7 +26,7 @@ Two or three directions derived from the product's subject, audience and landsca
 
 1. One line of idea and one line per studied peer saying how it differs.
 2. The theming sketch, following "Theming and identity proposals" in `references/augment/distinctiveness.md`: every value traced to a brand asset, the subject, the audience or a gap among peers.
-3. The colour table, pasted from the palette checker, never computed by hand. Write the roles as JSON (`base`, `surface`, `text`, `accent`, `onAccent`, `focus`, `selected`, `error`, `disabled`, each `{light, dark}` in hex, `rgb()` or `oklch()`, or `"none"` for a state the product lacks; the header of `lib/palette.mjs` has the full shape) and run `loupe palette <file.json>` (MCP: `check_palette`). Paste its whole output, including the "Nearest catalog combination" line. A pair marked **fail** or a catalog **match** means the palette is not ready: change it and run again.
+3. The colour table, pasted from the palette checker, never computed by hand. Write the roles as JSON inside a `roles` object, `{"name": "Direction 1", "roles": {"base": {"light": "#fbfaf7", "dark": "#14130f"}, ...}}`, with `base`, `surface`, `text`, `accent`, `onAccent`, `focus`, `selected`, `error` and `disabled`, each `{light, dark}` in hex, `rgb()` or `oklch()`, or `"none"` for a state the product lacks (the header of `lib/palette.mjs` has the full shape) and run `loupe palette <file.json>` (MCP: `check_palette`). Paste its whole output, including the "Nearest catalog combination" line. A pair marked **fail** or a catalog **match** means the palette is not ready: change it and run again.
 4. Type candidates (open-licensed unless the profile lists licensed faces) with their role, shape (radii, hairlines), motion tokens (name, duration, easing, reduced-motion behaviour), iconography, one signature element, and three voice samples.
 
 ## By hand
@@ -34,7 +34,7 @@ Two or three directions derived from the product's subject, audience and landsca
 For a review run without the engine (ways 3 and 4 in SKILL.md). Sections in this order:
 
 1. **Summary**: what was reviewed (unit, input, profile), the verdict sentence, the first thing to do, assumptions, and Run notes (tools used, evidence paths).
-2. **Findings**: `| # | Finding | Where | Impact | Basis | Fix |`. Number them F1, F2 and so on. Basis is the bracketed basis of the check line you cite (`MUST`, `SHOULD`, `CONSIDER`, `Web`, `Research`, `Taste`), followed by the check id; a finding no check covers is Taste, says "reviewer judgement" and is at most Major. Impact never exceeds the check's `max` and follows "Evidence decides Impact" in SKILL.md. Sort by Impact, then Basis in the order above, then reach (core task and first run before the rest). Caps: screen 15, flow 25, app 40, design system 30; merge duplicates first and group extra Polish into one row. Put `waived: N` under the table.
+2. **Findings**: `| # | Finding | Where | Impact | Basis | Fix |`. Number them F1, F2 and so on. Basis is the bracketed basis of the check line you cite (`MUST`, `SHOULD`, `CONSIDER`, `Web`, `Research`, `Taste`), followed by the check id; a finding no check covers is Taste, says "reviewer judgement" and is at most Major. Impact never exceeds the check's `max` and follows "Evidence decides Impact" in SKILL.md. Sort by Impact, then Basis in the order above, then reach (core task and first run before the rest). Caps: screen 15, flow 25, app 40, design system 30; merge duplicates first and group extra Polish into one row.
 3. **Trust**: deceptive patterns with element, screen and honest rewrite, or "No deceptive patterns found in what was seen." Placeholder figures in a development build go to Unverified.
 4. **Landscape**, **Distinctiveness**, **Type**, **Directions**, **Reworks** ("No rework warranted:" and the reason when none), **Enhancements**, as above.
 5. **Coverage**: one row each for text contrast (1.4.3), non-text contrast (1.4.11), target size (2.5.8), names and roles (4.1.2), keyboard reach and traps (2.1.1, 2.1.2), focus visible and not obscured (2.4.7, 2.4.11), reflow (1.4.10), text spacing (1.4.12), text size (1.4.4), dark mode and increased contrast, reduced motion, long text and RTL, empty, loading, error and offline states, reading order, template tells, modern platform. Status: Measured (script and widths), Source (file and line), By eye, Not checked, or N/A with the reason. Under it: automated checks find only part of what an accessibility audit finds.

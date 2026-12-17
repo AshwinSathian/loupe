@@ -23,7 +23,6 @@ loupe reviews an interface and reports what is wrong, generic or missing, each f
 - **Sources by target.** WCAG 2.2 is the floor everywhere. On iOS, iPadOS and macOS, Apple's HIG governs platform conventions. On the web, WCAG, the web platform (Modern Web Guidance) and research govern; Apple rules reach the web only as translated in `references/web-mapping.md` and never set web severity. Platform conventions win in task flows; brand may win on display-only surfaces if accessibility passes.
 - **Keep the product's identity.** Never propose making it look like Apple, a peer or a trend. "Make it feel like X" becomes the mechanism behind X (speed, hierarchy, keyboard-first), not X's look. Every proposed value traces to the brand, the subject, the audience or a gap among peers.
 - **Restraint.** "No finding" for a step and "No rework warranted" are good answers for a well-built product. Drop what you cannot back with evidence; never soften it into "consider".
-- **Waivers.** A finding that matches a profile waiver is skipped and counted as `waived: N`. A waiver never covers fabrication, deceptive design or an accessibility Blocker.
 - **26 gate.** Checks tagged `(26+)` follow the build SDK, not the deployment target: they run for SDK 27 or later, or SDK 26 without the `UIDesignRequiresCompatibility` opt-out, and never on the web. When the gate fails, skip them; never downgrade them. Detail: "26 gate" in `references/workflow-intake.md`.
 
 ## Ways to run
@@ -42,7 +41,7 @@ Add `--vision` (MCP: `vision: true`) only if you can see images; otherwise image
 1. `loupe review start <url>` measures the page, records measured findings and prints step 1 of 8: `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`. Each packet holds its checks, their evidence and the command for your answer.
 2. Test every check against the evidence, write the findings as JSON (`[]` when nothing breaks) and send them: `loupe review step <dir> --findings <file.json>`. A refused finding says what to change: fix it and resend. Read each packet whole (it is sized to fit). Confirm or reject each lead a packet lists; dispute a measured finding with a reason, never by leaving it out.
 3. When a check is unclear, and before proposing a fix, run `loupe lookup <check id, guide id or words>`.
-4. `loupe review report <dir>` writes `report.md`. Then add the parts `references/report-template.md` says are written by hand.
+4. `loupe review report <dir>` writes `report.md`. Pass it on unchanged; an agent that drove states, opened screenshots or researched peers may add the parts `references/report-template.md` says are written by hand.
 5. Offer fixes (below).
 
 A strong agent does more in the same loop: opens the screenshots in `<dir>/shots/`, drives states the engine did not reach (menus, dialogs, form errors, empty, offline, signed in), compares screens, reads the source, researches the category (`references/augment/landscape.md`), and when the profile has no `direction`, writes two or three directions whose palettes pass `loupe palette <palette.json>`. Driving states, native, screenshot and design-system input: `references/workflow-intake.md`.

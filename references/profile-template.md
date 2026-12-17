@@ -54,8 +54,6 @@ landscape:             # Cached landscape research. Reused for 180 days while ca
   frontier: []         # What the best do now, with source
   openings: []         # What no peer does that this product could own
 direction: ""          # Chosen distinctiveness direction (one line), or empty. If empty, the review proposes 2 to 3 with theming sketches (references/report-template.md, "Directions").
-waivers: []            # Rules consciously broken. Skipped in later runs and counted as "waived: N".
-# - { rule: "Tap targets 44 px", reason: "Pointer-only desktop tool, 28 px rows", date: 2026-10-23 }
 ---
 
 Free notes below: context the skill should know, links to brand or voice docs, areas out of scope, past decisions.
@@ -75,4 +73,3 @@ Free notes below: context the skill should know, links to brand or voice docs, a
 - `voice`: the standard for every copy finding and rewrite. Rewrites are in this voice. `spelling` and `casing` drive consistency flags; `we_policy` and `contractions` drive pronoun and contraction flags; `personal_voice_opt_in` stays false unless the product opts in.
 - `category`, `peers`, `landscape`: drive the landscape research; landscape claims are evidence for enhancements, reworks and directions, never for Blockers.
 - `direction`: the distinctiveness step judges against it. Empty triggers proposals.
-- `waivers`: matching findings are dropped from the table and counted on the "waived: N" line. A waiver never covers anti-fabrication, deceptive design, or an accessibility Blocker.

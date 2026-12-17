@@ -1,7 +1,7 @@
 # Checks: purpose
 
 Step 1 of 8. Say in one sentence what the product is for and who uses it, then judge whether the first screen and the navigation serve that job.
-Restraint: most products pass this step. Write the sentence, record "no finding", and move on unless a check below clearly breaks.
+Restraint: most products pass this step. Unless a check below clearly breaks, send an empty findings list (`[]`) and move on.
 
 - `purpose.first-screen-job` [all] [max Major] [Taste] [text] The first screen a returning person sees answers their most frequent question or starts their most frequent action. Breaks: the first viewport shows a marketing hero, a feature grid, a greeting or a dashboard of everything, and the core action is not in it. Except: a public page whose job is to explain the product to new visitors. Source: references/augment/red-team.md "The attack ladder"
 - `purpose.core-object` [all] [max Major] [Taste] [text] Screens are organised around the thing people work on (an invoice, a route, a task). Breaks: the top-level names are feature or team names ("Hub", "Insights", "Home") and the core object has no place of its own. Source: references/augment/red-team.md "The attack ladder"

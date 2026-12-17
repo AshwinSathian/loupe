@@ -111,7 +111,7 @@ test("findings: disabled, unmeasurable and spacing-exempt rows are not failures"
 });
 
 test("findings: error text for a terminal loses control characters and bidi overrides", () => {
-  assert.equal(clean("page.evaluate: Error: \x1b]0;PWNED\x07\x1b[31mRED\x1b[0m \u202eevil\u2066"), "page.evaluate: Error: ]0;PWNED [31mRED [0m evil");
+  assert.equal(clean("page.evaluate: Error: \x1b]0;PWNED\x07\x1b[31mRED\x1b[0m \u202eevil\u2066"), "page.evaluate: Error: RED evil");
 });
 
 test("findings: markdown escaping neutralises headings, links, autolinks, images, HTML and new lines", () => {

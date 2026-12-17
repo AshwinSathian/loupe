@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync, existsSync, cpSync, mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,8 @@ const FIX = fileURLToPath(new URL("./fixtures/review/", import.meta.url));
 const CHECKS = join(FIX, "checks");
 // Check files come from CHECKS_DIR only (never from a path stored in a review folder).
 process.env.LOUPE_CHECKS_DIR = CHECKS;
-const { create, step, report, esc, fixColor, asList, start, loadReview, reportMessage } = await import("../lib/review.mjs");
+const { create, step, report, esc, fixColor, asList, start, loadReview, reportMessage, confine } = await import("../lib/review.mjs");
+const { clean } = await import("../lib/findings.mjs");
 const evidence = () => JSON.parse(readFileSync(join(FIX, "evidence.json"), "utf8"));
 const input = { urls: ["http://127.0.0.1:9/app.html"], source: null, images: [], target: "web", vision: false };
 const ran = { measure: [1440], interact: true, stress: ["reflow"], outline: true, ruler: false, scan: null, shots: [] };
@@ -47,7 +48,7 @@ test("packet: page text is wrapped as data and cannot close the wrapper; an exam
   assert.match(text, /"problem":"EXAMPLE:/);
   assert.match(text, /Next call: review_step with review=/);
   const ev = evidence();
-  ev.pages[0].outline.items = Array.from({ length: 3000 }, (_, i) => ({ ref: `T${i + 10}`, kind: "text", name: `A long line of page copy number ${i} `.repeat(3), selector: `p:nth-of-type(${i})` }));
+  ev.pages[0].outline.items = Array.from({ length: 3000 }, (_, i) => ({ ref: `T${i + 10}`, kind: "text", text: `A long line of page copy number ${i} `.repeat(3), selector: `p:nth-of-type(${i})` }));
   const big = fresh(ev);
   big.text = step(big.dir, { findings: [] }).text; // structure shows the whole outline
   assert.match(big.text, /\[cut to fit: \d+ more lines in evidence\.json\]/);
@@ -272,7 +273,7 @@ test("page strings reach the model only inside delimited blocks: orientation, pa
   p.title = "PWN title";
   p.findings[0].text = "PWN measured"; p.findings[3].text = "PWN lead"; p.findings[3].detail = "PWN detail";
   p.findings[1].selector = p.findings[2].selector = "#PWN-sel"; // a selector without a ref
-  p.outline.items.push({ ref: "T4", kind: "text", name: "Submit PWN", selector: "#t4" }, { kind: "div", selector: "#PWN-sel" });
+  p.outline.items.push({ ref: "T4", kind: "text", text: "Submit PWN", selector: "#t4" }, { kind: "div", selector: "#PWN-sel" });
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   const texts = [create(dir, ev, { ran, input }).text];
   for (let i = 0; i < 4; i++) texts.push(step(dir, { findings: [] }).text); // to content
@@ -391,4 +392,149 @@ test("report: a report.md edited by hand is kept; the new report goes to report-
   assert.match(readFileSync(join(dir, "report.md"), "utf8"), /Reviewer note/);
   assert.match(reportMessage(r), /report\.md was changed by hand.*report-2\.md/);
   assert.ok(report(dir).path.endsWith("report-2.md"));
+});
+
+test("coverage: text left unmeasurable after the pixel pass is in Unverified and Contrast reads Partly measured; a page with no text says so", () => {
+  const ev = evidence();
+  ev.pages[0].measure[0].contrast.push({ selector: "h1.hero", text: "Glass", fg: "#ffffff", bg: null, ratio: null, size: 32, large: true, status: "unmeasurable", disabled: false });
+  const { dir } = fresh(ev);
+  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  const md = report(dir).text;
+  assert.match(md, /^\| Text contrast \(1\.4\.3\) \| Partly measured \| .*1 text element unmeasurable: see Unverified \|$/m);
+  assert.match(md, /contrast of 1 text element could not be measured, even from pixels \(such as h1\.hero\)/);
+  const blank = evidence();
+  blank.pages[0].measure.forEach((r) => { r.contrast = []; });
+  const b = fresh(blank);
+  assert.match(b.text, /No text to measure on http:\/\/127\.0\.0\.1:9\/app\.html: the page is blank, still rendering, or draws its text in canvas/);
+  for (let i = 0; i < 8; i++) step(b.dir, { findings: [] });
+  const md2 = report(b.dir).text;
+  assert.match(md2, /^\| Text contrast \(1\.4\.3\) \| Not checked \| no text on the page to measure/m);
+  assert.match(md2, /^- .*no text to measure: the page is blank/m);
+});
+
+test("leads: every lead can be confirmed as the packet says; a measured target lead is not refused by its own measurement", () => {
+  const ev = evidence();
+  ev.pages[0].findings.push({ rule: "target-goal", sc: "Apple 44 pt", severity: "warn", selector: "ul > li:nth-of-type(1) > button", detail: "20x20 button, under the 44 px touch goal" },
+    { rule: "modern-dialog", sc: "MWG dialog", severity: "warn", selector: "#save", detail: "a modal built from divs (replacement: guide dialog)" },
+    { rule: "text-fixed-px", sc: "1.4.4", severity: "warn", selector: "(page)", detail: "2 of 2 text elements did not grow at 200% root size" });
+  ev.pages[0].ruler = { color: { background: [["#ffffff", 40]] }, buttons: { variants: [{ primary: true, fill: "#4f46e5" }] } };
+  const { dir, state } = fresh(ev);
+  const by = (rule) => state.leads.find((l) => l.rule === rule).id;
+  const [tg, dlg, pal] = [by("target-goal"), by("modern-dialog"), by("palette-default")];
+  assert.equal(state.leads.find((l) => l.rule === "text-fixed-px").where, "page");
+  const s2 = step(dir, { findings: [] }).text; // to structure, where the dialog lead is listed
+  assert.match(s2, new RegExp(`- ${dlg} \\[send fix\\] `));
+  const noFix = step(dir, { findings: [{ lead: dlg }] });
+  assert.match(noFix.text, new RegExp(`lead ${dlg} has no default fix: add "fix"`));
+  assert.match(step(dir, { findings: [{ lead: dlg, fix: "Rebuild the modal on the dialog element with showModal()" }] }).text, /Recorded: F1 other at B1/);
+  for (let i = 0; i < 3; i++) step(dir, { findings: [] }); // to accessibility
+  const a = step(dir, { findings: [{ lead: tg }] });
+  assert.equal(a.ok, true, a.text);
+  assert.match(a.text, /Recorded: F2 accessibility\.target-size at B2/);
+  const d = step(dir, { findings: [{ lead: pal }] });
+  assert.equal(d.ok, true, d.text);
+  assert.match(d.text, /Recorded: F3 other at page colours/);
+  assert.deepEqual(loadReview(dir).state.leads.filter((l) => [tg, dlg, pal].includes(l.id)).map((l) => l.done), ["confirmed", "confirmed", "confirmed"]);
+});
+
+test("step: two checks on one element stay two findings with their own text; ids are not reused after a dispute", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 4; i++) step(dir, { findings: [] }); // to content
+  const r = step(dir, { findings: [
+    { check: "content.vague-label", where: "T2", problem: "The message mixes Title Case and sentence case in one line", fix: "Change it to \"Something went wrong\" in sentence case", impact: "Polish" },
+    { check: "content.error-cause", where: "T2", problem: "The error gives no cause and no next step", fix: "Change it to \"Tides did not load. Check your connection and try again.\"", impact: "Major" },
+  ] });
+  assert.match(r.text, /F1 content\.vague-label at T2.*F2 content\.error-cause at T2/);
+  const [f1, f2] = ledger(dir).filter((f) => f.origin === "judged");
+  assert.match(f1.fix, /sentence case/); assert.match(f2.fix, /Tides did not load/);
+  const d = step(dir, { rejected: ["F1: the casing is the brand's"], findings: [{ check: "content.jargon", where: "B4", problem: "The footer link uses the internal word feedback loop", fix: "Change it to \"Tell us what is missing\"" }] });
+  assert.match(d.text, /F1 disputed/);
+  assert.match(d.text, /F3 content\.jargon at B4/);
+});
+
+test("refs: a measured finding takes a ref only from its own page", () => {
+  const ev = evidence();
+  const two = JSON.parse(JSON.stringify(ev.pages[0]));
+  two.url = "http://127.0.0.1:9/two.html";
+  ev.pages[0].outline.items = ev.pages[0].outline.items.filter((it) => it.selector !== "#err");
+  ev.pages.push(two);
+  const { state } = fresh(ev);
+  const contrast = state.ledger.filter((f) => f.rule === "contrast");
+  assert.deepEqual(contrast.map((f) => [f.page, f.where]), [["http://127.0.0.1:9/app.html", "#err"], ["http://127.0.0.1:9/two.html", "P2:T2"]]);
+});
+
+test("confine: a server started in / allows the home folder and temp, not the whole disk, and says what to do", () => {
+  const here = process.cwd();
+  process.chdir("/");
+  try {
+    assert.ok(confine(join(homedir(), "project", "review"), "out"));
+    assert.ok(confine(join(tmpdir(), "r"), "out"));
+    assert.throws(() => confine("/etc/loupe", "out"), /out must be inside your home folder .*start the server in the project folder/);
+    assert.throws(() => confine("/etc", "source", { tmpOk: false }), /source must be inside your home folder/);
+  } finally { process.chdir(here); }
+});
+
+test("start: out must be new, empty or an earlier review; a failed start leaves nothing behind and reports one clean line", { timeout: 60000 }, async () => {
+  const base = mkdtempSync(join(tmpdir(), "loupe-out-"));
+  writeFileSync(join(base, "notes.txt"), "keep");
+  for (const strict of [false, true]) await assert.rejects(start({ urls: ["http://x"], out: base, confine: strict }), /out must be a new or empty folder, or the folder of an earlier loupe review/);
+  const old = fresh().dir;
+  const again = await start({ source: fileURLToPath(new URL("./fixtures/review/rn-app", import.meta.url)), out: old });
+  assert.equal(again.dir, old);
+  const rv = join(base, "rv");
+  await assert.rejects(start({ urls: ["http://127.0.0.1:9/"], out: rv, timeout: 5000 }), (e) => /No page could be measured: http:\/\/127\.0\.0\.1:9\/: page\.goto: net::ERR_[A-Z_]+ at http:\/\/127\.0\.0\.1:9\/\. Check/.test(e.message) && !/\x1b|\[\d+m|Call log/.test(e.message));
+  assert.equal(existsSync(rv), false);
+  assert.equal(readFileSync(join(base, "notes.txt"), "utf8"), "keep");
+  assert.equal(clean("\x1b[2mnavigating\x1b[22m to x"), "navigating to x");
+});
+
+test("images only, no vision: nothing is judged from the images, every check goes to Unverified, and the packet says so", () => {
+  const png = join(mkdtempSync(join(tmpdir(), "loupe-img-")), "s.png");
+  writeFileSync(png, "");
+  const ev = { version: 1, pages: [], source: null, images: [png] };
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  const r = create(dir, ev, { ran: { ...ran, measure: null, interact: false, stress: [], outline: false }, input: { urls: [], source: null, images: [png], target: "web", vision: false } });
+  assert.match(r.text, /only images and you cannot see images, so there is nothing you can judge/);
+  assert.match(r.text, /All 8 steps are done/);
+  const s = step(dir, { findings: [{ check: "other", where: "top bar of screen 1", problem: "The top bar crowds five links into one row", fix: "Move three links into a menu" }] });
+  assert.match(s.text, /images cannot be judged without vision/);
+  assert.equal(ledger(dir).length, 0);
+  assert.match(report(dir).text, /^- Every check: the input was only images and the reviewing model has no vision/m);
+  const seen = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  create(seen, ev, { ran: { ...ran, measure: null, interact: false, stress: [], outline: false }, input: { urls: [], source: null, images: [png], target: "web", vision: true } });
+  assert.equal(step(seen, { findings: [{ check: "other", where: "top bar of screen 1", problem: "The top bar crowds five links into one row", fix: "Move three links into a menu" }] }).ok, true);
+});
+
+test("instructions work as written: \"no finding\" is an empty list; a skipped step is only Unverified; a palette without roles shows the shape", async () => {
+  for (const v of ["no finding", "No findings.", "none", "  ", ""]) assert.deepEqual(asList(v), []);
+  const { dir } = fresh();
+  step(dir, { findings: [], done: false });
+  step(dir, { skip: "no time for purpose" });
+  for (let i = 0; i < 7; i++) step(dir, { findings: "no finding" });
+  const md = report(dir).text;
+  assert.match(md, /Steps with no finding: structure, visual/);
+  assert.doesNotMatch(md, /Steps with no finding: purpose/);
+  assert.match(md, /purpose step skipped: no time for purpose/);
+  assert.match(md, /^Families: Inter\. At 1440 px wide, 2 sizes from 14 to 32 px/m);
+  const { checkPalette } = await import("../lib/palette.mjs");
+  const p = checkPalette({ base: { light: "#fff", dark: "#000" } });
+  assert.deepEqual(p.errors.length, 1);
+  assert.match(p.errors[0], /no "roles" object: give \{"roles": \{"base": \{"light"/);
+});
+
+test("cli: a findings file holding one finding object records it, as MCP does; \"no finding\" text is an empty list", async () => {
+  const { execFile } = await import("node:child_process");
+  const { dir } = fresh();
+  const cli = (...args) => new Promise((res) => execFile(process.execPath, ["--input-type=module", "-e",
+    `const { main } = await import(${JSON.stringify(new URL("../lib/cli-review.mjs", import.meta.url).href)}); process.exitCode = await main(${JSON.stringify(args)});`],
+    { env: { ...process.env, LOUPE_CHECKS_DIR: CHECKS } }, (err, stdout, stderr) => res({ code: err ? err.code : 0, stdout, stderr })));
+  const f = join(dir, "one.json");
+  writeFileSync(f, JSON.stringify({ check: "purpose.core-object", where: "T1", problem: "The heading names tides but no station is listed below it", fix: "Add the station list under the heading, nearest first", impact: "Major" }));
+  const r = await cli("review", "step", dir, "--findings", f);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Recorded: F1 purpose\.core-object at T1/);
+  writeFileSync(f, "no finding");
+  const n = await cli("review", "step", dir, "--findings", f);
+  assert.equal(n.code, 0, n.stdout);
+  assert.match(n.stdout, /Step 3 of 8: visual/);
 });
