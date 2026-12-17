@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 (17 December 2026)
 
 loupe no longer describes itself as an Apple-guidelines checker with extras. Each finding is judged against the source that governs its target and says what it rests on, and color now has its own evidence-graded reference.
 
