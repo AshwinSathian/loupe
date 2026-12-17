@@ -4,7 +4,7 @@ Contents: Signifiers: flat and ghost UI (NN/g, 2017) · Response time and loadin
 
 
 Covers: NN/g, Baymard, Laws of UX, form-design authors (Wroblewski, Silver, Jarrett, GOV.UK) and deceptive-design research: thresholds, form and validation data, web behavior, AI and chat UI, and the Trust gate.
-Loaded by: structure, content, interaction and motion, accessibility
+Loaded by: structure, content, interaction, accessibility
 Snapshot: 2026-10-23
 Digest numbers are provenance only; do not load them during a review.
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label.

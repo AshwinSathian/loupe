@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "loupe",
   "displayName": "loupe",
-  "version": "2.4.3",
+  "version": "3.0.0",
   "description": "Evidence-graded design review for coding agents: measures contrast, keyboard focus, reflow, text spacing and localization in the running app, then judges UI and UX against the source that governs each target (WCAG everywhere, Apple's Human Interface Guidelines on iOS, iPadOS and macOS, Chrome's Modern Web Guidance on the web, plus UX research, craft and color science), and flags template-made interfaces. Includes a CLI for CI. Independent; not affiliated with Apple or Google.",
   "author": {
     "name": "Ashwin Sathian",

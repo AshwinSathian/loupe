@@ -1,9 +1,5 @@
 # Intake: the evidence the engine does not gather
 
-<!-- contents -->
-Contents: Scope · Profile · 26 gate · Landscape · Driving states · Native and React Native · Screenshots and design systems · Judging runner output by hand
-<!-- /contents -->
-
 `loupe review start` loads each URL once at 1440 px, measures it at 390, 820 and 1440 px in light and dark with and without reduced motion, walks the keyboard, runs the text stress modes, writes a page outline and takes three screenshots. Everything below is what a reviewer adds by hand. Cite what you gather in a finding's `evidence` (a file path, a measurement or a quoted string).
 
 ## Scope

@@ -54,7 +54,7 @@ Fields in order: id (`step.slug`), targets (`all`, `web`, `apple`; comma-separat
 `review.json` (state and ledger), `evidence.json` (full measurements), `shots/*.png`, `report.md`. Default location is the system temp directory; never the reviewed repo unless `--out` says so.
 
 ### CLI
-- `loupe review start <url>... [--source <dir>] [--image <png>]... [--target web|apple] [--no-vision] [--out <dir>]`: measures, then prints the first packet.
+- `loupe review start <url>... [--source <dir>] [--image <png>]... [--target web|apple] [--vision] [--out <dir>]`: measures, then prints the first packet.
 - `loupe review step <dir> [--findings <file.json|->] [--skip <reason>]`: validates and records, then prints the next packet, or the errors.
 - `loupe review report <dir>`: prints and writes the report.
 - `loupe lookup <words>`: the matching reference sections, at most about 1,500 tokens.

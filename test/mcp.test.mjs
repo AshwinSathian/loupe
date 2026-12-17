@@ -41,6 +41,10 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   const outside = await s.call("tools/call", { name: "review_start", arguments: { urls: ["file:///etc/hosts"] } });
   assert.equal(outside.result.isError, true);
   assert.match(outside.result.content[0].text, /inside the working directory/);
+  assert.ok(["storage_state", "wait_for"].every((k) => k in list.result.tools[0].inputSchema.properties));
+  const state = await s.call("tools/call", { name: "review_start", arguments: { urls: ["http://127.0.0.1:9/"], storage_state: "/etc/signin-state.json" } });
+  assert.equal(state.result.isError, true);
+  assert.doesNotMatch(state.result.content[0].text, /signin-state/);
 
   // A real review: ping is answered while review_start is still measuring.
   const url = pathToFileURL(`${ROOT}evals/fixtures/sloppy-app/index.html`).href;

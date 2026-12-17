@@ -4,7 +4,7 @@ Contents: WCAG 2.2: newer success criteria · WCAG 3 status, December 2026 · Co
 
 
 Covers: WCAG 2.2 new success criteria, WCAG 3 status, APCA, COGA, EAA and EN 301 549, ARIA APG, Android/React Native/Angular accessibility, motion and forced colours, ethical design, and localization beyond RTL.
-Loaded by: accessibility, content, interaction and motion, platform fit
+Loaded by: accessibility, content, interaction, structure
 Snapshot: 2026-10-23
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label.
 Test tags inside each check: (DOM) automatable against the rendered DOM or accessibility tree, (screenshot) judgeable from a screenshot, (manual) needs a human or a scripted interaction (keyboard, assistive tech, settings toggles). (unverified) marks items recalled from memory or seen only in snippets; they carry lower weight and never make a Blocker on their own. In accessibility the strictest source wins; elsewhere Apple wins unless a CONFLICT says otherwise. Slop tells: see references/slop-catalog.md.

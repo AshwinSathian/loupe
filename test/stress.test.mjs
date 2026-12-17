@@ -80,3 +80,18 @@ test("stress: selectors inside a shadow root name the host and tell siblings apa
   const sels = out.problems.map((p) => p.selector).sort();
   assert.deepEqual(sels, ["#t >>> span:nth-of-type(1)", "#t >>> span:nth-of-type(2)"]);
 });
+
+test("stress: pseudo-localization leaves editable text alone, so autosave never sees it", async () => {
+  await page.setContent(read("./fixtures/engine/editor.html"));
+  const title = await page.title();
+  await runScript("stress-runner.js", page, { modes: ["pseudo"], widths: [1024] });
+  assert.equal(await page.title(), title);
+  assert.equal(await page.evaluate(() => document.getElementById("ta").value), "Textarea default text");
+});
+
+test("stress: many problems that were there before do not hide a new one later in the page", async () => {
+  const cell = '<div style="width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">truncated item</div>';
+  await page.setContent(`<body style="font:16px sans-serif">${cell.repeat(130)}<div id=victim style="height:42px;overflow:hidden;width:600px;line-height:20px">Two lines of text that fit at normal spacing but clip when WCAG text spacing is applied to them here.</div>`);
+  const out = await runScript("stress-runner.js", page, { modes: ["spacing"], widths: [1024] });
+  assert.ok(out[0].problems.some((p) => p.selector === "#victim"), JSON.stringify(out[0].problems.slice(0, 3)));
+});

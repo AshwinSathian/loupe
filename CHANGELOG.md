@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0 (18 December 2026)
+
+A review is now a program any agent can drive, with any model.
+
 ## 2.4.3 (17 December 2026)
 
 Dependency update only. The CLI's Playwright moves from 1.64.1 to 1.66.0; each Playwright release uses its own browser build, so run `npx playwright install chromium` again after updating. The Scorecard workflow's actions are updated. No review behavior changed.

@@ -3,10 +3,13 @@
 // page.evaluate. It defines no globals. scripts/measure-runner.js runs it for every combination.
 // Colours are converted to sRGB through a canvas, so Display-P3 and other wide-gamut colours outside
 // sRGB are clamped to the sRGB gamut before the ratio is computed.
-() => {
-  const CAP = 400;
+// Options (all optional): { within: [selectors] } measures contrast only for text inside those
+// elements and returns { contrast } (the runner's hover pass); { frame: true } runs inside a child
+// frame and returns { crossOrigin: true } when the frame's parent cannot be reached.
+(o = {}) => {
+  const CAP = 2000;
   let sampled = false;
-  const cs = (el) => getComputedStyle(el);
+  const cs = (el, pseudo) => getComputedStyle(el, pseudo);
   const clip = (s, n = 80) => (s.length > n ? s.slice(0, n - 1) + "…" : s); // page-controlled strings
 
   // ---- roots: the document and every open shadow root (closed roots cannot be reached) ----
@@ -49,6 +52,15 @@
     selCache.set(el, sel);
     return sel;
   };
+  // In a child frame, selectors start with the frame element's selector in its parent document.
+  let framePrefix = "";
+  if (o.frame) {
+    try { for (let w = window; w.frameElement; w = w.parent) framePrefix = `${selectorOf(w.frameElement)} >>> ${framePrefix}`; } catch (e) { framePrefix = ""; }
+    if (!framePrefix) return { crossOrigin: true };
+  }
+  const where = (el) => framePrefix + selectorOf(el);
+  // A name for an element that survives inserting a sibling before it (the CLI keys finding ids on it, not on the selector).
+  const stable = (el) => `${el.tagName.toLowerCase()}|${clip((el.id || el.getAttribute("name") || el.getAttribute("aria-label") || (el.getAttribute("src") || el.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop() || (el.children.length ? "" : el.textContent.trim().replace(/\s+/g, " "))), 40)}`;
   // Any CSS colour (rgb, oklch, lab, color(), color-mix...) -> sRGB via a 1x1 canvas.
   // rgb()/rgba() strings are parsed directly so they stay exact.
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -85,36 +97,57 @@
     const s = cs(el);
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
   };
-  const isDisabled = (el) => !!closestUp(el, (n) => n.matches(':disabled,[aria-disabled="true"]'));
+  // WCAG 1.4.3 and 2.5.8 exempt inactive user interface components: native controls that are
+  // :disabled, widgets with aria-disabled (not any element: aria-disabled on a <main> disables
+  // nothing), and the labels of disabled controls, by <label> or aria-labelledby.
+  const WIDGET = "button,a[href],input,select,textarea,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=slider],[role=spinbutton],[role=textbox],[role=searchbox],[role=combobox],[role=listbox],[role=radiogroup],[role=tablist],[role=menu],[role=menubar],[role=tree],[role=treeitem],[role=grid],[role=gridcell],[role=treegrid],[role=toolbar],[role=scrollbar],[role=group],[role=application],[role=row],[role=columnheader],[role=rowheader],[role=separator]";
+  const off = (n) => n.matches(":disabled") || (n.getAttribute("aria-disabled") === "true" && n.matches(WIDGET));
+  const offLabels = new Set();
+  for (const n of qsa("[aria-labelledby]")) if (off(n)) for (const id of n.getAttribute("aria-labelledby").split(/\s+/)) { const l = n.getRootNode().getElementById?.(id) || document.getElementById(id); if (l) offLabels.add(l); }
+  const isDisabled = (el) => !!closestUp(el, (n) => off(n) || offLabels.has(n) || (n.tagName === "LABEL" && !!n.control && n.control.disabled));
 
-  // Content a user cannot see or reach: "hidden" (aria-hidden, inert, content-visibility, opacity 0,
-  // visibility) or "offscreen" (outside the document horizontally or above it, or clipped away by an
-  // overflow:hidden/clip ancestor, e.g. inactive carousel slides). Both are skipped and counted.
-  const skipped = { hidden: 0, offscreen: 0 };
-  const VIS = { contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true };
+  // Content a user cannot see or reach: "hidden" (inert, opacity 0, visibility, a zero clip or
+  // clip-path: inset(50%) as sr-only classes use) or "offscreen" (outside the document horizontally or
+  // above it, or clipped to under 2 px by its own or an ancestor's overflow:hidden/clip box, e.g.
+  // inactive carousel slides). Both are skipped and counted. Not skipped: aria-hidden text that is on
+  // screen (WCAG 1.4.3 is about what is seen), and content-visibility:auto sections below the fold,
+  // which are only unpainted until the user scrolls to them. "symbols" counts text with no letter or
+  // digit (separators, arrows, decorative runs), which is not language text for 1.4.3.
+  const skipped = { hidden: 0, offscreen: 0, symbols: 0 };
+  const VIS = { opacityProperty: true, visibilityProperty: true };
   const hiddenReason = (el, r) => {
-    if (closestUp(el, (n) => n.getAttribute("aria-hidden") === "true" || n.hasAttribute("inert"))) return "hidden";
+    if (closestUp(el, (n) => n.hasAttribute("inert"))) return "hidden";
     const boxed = closestUp(el, (n) => cs(n).display !== "contents");
     if (boxed && boxed.checkVisibility && !boxed.checkVisibility(VIS)) return "hidden";
     const x0 = r.left + scrollX, x1 = r.right + scrollX;
     if (x1 <= 0 || x0 >= document.documentElement.scrollWidth || r.bottom + scrollY <= 0) return "offscreen";
-    for (let n = up(el); n && n !== document.documentElement; n = up(n)) {
+    let [l, t, rr, b] = [r.left, r.top, r.right, r.bottom];
+    for (let n = el; n && n !== document.documentElement; n = up(n)) {
+      if (n.nodeType !== 1) continue;
       const s = cs(n);
+      if (/^inset\(50%/.test(s.clipPath)) return "hidden";
+      const k = /^rect\(([^)]*)\)/.exec(s.clip);
+      if (k) { const [ct, cr, cb, cl] = k[1].split(/[\s,]+/).map(parseFloat); if (cr - cl <= 1 || cb - ct <= 1) return "hidden"; }
       if (!/hidden|clip/.test(s.overflowX + s.overflowY)) continue;
       const c = n.getBoundingClientRect();
-      if (r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom) return "offscreen";
+      [l, t, rr, b] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(rr, c.right), Math.min(b, c.bottom)];
+      if (rr - l < 2 || b - t < 2) return "offscreen";
     }
     return null;
   };
 
   // ---- text nodes (shared by contrast and type) ----
+  // within: the hover pass measures only the text inside the hovered elements.
+  const within = o.within ? o.within.map((s) => { let r = document, e = null; for (const p of s.split(" >>> ")) { e = r && r.querySelector(p); r = e && e.shadowRoot; } return e; }).filter(Boolean) : null;
+  const inside = (el) => !within || within.some((w) => !!closestUp(el, (n) => n === w));
   const textParents = [];
   const range = document.createRange();
   for (const root of roots) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n; (n = walker.nextNode()); ) {
-      const el = n.parentElement;
-      if (!n.nodeValue.trim() || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName)) continue;
+      // Text placed straight into a shadow root takes its style from the host.
+      const el = n.parentElement || (n.parentNode && n.parentNode.host);
+      if (!n.nodeValue.trim() || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|TEXTAREA|OPTION)$/.test(el.tagName) || !inside(el)) continue;
       if (cs(el).visibility !== "visible") continue;
       // The text's own boxes, so display:contents parents still count.
       range.selectNodeContents(n);
@@ -122,22 +155,61 @@
       if (!r.width || !r.height) continue;
       const why = hiddenReason(el, r);
       if (why) { skipped[why]++; continue; }
-      textParents.push({ el, node: n, rect: [...range.getClientRects()].find((x) => x.width && x.height) || r, text: clip(n.nodeValue.trim(), 60) });
+      if (!/[\p{L}\p{N}]/u.test(n.nodeValue)) { skipped.symbols++; continue; }
+      textParents.push({ el, node: [...el.childNodes].indexOf(n), rect: [...range.getClientRects()].find((x) => x.width && x.height) || r, text: clip(n.nodeValue.trim(), 60) });
     }
+  }
+  // Form text has no text node: field values, placeholders, button values, the chosen option.
+  const formText = [];
+  for (const el of qsa("input, textarea, select")) {
+    const t = (el.getAttribute("type") || "").toLowerCase();
+    if (/^(hidden|checkbox|radio|range|color|file|image)$/.test(t) || !inside(el) || !visible(el)) continue;
+    const value = el.tagName === "SELECT" ? (el.selectedOptions[0] || {}).text || "" : el.value;
+    const ph = !value && el.placeholder;
+    const text = (value || ph || "").trim();
+    if (!text || !/[\p{L}\p{N}]/u.test(text)) continue;
+    const r = el.getBoundingClientRect();
+    const why = hiddenReason(el, r);
+    if (why) { skipped[why]++; continue; }
+    formText.push({ el, node: -1, rect: r, text: clip(text, 60), fgOf: ph ? cs(el, "::placeholder").color : null });
   }
 
   // ---- contrast ----
   // Each element in the flattened ancestor chain is a layer: background colour, background image,
   // opacity, and effects (filter, mix-blend-mode) the model cannot follow. Elements with opacity < 1
   // form a group: their content is composited first, then blended over what lies beneath.
+  // The chain model only sees ancestors. Anything else that paints near the text makes the row
+  // unmeasurable with a reason, and the CLI then measures it from screenshots (lib/pixels.mjs):
+  // a painted ::before/::after, an inset box-shadow, a positioned or transformed element that is not
+  // an ancestor overlapping the text, or text that sits outside the box its background comes from.
+  const COLOR_RE = /(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi;
+  const layerCache = new Map();
   const layerOf = (n) => {
+    if (layerCache.has(n)) return layerCache.get(n);
     const s = cs(n);
-    if (s.display === "contents") return { bg: null, img: false, o: 1, fx: false };
-    return {
-      bg: parseColor(s.backgroundColor), img: s.backgroundImage !== "none", o: parseFloat(s.opacity),
-      fx: s.filter !== "none" || s.mixBlendMode !== "normal",
-    };
+    let L;
+    if (s.display === "contents") L = { bg: null, img: false, o: 1, fx: false };
+    else {
+      const painted = (p) => { const ps = cs(n, p); return ps.content !== "none" && ps.content !== "normal" && ((parseColor(ps.backgroundColor) || {}).a > 0 || ps.backgroundImage !== "none") && parseFloat(ps.width) >= 8 && parseFloat(ps.height) >= 8; };
+      L = {
+        bg: parseColor(s.backgroundColor), img: s.backgroundImage !== "none", o: parseFloat(s.opacity),
+        fx: s.filter !== "none" || s.mixBlendMode !== "normal",
+        pseudo: painted("::before") || painted("::after"),
+        inset: s.boxShadow.split(/,(?![^(]*\))/).some((l) => /\binset\b/.test(l) && ((parseColor((l.match(COLOR_RE) || ["#000"])[0]) || {}).a > 0)),
+      };
+    }
+    layerCache.set(n, L);
+    return L;
   };
+  // The canvas under everything: the root's used color-scheme decides it (dark schemes paint it dark).
+  const canvasColor = (() => {
+    const d = document.createElement("div");
+    d.style.cssText = "background:Canvas;display:none";
+    document.documentElement.append(d);
+    const c = parseColor(cs(d).backgroundColor);
+    d.remove();
+    return c && c.a === 1 ? c : { r: 255, g: 255, b: 255, a: 1 };
+  })();
   // Premultiplied pixel with a `dirty` flag (depends on an unknown background image).
   const EMPTY = { r: 0, g: 0, b: 0, a: 0, dirty: false };
   const paint = (p, c) => ({ r: c.r * c.a + p.r * (1 - c.a), g: c.g * c.a + p.g * (1 - c.a), b: c.b * c.a + p.b * (1 - c.a), a: c.a + p.a * (1 - c.a), dirty: c.a < 1 && p.dirty });
@@ -154,47 +226,86 @@
       return i === 0 ? (fg ? paint(p, fg) : p) : blend(p, group(i - 1), chain[i - 1].o);
     };
     const top = chain.length - 1;
-    return blend({ r: 255, g: 255, b: 255, a: 1, dirty: false }, group(top), chain[top].o);
+    return blend({ ...canvasColor, dirty: false }, group(top), chain[top].o);
   };
   const isAncestor = (x, el) => { for (let n = up(el); n; n = up(n)) if (n === x) return true; return false; };
   const REPLACED = /^(IMG|VIDEO|CANVAS|SVG|IFRAME|PICTURE|OBJECT|EMBED)$/i;
-  // A painted element under (or over) the text that is not one of its ancestors: the chain model
-  // does not see it. elementsFromPoint skips pointer-events:none elements and text outside the viewport.
-  const occluded = (el, rect) => {
-    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
-    for (const h of document.elementsFromPoint(x, y)) {
-      if (h === el || el.contains(h)) continue;
-      if (isAncestor(h, el)) { const L = layerOf(h); if (L.bg && L.bg.a === 1) return false; continue; }
-      const L = layerOf(h);
-      if ((L.bg && L.bg.a > 0) || L.img || REPLACED.test(h.tagName)) return true;
-    }
-    return false;
+  // Painted elements out of normal flow (positioned other than relative, or transformed): the only
+  // non-ancestors that can sit under or over text. Collected once; compared by geometry, so text
+  // below the fold and covers with pointer-events:none are seen too.
+  let layers = null;
+  const overlapping = (el, rect) => {
+    layers ||= all.filter((n) => {
+      const s = cs(n);
+      if (!/absolute|fixed|sticky/.test(s.position) && s.transform === "none" && s.translate === "none" && s.scale === "none") return false;
+      const L = layerOf(n);
+      return ((L.bg && L.bg.a > 0) || L.img || REPLACED.test(n.tagName)) && visible(n);
+    }).map((n) => [n, n.getBoundingClientRect()]);
+    return layers.some(([n, r]) => n !== el && !closestUp(n, (a) => a === el) && !isAncestor(n, el) &&
+      Math.min(r.right, rect.right) - Math.max(r.left, rect.left) > 1 && Math.min(r.bottom, rect.bottom) - Math.max(r.top, rect.top) > 1);
   };
+  // Text drawn on other text: two copies of the same words stacked in one grid cell or by position
+  // (a colour-wipe hero shows one copy through the other). Which glyphs are seen is decided by
+  // paint, which neither the DOM nor a text-hiding screenshot can untangle: unmeasurable. Only pairs
+  // where a positioned box (not containing the other) separates them, so wrapped inline runs and
+  // text inside text are not layers. Half the smaller box must be covered.
+  const positionedApart = (a, b) => { for (let n = a; n; n = up(n)) { if (n.nodeType !== 1 || isAncestor(n, b)) return false; if (cs(n).position !== "static") return true; } return false; };
+  const stacked = (el, rect) => measured.some((t) => {
+    if (t.el === el || isAncestor(t.el, el) || isAncestor(el, t.el)) return false;
+    const r = t.rect, w = Math.min(r.right, rect.right) - Math.max(r.left, rect.left), h = Math.min(r.bottom, rect.bottom) - Math.max(r.top, rect.top);
+    return w > 0 && h > 0 && w * h * 2 >= Math.min(r.width * r.height, rect.width * rect.height) && (positionedApart(el, t.el) || positionedApart(t.el, el));
+  });
   const contrast = [];
-  if (textParents.length > CAP) sampled = true;
-  for (const { el, text, rect } of textParents.slice(0, CAP)) {
+  const texts = [...textParents, ...formText];
+  if (texts.length > CAP) sampled = true;
+  const measured = texts.slice(0, CAP);
+  for (const { el, text, rect, node, fgOf } of measured) {
     const s = cs(el);
-    const size = parseFloat(s.fontSize);
+    // Rendered size decides large text: transform: scale() and zoom shrink glyphs without changing
+    // the computed font-size. The ratio of the drawn box to its layout box is the scale.
+    const scale = el.offsetHeight ? Math.min(1, el.getBoundingClientRect().height / el.offsetHeight) : 1;
+    const size = Math.round(parseFloat(s.fontSize) * scale * 100) / 100;
     const weight = parseInt(s.fontWeight, 10) || 400;
     const large = size >= 24 || (size >= 18.66 && weight >= 700);
-    // -webkit-text-fill-color paints the glyphs when it differs from color.
+    // -webkit-text-fill-color paints the glyphs when it differs from color; SVG text paints with fill.
+    const svg = el instanceof SVGElement;
     const fill = s.webkitTextFillColor;
-    const fgStr = fill && fill !== s.color ? fill : s.color;
+    const fgStr = fgOf || (svg ? s.fill : fill && fill !== s.color ? fill : s.color);
     // disabled: WCAG 1.4.3 and 2.5.8 exempt inactive components.
-    const row = { selector: selectorOf(el), text, fg: fgStr, bg: null, ratio: null, size, weight, large, pass: null, status: "unmeasurable", disabled: isDisabled(el) };
-    const chain = [];
-    for (let n = el; n; n = up(n)) if (n.nodeType === 1) chain.push(layerOf(n));
-    const fgRaw = parseColor(fgStr);
+    const row = { selector: where(el), text, node, fg: fgStr, bg: null, ratio: null, size, weight, large, pass: null, status: "unmeasurable", disabled: isDisabled(el) };
+    // Seen but hidden from assistive technology: decoration (exempt) or a mistake. Measured; the
+    // findings keep it apart from plain contrast fails.
+    if (closestUp(el, (n) => n.getAttribute?.("aria-hidden") === "true")) row.ariaHidden = true;
+    const nodes = [];
+    for (let n = el; n; n = up(n)) if (n.nodeType === 1) nodes.push(n);
+    const chain = nodes.map(layerOf);
+    // The layers up to the nearest painted background: where the colour under the text comes from.
+    let bgAt = chain.findIndex((L) => (L.bg && L.bg.a > 0) || L.img);
+    if (bgAt < 0) bgAt = chain.length - 1;
+    const near = chain.slice(0, bgAt + 1), bgEl = nodes[bgAt], bgL = chain[bgAt];
+    let fgRaw = svg && /^url\(/.test(fgStr) ? null : parseColor(fgStr);
+    if (fgRaw && svg) fgRaw = { ...fgRaw, a: fgRaw.a * parseFloat(s.fillOpacity) };
+    // A text-shadow under 0.1 alpha (the old font-smoothing hack) does not change what is seen.
+    const shadow = s.textShadow !== "none" && s.textShadow.split(/,(?![^(]*\))/).some((l) => { const c = parseColor((l.match(COLOR_RE) || [s.color])[0]); return !c || c.a >= 0.1; });
     let reason = null;
-    if (s.textShadow !== "none") reason = "text-shadow";
+    if (svg && /^url\(/.test(fgStr)) reason = "svg paint server";
     else if (chain.some((L) => L.fx)) reason = "filter or blend mode";
     else if (!fgRaw) reason = "unparsed colour";
     else if (fgRaw.a === 0) reason = "transparent text";
+    else if (shadow) reason = "text-shadow";
+    if (fgRaw) {
+      row.fgHex = hex(fgRaw);
+      row.alpha = Math.round(fgRaw.a * chain.reduce((k, L) => k * L.o, 1) * 1000) / 1000;
+    }
+    if (!reason && stacked(el, rect)) reason = "overlapping text";
     if (!reason) {
       const fp = pixel(chain, fgRaw), bp = pixel(chain, null);
+      const r = bgEl.getBoundingClientRect();
       if (fp.dirty || bp.dirty) reason = "background image";
-      else if (occluded(el, rect)) reason = "overlapping layer";
+      else if (near.some((L) => L.pseudo)) reason = "pseudo-element layer";
+      else if (near.some((L) => L.inset)) reason = "inset shadow";
+      else if (bgEl !== document.body && bgEl !== document.documentElement && node >= 0 && (rect.left < r.left - 1 || rect.top < r.top - 1 || rect.right > r.right + 1 || rect.bottom > r.bottom + 1)) reason = "outside its background";
+      else if (overlapping(el, rect)) reason = "overlapping layer";
       else {
         const [hi, lo] = [lum(fp), lum(bp)].sort((a, b) => b - a);
         const ratio = (hi + 0.05) / (lo + 0.05);
@@ -204,11 +315,15 @@
         row.ratio = Math.round(ratio * 100) / 100;
         if ([3, 4.5, 7].some((t) => row.ratio >= t && ratio < t)) row.ratio = Math.floor(ratio * 100) / 100;
         row.status = row.pass ? "ok" : "fail";
+        // solid: the background is one opaque colour (an ancestor's, or the canvas) with nothing
+        // translucent in between, so the ratio is exact. Other fails are confirmed from pixels.
+        row.solid = near.every((L) => L.o === 1) && (!(bgL.bg && bgL.bg.a > 0) || bgL.bg.a === 1);
       }
     }
     if (reason) row.reason = reason;
     contrast.push(row);
   }
+  if (within) return { contrast };
 
   // ---- targets ----
   const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], [role=switch], [tabindex]:not([tabindex="-1"])';
@@ -235,7 +350,7 @@
     if (inline) { entries.push({ rects: [...el.getClientRects()] }); continue; }
     if (targets.length >= CAP) { sampled = true; continue; }
     const t = {
-      selector: selectorOf(box),
+      selector: where(box), key: stable(el),
       role: el.getAttribute("role") || (el.tagName === "INPUT" ? `input:${el.type}` : el.tagName.toLowerCase()),
       // Visible or labelled text, for telling targets apart (not a computed accessible name).
       label: clip((el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || (el.querySelector("img[alt]") || {}).alt || "").trim().replace(/\s+/g, " "), 40),
@@ -386,7 +501,6 @@
   // Verified against tailwindcss 4.3.3 theme.css and shadcn's new-york-v4 card.tsx (rounded-xl shadow-sm):
   //   v3 shadow-sm = v4 shadow-xs: 0 1px 2px 0 /.05
   //   v4 shadow-sm: 0 1px 3px 0 /.1, 0 1px 2px -1px /.1;  radius-lg 8px, radius-xl 12px
-  const COLOR_RE = /(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^)]*\)|#[0-9a-f]{3,8}\b/gi;
   const shadowLayers = (bs) => bs.split(/,(?![^(]*\))/).map((layer) => {
     const color = layer.match(COLOR_RE)?.[0];
     const c = color && parseColor(color);
@@ -496,8 +610,6 @@
   const found = (rule, guide, sc, items) => {
     if (items.length) modern.push({ rule, guide, sc, count: items.length, examples: items.slice(0, MODERN_CAP).map(([el, detail]) => ({ selector: clip(typeof el === "string" ? el : selectorOf(el), 160), key: typeof el === "string" ? clip(el, 60) : stable(el), detail: clip(detail, 160) })) });
   };
-  // A name for an element that survives inserting a sibling before it (the CLI keys finding ids on it, not on the selector).
-  const stable = (el) => `${el.tagName.toLowerCase()}|${clip((el.id || el.getAttribute("name") || el.getAttribute("aria-label") || (el.getAttribute("src") || el.getAttribute("href") || "").split(/[?#]/)[0].split("/").pop() || (el.children.length ? "" : el.textContent.trim().replace(/\s+/g, " "))), 40)}`;
   const shown = (el) => visible(el) && !hiddenReason(el, el.getBoundingClientRect());
   const label = (el) => `${el.getAttribute("name") || ""} ${el.id} ${el.getAttribute("placeholder") || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
 
@@ -596,6 +708,6 @@
 
   return {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
-    sampled, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps, modern,
+    sampled, textNodes: textParents.length + formText.length, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps, modern,
   };
 }

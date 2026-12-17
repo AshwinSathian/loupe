@@ -50,3 +50,9 @@ test("lookup: a check id returns the check and the section its Source names", { 
   assert.ok(r.startsWith(`${c.id} [`), r.slice(0, 80));
   assert.match(r, /\n## /);
 });
+
+test("lookup: with target apple, the Apple chapter of the same name comes first", async () => {
+  const { lookup } = await import("../lib/checks.mjs");
+  assert.match(lookup("icons", undefined, 6000, "apple").split("\n")[0], /\(references\/apple\//);
+  assert.match(lookup("icons").split("\n")[0], /\(references\/augment\/modern-web-/);
+});

@@ -32,7 +32,7 @@ Pick your agent, run the install, then ask from the repo you want reviewed: *"re
 
 To measure a running web app, the agent needs a Playwright MCP server or a shell where it can run the CLI. Without either, loupe reviews source and screenshots and lists the measured checks as unverified. Node 20 or later, and Python 3.9 or later for the bundled scripts.
 
-Without an agent, the measuring runs alone (about a minute to first result, most of it a 100 MB browser download): `npx -y playwright@1.64.1 install chromium && npx -y loupe-review@2 http://localhost:3000/ --md report.md`. Exit code 1 means findings ([CLI](#the-cli-and-github-action)).
+Without an agent, the measuring runs alone (about a minute to first result, most of it a 100 MB browser download): `npx -y playwright@1.66.0 install chromium && npx -y loupe-review@3 http://localhost:3000/ --md report.md`. Exit code 1 means findings ([CLI](#the-cli-and-github-action)).
 
 The first skill run drafts a `.loupe.md` profile (purpose, audience, platforms, brand) from your docs and asks about gaps in one batch. It writes the file after you confirm. The skill tells the agent to edit nothing else until you pick findings by number.
 
@@ -166,16 +166,16 @@ The guides are © Google under CC BY 4.0, partly derived from MDN, W3C, WHATWG a
 The web measuring runs without a model, in Chromium, WebKit or Firefox. It is on npm as [`loupe-review`](https://www.npmjs.com/package/loupe-review) (the name `loupe` was taken); the command is `loupe`.
 
 ```bash
-npx -y playwright@1.64.1 install chromium
-npx -y loupe-review@2 http://localhost:3000/ http://localhost:3000/settings
+npx -y playwright@1.66.0 install chromium
+npx -y loupe-review@3 http://localhost:3000/ http://localhost:3000/settings
 ```
 
-Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast, targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. The fail rules can false-alarm (8 of the 10 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
+Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast, targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. The fail rules can false-alarm (5 of the 7 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
 
 In CI, use the [Loupe Review action](https://github.com/AshwinSathian/loupe-action), or call the CLI yourself. Create a baseline once, commit it, then fail only on new findings:
 
 ```bash
-npx -y loupe-review@2 http://localhost:3000/ --baseline loupe-baseline.json --update-baseline
+npx -y loupe-review@3 http://localhost:3000/ --baseline loupe-baseline.json --update-baseline
 ```
 
 ```yaml
@@ -251,7 +251,7 @@ Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/ma
 **The measuring engine.**
 
 - `npm run eval:mutation` plants 12 defects at WCAG boundaries (4.48 against 4.54:1, 23 against 24 px) in a clean page, plus 8 decoys that look wrong but pass, with the operators committed under a sha256 before each run. It detected 12 of 12 and stayed quiet on all 8 decoys. The same author wrote the engine and the operators, so this is an upper bound ([mutation notes](https://github.com/AshwinSathian/loupe/blob/main/evals/mutation/notes.md)).
-- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 40 of 58 failing cases, with 10 false alarms in 125 passed or inapplicable ones: 69% caught, 8% false alarms. Eight of the 10 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
+- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 45 of 58 failing cases, with 7 false alarms in 125 passed or inapplicable ones: 78% caught, 6% false alarms. Five of the 7 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40, then 45 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
 
 **The code.** `npm install && npx playwright install chromium && npm test` runs the scripts and the CLI against fixtures in Chromium (WebKit and Firefox too, when installed), plus the Python scripts and the maintenance tools. CI runs the same checks in Chromium on every pull request and push to `main`; CodeQL scans separately.
 

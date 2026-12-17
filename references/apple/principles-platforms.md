@@ -4,7 +4,7 @@ Contents: Design principles overview · Purpose · Agency · Responsibility · F
 
 
 Covers: Apple's eight design principles, per-platform guidance for iOS, iPadOS, macOS and iPhone Duo, and the principles from visionOS, watchOS, tvOS and games that transfer to phone, desktop and web.
-Loaded by: platform fit, distinctiveness
+Loaded by: structure, distinctiveness
 Snapshot: 2026-10-23
 
 Strength tags follow the global rule. Web and Slop tells lines are ours, not Apple text. Liquid Glass checks carry `(26+)` and are gated by "26 gate" in SKILL.md (build SDK, not deployment target). Design principles were reintroduced on June 8, 2026. The iPhone Duo page is new as of Sept 9, 2026, so older model knowledge will not cover either.

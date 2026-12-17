@@ -4,7 +4,7 @@ Contents: Measure and text settings (Bringhurst, Butterick, Every Layout) · Typ
 
 
 Covers non-Apple craft literature: typography canon, grids, Rams, Tufte, Refactoring UI, Vercel web guidelines, Rauno, Emil, shadows, color systems, motion canon.
-Loaded by: visual, interaction and motion, distinctiveness
+Loaded by: visual, interaction, distinctiveness
 Snapshot: 2026-10-23
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label. Labels: `adds to Apple`, `Apple silent`, or `CONFLICT` with its resolution. This file only augments Apple; on Apple platforms the HIG rule wins unless a stated reason says otherwise. `(unverified)` means recalled from memory or a secondary source: weight it lower and never make it a Blocker on its own. Named products appear as evidence of a reason, never as a look to copy. Overused patterns (slop tells) live in references/slop-catalog.md.
 

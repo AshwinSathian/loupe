@@ -346,3 +346,49 @@ test("start: a file: page cannot load files from outside the working directory",
     assert.equal(ev.pages[0].title, "Safe");
   } finally { process.chdir(here); }
 });
+
+test("start: a React Native repo with Swift under ios/ gets both the web and the Swift scan", async () => {
+  const r = await start({ source: fileURLToPath(new URL("./fixtures/review/rn-app", import.meta.url)) });
+  assert.match(r.state.ran.scan, /web_scan\.py/);
+  assert.match(r.state.ran.scan, /swift_scan\.py/);
+});
+
+test("start: storage state, wait-for and timeout are checked, and the storage file is never echoed or copied", async () => {
+  await assert.rejects(start({ urls: ["http://x"], timeout: "soon" }), /timeout must be a whole number/);
+  await assert.rejects(start({ urls: ["http://x"], storageState: "/etc/secret-state.json", confine: true }), (e) => /storage_state must be a file inside the working directory/.test(e.message) && !/secret-state/.test(e.message));
+  await assert.rejects(start({ urls: ["http://x"], storageState: "missing-state.json" }), (e) => /storage state file was not found/.test(e.message) && !/missing-state/.test(e.message));
+});
+
+test("start: a signed-in, slow page is measured after its cookie is loaded and the wait-for selector appears", { timeout: 120000 }, async () => {
+  const http = await import("node:http");
+  const srv = http.createServer((req, res) => {
+    const signed = /session=ok/.test(req.headers.cookie || "");
+    res.setHeader("content-type", "text/html");
+    res.end(`<!doctype html><title>${signed ? "Signed in" : "Sign in"}</title><main><h1>Tides</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.textContent = "Loaded late"; document.querySelector("main").append(p); }, 800)</script>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const port = srv.address().port;
+  const out = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  const state = join(out, "state.json");
+  writeFileSync(state, JSON.stringify({ cookies: [{ name: "session", value: "ok", domain: "127.0.0.1", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" }], origins: [] }));
+  try {
+    const r = await start({ urls: [`http://127.0.0.1:${port}/`], storageState: state, waitFor: "#late", timeout: 20000, out: join(out, "rv") });
+    const ev = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
+    assert.equal(ev.pages[0].title, "Signed in");
+    assert.match(JSON.stringify(ev.pages[0].outline), /Loaded late/);
+    assert.doesNotMatch(readFileSync(join(r.dir, "review.json"), "utf8") + JSON.stringify(ev), /state\.json|session/);
+  } finally { srv.close(); }
+});
+
+test("report: a report.md edited by hand is kept; the new report goes to report-2.md and says so", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  assert.ok(report(dir).path.endsWith("report.md"));
+  assert.ok(report(dir).path.endsWith("report.md")); // unchanged since written: overwritten
+  writeFileSync(join(dir, "report.md"), readFileSync(join(dir, "report.md"), "utf8") + "\nReviewer note: ship after M1.\n");
+  const r = report(dir, "mcp");
+  assert.ok(r.path.endsWith("report-2.md"));
+  assert.match(readFileSync(join(dir, "report.md"), "utf8"), /Reviewer note/);
+  assert.match(reportMessage(r), /report\.md was changed by hand.*report-2\.md/);
+  assert.ok(report(dir).path.endsWith("report-2.md"));
+});

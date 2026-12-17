@@ -3,7 +3,7 @@ Contents: Reasons a review may give for a color · Color spaces: which one for w
 <!-- /contents -->
 
 Covers: color science for review and for theming proposals: which color space suits which job, building and auditing palettes and token systems, contrast beyond the WCAG ratio, color-vision deficiency, dark mode and appearance variants, wide gamut and the CSS color platform, color meaning and harmony, data-visualization color, and brand color. It also lists the color folklore a review must not use as a reason.
-Loaded by: visual (pass 3), accessibility (pass 6), distinctiveness and theming sketches (pass 8), design system only. Load by heading.
+Loaded by: the visual, accessibility and distinctiveness steps, theming sketches, design system only. Load by heading.
 Snapshot: 2026-12-17. Sources for every line: research/digests/25-color-science.md (section in brackets: A perception and spaces, B contrast and color vision, C palette systems and CSS, D meaning and data visualization).
 Digest numbers are provenance only; do not load them during a review.
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength (a WCAG success criterion or platform rule is MUST; a study or design system's finding is at most SHOULD); [Taste] = our rule. In reports on native Apple targets, a check labelled 'adds to Apple' shows the Apple file's tag; on web targets see the Basis column rule in SKILL.md; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label. `(unverified)` never backs a Blocker.

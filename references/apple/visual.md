@@ -4,7 +4,7 @@ Contents: Layout: visual hierarchy · Layout: adaptability and size classes · T
 
 
 Covers: layout, typography (full type and tracking tables), color, Dark Mode, materials and Liquid Glass, motion, images, and depth/immersion principles that transfer.
-Loaded by: visual, interaction and motion
+Loaded by: visual, interaction
 Snapshot: 2026-10-23
 
 Tags: [MUST]/[SHOULD]/[CONSIDER] follow Apple's wording (must, never, always, don't = MUST; avoid, essential, plain imperatives = SHOULD). "Web" lines are our translation, "Slop tells" are ours. `(26+)` marks Liquid Glass checks, gated by "26 gate" in SKILL.md (build SDK, not deployment target). The current layout page has no margin, safe-area or per-device dimension table, so this file never cites such numbers as HIG. visionOS, tvOS and watchOS detail is cut to what transfers to phone, desktop and web.

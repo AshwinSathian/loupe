@@ -5,7 +5,7 @@ Contents: Scroll-driven and scroll-state effects · Theming and icons · Overflo
 <!-- /contents -->
 
 Covers: native-platform patterns for scroll effects, theming and icons, overflow, overlays, menus and navigation, content components and progress indicators on the web.
-Loaded by: structure, visual, interaction and motion, accessibility
+Loaded by: structure, visual, interaction, accessibility
 Snapshot: 2026-11-30 (Modern Web Guidance skill version 2026_11_16-268fb9ea)
 Source: Modern Web Guidance, https://github.com/GoogleChrome/modern-web-guidance, copyright Google, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); parts derived from MDN Web Docs, W3C, WHATWG and IETF material. Summarised and modified by loupe; the source guides hold the authoritative text and code.
 Tags: [MUST] only where breaking the rule is a WCAG A/AA failure or a security hole the guide states; [SHOULD] the guide's preferred or required modern practice; [CONSIDER] optional or progressive enhancement; [Taste] never used here. Lines carry no Apple label: in reports a check shows Research, except WCAG-backed ones, which show Web. Test tags: (DOM) rendered DOM or computed style, (source) grep-able in source, (screenshot), (manual). A legacy pattern that works and breaks no rule is Minor at most; MWG alone never makes a Blocker.
@@ -15,7 +15,7 @@ Support rule for the whole file: where Baseline is not "widely", a feature prese
 ## Scroll-driven and scroll-state effects
 
 ### carousel-slide-effects
-Pass: 4, 6 · Baseline: newly (scroll-driven animations since 2026-10-27; Chrome 115, Firefox 159, Safari 26) · Guide: ui-atoms/carousel-slide-effects
+Step: interaction, accessibility · Baseline: newly (scroll-driven animations since 2026-10-27; Chrome 115, Firefox 159, Safari 26) · Guide: ui-atoms/carousel-slide-effects
 Legacy: slide scale/fade/rotate driven by `scroll` listeners plus `getBoundingClientRect()` per slide, IntersectionObserver class toggles, or `scroll-timeline-polyfill`.
 Modern: `animation: name auto linear both; animation-timeline: view(inline);` on each slide, or `view-timeline: --item inline; animation-timeline: --item;`. Optional `scroll-snap-type: x mandatory` on the scroller, `scroll-snap-align: center` on slides.
 - [CONSIDER] Decorative slide effects use `animation-timeline: view(inline)` (block axis is the default, horizontal needs `inline`); `getComputedStyle(slide).animationTimeline` shows `view(...)` or the named timeline. (DOM)
@@ -28,7 +28,7 @@ Modern: `animation: name auto linear both; animation-timeline: view(inline);` on
 Gotchas: named timelines need a `<dashed-ident>` and `timeline-scope` on a shared ancestor when the declaring element is not an ancestor of the animated one; a decorative-only effect needs no fallback; JS fallback progress uses the item centre against scroller width.
 
 ### scroll-progress-indicator
-Pass: 4 · Baseline: newly (scroll-driven animations, 2026-10-27) · Guide: ui-atoms/scroll-progress-indicator
+Step: interaction · Baseline: newly (scroll-driven animations, 2026-10-27) · Guide: ui-atoms/scroll-progress-indicator
 Legacy: reading-progress bar from a `scroll` listener computing `scrollY/(scrollHeight-innerHeight)` and setting `style.width`.
 Modern: `@keyframes` `scaleX(0)` to `scaleX(1)` on a fixed bar, `transform-origin: 0 50%; animation: grow-progress auto linear; animation-timeline: scroll();` or a named `scroll-timeline: --tl block` on `:root`.
 - [CONSIDER] Replace scroll-listener progress bars with `animation-timeline: scroll()`; `getComputedStyle(bar).animationTimeline` shows it. Present without the guards below is the defect. (DOM)
@@ -38,7 +38,7 @@ Modern: `@keyframes` `scaleX(0)` to `scaleX(1)` on a fixed bar, `transform-origi
 Gotchas: anonymous `scroll()` picks the nearest ancestor scroller (as a child of `body` that is the root), so be explicit with `scroll(root)`/`scroll(self)` and the axis otherwise; named timelines need a `<dashed-ident>` and `timeline-scope` on a shared ancestor; fallback is a plain `scroll` listener setting `transform: scaleX(p)` behind `CSS.supports('animation-timeline','scroll()')`, and none is needed for a decorative bar; no polyfill.
 
 ### shrinking-header-on-scroll
-Pass: 2, 4, 6 · Baseline: newly (scroll-driven animations, 2026-10-27) · Guide: ui-atoms/shrinking-header-on-scroll
+Step: structure, interaction, accessibility · Baseline: newly (scroll-driven animations, 2026-10-27) · Guide: ui-atoms/shrinking-header-on-scroll
 Legacy: header shrink via a `scroll` listener setting `style.height` or toggling `.scrolled`; layout-shifting header changes.
 Modern: fixed header with `animation: shrink auto linear both; animation-timeline: scroll(block root); animation-range: 0px 150px;` where the keyframes set `height: 50px`.
 - [SHOULD] Sticky or fixed headers set `scroll-padding-top` (may be animated on the same timeline) to the header height so focus is not obscured, and body/main `padding-top` equal to the initial height. WCAG 2.4.11 AA. (DOM) fixed/sticky header, no `scroll-padding-top` on `html`. — adds to Web: see references/web-mapping.md; also references/augment/a11y-cognition-ethics-i18n.md WCAG 2.2
@@ -50,7 +50,7 @@ Modern: fixed header with `animation: shrink auto linear both; animation-timelin
 Gotchas: JS fallback computes height from `scrollY / 150`; no polyfill.
 
 ### scroll-position-aware-elements
-Pass: 4, 6 · Baseline: limited (container scroll-state queries: Chrome/Edge 144) · Guide: ui-atoms/scroll-position-aware-elements
+Step: interaction, accessibility · Baseline: limited (container scroll-state queries: Chrome/Edge 144) · Guide: ui-atoms/scroll-position-aware-elements
 Legacy: "Back to top" button shown via `window.onscroll` and `scrollY > N`, scroll listeners toggling classes.
 Modern: `container-type: scroll-state` on the scroller; floating control `position: sticky; bottom: 20px; visibility:hidden; opacity:0; translate: 0 20px` with transitions; show via `@container scroll-state(scrollable: top)`.
 - [CONSIDER] Scroll-state container queries replace scroll listeners for show/hide controls; the control must be a descendant of the container. Present without a fallback is the defect. (source) `window.pageYOffset >`, `addEventListener('scroll'` toggling a FAB class
@@ -60,7 +60,7 @@ Modern: `container-type: scroll-state` on the scroller; floating control `positi
 Gotchas: the guide's focus-management step is truncated and gives no code.
 
 ### state-aware-sticky-headers
-Pass: 3, 4, 6 · Baseline: limited (scroll-state queries Chrome/Edge 144; `stuck`) · Guide: ui-atoms/state-aware-sticky-headers
+Step: visual, interaction, accessibility · Baseline: limited (scroll-state queries Chrome/Edge 144; `stuck`) · Guide: ui-atoms/state-aware-sticky-headers
 Legacy: sticky header restyled via scroll listeners or IntersectionObserver sentinels toggling `.is-stuck`; headers that look identical stuck and unstuck and become unreadable over content.
 Modern: `container-type: scroll-state` plus a required `container-name` on the `position: sticky` element itself (not its scrollable ancestor); style with `@container section-header scroll-state(stuck: top)` (or `block-start`/`inline-start`).
 - [CONSIDER] Stuck-state restyle via `scroll-state(stuck: ...)`; present without fallback is the defect. (source) `.is-stuck/.scrolled/.sticky` toggled by IntersectionObserver or scroll handler
@@ -70,7 +70,7 @@ Modern: `container-type: scroll-state` plus a required `container-name` on the `
 - [SHOULD] Changing height, padding or font-size when stuck can oscillate through scroll anchoring: set `overflow-anchor: none` on the sticky element's direct parent (not `:root`/`body`); it does not help bottom-stuck elements, so avoid box-model changes there. (source)
 
 ### scrollability-affordance-hints
-Pass: 3, 4, 6 · Baseline: limited (scroll-state queries Chrome/Edge 144); scroll-driven animations newly; masks widely (since 2026-06-07) · Guide: ui-atoms/scrollability-affordance-hints
+Step: visual, interaction, accessibility · Baseline: limited (scroll-state queries Chrome/Edge 144); scroll-driven animations newly; masks widely (since 2026-06-07) · Guide: ui-atoms/scrollability-affordance-hints
 Legacy: hand-rolled scroll-shadow/fade overlays (extra positioned divs, scroll listeners), scrollbars hidden with no cue, tab/chip rows clipped with no hint.
 Modern: shadows via `container-type: scroll-state` with sticky zero-net-height `::before`/`::after` shown by `@container scroll-state(scrollable: block-start | block-end)`; fades via `mask` (opaque `linear-gradient(black,black) no-clip subtract` plus two end bands) with `--fade-start/--fade-end` animated by `animation-timeline: scroll(self inline)` and `animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%`.
 - [MUST] A scroller with a hidden scrollbar (`scrollbar-width: none`, `::-webkit-scrollbar{display:none}`) shows a hint, with a fallback where scroll-state or scroll-driven animations are unsupported; the hint needs 3:1 against adjacent colours. WCAG 1.4.11. (DOM) scrollable overflow, hidden scrollbar, no overlay hint
@@ -83,7 +83,7 @@ Modern: shadows via `container-type: scroll-state` with sticky zero-net-height `
 Gotchas: no indicator elements in markup; pseudo-elements take part in layout even when hidden, so use block, single-column grid or flex column; with a visible scrollbar omitting the hints is acceptable, with a hidden one they are the only cue and a fallback is required.
 
 ### pull-to-reveal
-Pass: 4, 6, 7 · Baseline: limited (`scroll-initial-target`: Chrome/Edge 133 only) · Guide: ui-atoms/pull-to-reveal
+Step: structure, interaction, accessibility · Baseline: limited (`scroll-initial-target`: Chrome/Edge 133 only) · Guide: ui-atoms/pull-to-reveal
 Legacy: search bar or filter hidden above the fold via `window.scrollTo`, `scrollIntoView()` on load, `#fragment` hacks or JS-set `scrollTop`.
 Modern: scroll container with the hidden element first and main content next; `scroll-initial-target: nearest` on the main content; `scroll-snap-type: y mandatory` on the container and `scroll-snap-align: start` on both children.
 - [MUST] Every pull-to-reveal action has a visible button or menu item doing the same in one click or Enter, named after the item. WCAG 2.5.1 Pointer Gestures. (DOM) hidden region with no visible opener
@@ -93,7 +93,7 @@ Modern: scroll container with the hidden element first and main content next; `s
 Gotchas: instant, not animated; the first `scroll-initial-target` in DOM order wins; a URL fragment and container `scroll-start` take precedence; the guide shows no markup for the button.
 
 ### scrollspy
-Pass: 2, 6 · Baseline: limited (`scroll-target-group` / `:target-current`: Chrome/Edge 140; no Firefox/Safari) · Guide: ui-components/scrollspy
+Step: structure, accessibility · Baseline: limited (`scroll-target-group` / `:target-current`: Chrome/Edge 140; no Firefox/Safari) · Guide: ui-components/scrollspy
 Legacy: scroll listeners or IntersectionObserver toggling `.active` on a TOC with no semantic state.
 Modern: `scroll-target-group: auto` on the nav container, `a:target-current` for style, `aria-current` mirrored from script on `scrollend`.
 - [SHOULD] Mirror `:target-current` (visual only) into `aria-current` from script, initially and on `document` `scrollend`. Guide sets `"true"` and `"false"`; for a same-page TOC `location` or `true` is apter than `page`, and omitting the attribute on non-current links is cleaner. (DOM) in-page TOC with no `aria-current`
@@ -105,7 +105,7 @@ Modern: `scroll-target-group: auto` on the nav container, `a:target-current` for
 ## Theming and icons
 
 ### component-specific-light-dark-theme
-Pass: 3, 6, 7 · Baseline: mixed (`color-scheme` widely since 2024-08-03; `light-dark()` widely since 2026-11-13) · Guide: ui-atoms/component-specific-light-dark-theme
+Step: structure, visual, accessibility · Baseline: mixed (`color-scheme` widely since 2024-08-03; `light-dark()` widely since 2026-11-13) · Guide: ui-atoms/component-specific-light-dark-theme
 Legacy: dark code blocks, media players or embeds built with hard-coded colours or per-component `@media (prefers-color-scheme)` blocks; separate dark-class variable sets; `light-dark()` tokens registered as `<color>`.
 Modern: `color-scheme: light dark` on `:root`, tokens via `light-dark()`, and `color-scheme: dark` (or `light`) on the component subtree. `color-scheme: only dark` forces it where browsers would auto-adapt.
 - [SHOULD] Never set `color-scheme` on an element without a background; text/background pairs mix and become unreadable (WCAG 1.4.3 once it fails). (DOM) `getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'` with `color-scheme` differing from `:root` — adds to Web: see references/web-mapping.md Color, contrast, preferences
@@ -118,7 +118,7 @@ Modern: `color-scheme: light dark` on `:root`, tokens via `light-dark()`, and `c
 Gotchas: `color-scheme` is ignored by old browsers (progressive enhancement); animating a colour needs its own `@property` `<color>` property per element.
 
 ### icons
-Pass: 1, 3, 6 · Baseline: mixed (registered custom props newly 2024-07-09; container style queries newly 2026-05-19; CSS `d` property limited, no Safari) · Guide: ui-atoms/icons
+Step: visual, accessibility, distinctiveness · Baseline: mixed (registered custom props newly 2024-07-09; container style queries newly 2026-05-19; CSS `d` property limited, no Safari) · Guide: ui-atoms/icons
 Legacy: icon fonts, `<img>` plus CSS `filter` recolour, a `<span>`/`<i>` per icon with state-swapped classes, per-icon JS libraries, cross-origin sprites, hard-coded stroke colours ignoring `currentColor`.
 Modern: pick by need. CSS icon system (icons as custom properties holding `url()`/data URIs, rendered by `mask` plus `background-color: currentColor` in `::before`/`::after`, chosen via `@container style(--icon-start)`) when CSS must swap icons; SVG `<use>` when inheritance and custom-property hooks suffice; inline SVG when arbitrary styling or animation is needed.
 - [MUST] Icon-only controls have an accessible name (`aria-label`, visible text or `--icon-style-alt`); standalone informative icons use `role="img"` plus `aria-label`; decorative inline SVG is `aria-hidden="true"`. WCAG 4.1.2, 1.1.1. (DOM) `button`/`a` with no name and no text
@@ -132,7 +132,7 @@ Modern: pick by need. CSS icon system (icons as custom properties holding `url()
 Gotchas: sprites download every icon, embedding bloats CSS/HTML, thousands of icons need a benchmark; the guide's `--icon-style-alt` name relies on CSS-generated content alt text, which is less robust than `aria-label`.
 
 ### dark-mode-toggle
-Pass: 3, 5, 7 · Baseline: mixed (`light-dark()` widely since 2026-11-13, `:has()` widely since 2026-06-19, color-scheme meta widely) · Guide: ui-components/dark-mode-toggle
+Step: structure, visual, content · Baseline: mixed (`light-dark()` widely since 2026-11-13, `:has()` widely since 2026-06-19, color-scheme meta widely) · Guide: ui-components/dark-mode-toggle
 Legacy: always-visible sun/moon header toggle on non-developer sites, `.dark` class on `html` as the only source of truth, `prefers-color-scheme` ignored by default, theme flash on load, a `matchMedia` listener that deletes the stored value, hard-coded `color-scheme: light|dark` on root.
 Modern: three-state model (system = no stored value, `light`, `dark`) in `localStorage`, reflected in `<meta name="color-scheme" content="light dark|light|dark">`, mapped back by CSS: `:root{color-scheme:light dark; &:has(> head > meta[name=color-scheme][content=dark]){color-scheme:dark}` and the `light` twin. Colours via `light-dark()`.
 - [SHOULD] Default to the system scheme; most sites need no persistent toggle, so put the override in settings. (manual) adds to Web: see references/web-mapping.md Color, contrast, preferences (toggle only with System default)
@@ -146,7 +146,7 @@ Gotchas: `<source>` with `display:none` does not work, use two elements; non-col
 ## Overflow, tables and text
 
 ### responsive-table
-Pass: 2, 3, 6 · Baseline: mixed (container queries widely since 2025-08-14; sticky widely; no Baseline statement for the table pattern) · Guide: ui-atoms/responsive-table
+Step: structure, visual, accessibility · Baseline: mixed (container queries widely since 2025-08-14; sticky widely; no Baseline statement for the table pattern) · Guide: ui-atoms/responsive-table
 Legacy: tables that overflow or crush columns on mobile, `@media` table collapsing, JS-built card layouts, `<div>` grids faking tables, non-sticky headers in long tables, truncated cells with no recovery.
 Modern: semantic `<table>` with `<caption>`, `<thead>`, `<tbody>` and `<th>` row headers inside a wrapper (`overflow:auto; container-type: inline-size; max-block-size`); `position: sticky` on `thead` (`inset-block-start:0; z-index:1`) and `tbody th` (`inset-inline-start:0`, with a background); `@container (width < 600px)` stacks cells as blocks with labels from `td::before { content: var(--label-n) ": " }`.
 - [MUST] The scroll wrapper has `tabindex="0"`, `role="region"` and an accessible name (`aria-labelledby` the caption, or `aria-label`). WCAG 2.1.1. (DOM) `table` in `overflow-x:auto` div lacking these
@@ -158,7 +158,7 @@ Modern: semantic `<table>` with `<caption>`, `<thead>`, `<tbody>` and `<th>` row
 - (DOM) page-level horizontal scroll at 375px: `document.documentElement.scrollWidth > innerWidth`. (screenshot) 375px.
 
 ### single-line-overflow
-Pass: 4, 5, 6 · Baseline: mixed (scroll-driven animations newly; style queries newly 2026-05-19; container queries and masks widely; `interpolate-size` limited, Chrome/Edge 129) · Guide: ui-atoms/single-line-overflow
+Step: interaction, content, accessibility · Baseline: mixed (scroll-driven animations newly; style queries newly 2026-05-19; container queries and masks widely; `interpolate-size` limited, Chrome/Edge 129) · Guide: ui-atoms/single-line-overflow
 Legacy: script truncation (`substring` plus "..."), labels hidden with no way to read them, `title` as the only reveal, ellipsis cells in auto-layout tables, hover-only reveal.
 Modern: full text stays in the DOM; truncate visually with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, a mask fade, or a container-query swap to a short version; reveal by scrolling the text in its box, expanding (`interpolate-size: allow-keywords`) or a tooltip. Detect truncation in CSS with `animation: truncated linear both; animation-timeline: scroll(self inline)` setting a registered `--truncated: 1` read by `@container style(--truncated: 1)`.
 - [SHOULD] Never cut the string in script; the full text stays the accessible name and what find-in-page and copy see. (source) `.substring(`/`slice(` plus `'...'` on labels
@@ -175,7 +175,7 @@ Gotchas: keep-the-end pattern wraps the truncating part in a span with the exten
 ## Anchored overlays, tooltips and dialogs
 
 ### position-aware-tooltips
-Pass: 4, 6, 7 · Baseline: limited (anchored container queries: Chrome/Edge 143 only); popover newly 2025-01-27 · Guide: ui-atoms/position-aware-tooltips
+Step: structure, interaction, accessibility · Baseline: limited (anchored container queries: Chrome/Edge 143 only); popover newly 2025-01-27 · Guide: ui-atoms/position-aware-tooltips
 Legacy: JS tooltip positioning (Popper, Floating UI) plus JS-toggled "arrow flipped" classes; arrows pointing the wrong way after flipping.
 Modern: Popover API (`popover role="tooltip"` opened by `popovertarget`, implicit anchor), `position-area: block-start; position-try-fallbacks: flip-block;` and `container-type: anchored` on the positioned element; restyle descendants with `@container anchored(fallback: flip-block)`.
 - [MUST] A tooltip must not obscure the focused control; reposition or dismiss it when no longer relevant; `popover=auto` does not close on keyboard navigation. WCAG 2.4.11 AA. (manual) tab through triggers — adds to Web: see references/augment/a11y-cognition-ethics-i18n.md WCAG 2.2
@@ -188,7 +188,7 @@ Modern: Popover API (`popover role="tooltip"` opened by `popovertarget`, implici
 - [SHOULD] Delete JS positioning libraries and `.tooltip-top`/`.tooltip-bottom` toggles (pass 9). (source) `@floating-ui`, `createPopper`, `data-popper-placement`; (DOM) `[role=tooltip]` without `popover`
 
 ### viewport-aware-dropdowns
-Pass: 2, 4, 6 · Baseline: mixed (popover newly 2025-01-27; anchor positioning newly 2026-12-08 (Chrome 157, Firefox 162, Safari 27)) · Guide: ui-atoms/viewport-aware-dropdowns
+Step: structure, interaction, accessibility · Baseline: mixed (popover newly 2025-01-27; anchor positioning newly 2026-12-08 (Chrome 157, Firefox 162, Safari 27)) · Guide: ui-atoms/viewport-aware-dropdowns
 Legacy: dropdown or flyout panels placed with Popper/Floating UI or `getBoundingClientRect` math, absolutely positioned inside `overflow:hidden` ancestors, JS collision flipping, JS open state with outside-click handlers.
 Modern: `<button popovertarget="id">` plus `<div id popover="auto">` (top layer, light-dismiss, implicit anchor), `position-area: block-end span-inline-end; inset: auto;`, `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;`.
 - [MUST] This is a button group in a popover, not an ARIA menu: no `role="menu"`/`menuitem` without the full arrow-key contract and no `aria-haspopup` on the trigger, since its value promises a matching role. WCAG 4.1.2. (DOM) `[aria-haspopup="menu"]` on a non-menu pattern
@@ -198,7 +198,7 @@ Modern: `<button popovertarget="id">` plus `<div id popover="auto">` (top layer,
 - [SHOULD] Delete `@floating-ui`/`popper`/`tippy` and outside-click listeners (pass 9). (source)
 
 ### hovercard
-Pass: 4, 5, 6 · Baseline: limited (Interest invokers Chromium 149+ only; `popover="hint"` newly 2026-12-14, Safari 27.3; anchor positioning newly 2026-12-08) · Guide: ui-components/hovercard
+Step: interaction, content, accessibility · Baseline: limited (Interest invokers Chromium 149+ only; `popover="hint"` newly 2026-12-14, Safari 27.3; anchor positioning newly 2026-12-08) · Guide: ui-components/hovercard
 Legacy: `mouseenter` div previews, Tippy/Popper cards with `title` tooltips, previews with no keyboard or focus path, hover-only essential content, cards repeating a link to the same destination, JS-timed delays.
 Modern: trigger `<a href interestfor="id">`; card `<div id popover="hint">`. Delays via `interest-delay: 0.2s 0.1s` (default 0.5s); `position-area: block-end span-inline-end` with `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`; entry/exit with `@starting-style` and `transition: opacity, transform, display, overlay` plus a separate `transition-behavior: allow-discrete`, inside `prefers-reduced-motion: no-preference`.
 - [MUST] Hovercards are supplemental: never the only route to information; keyboard and focus parity is required (NVDA browse mode skips descriptions). WCAG 2.1.1, 1.4.13. (DOM) hover-only previews with no `:focus` path; `[popover=hint]` without `interestfor`
@@ -210,7 +210,7 @@ Modern: trigger `<a href interestfor="id">`; card `<div id popover="hint">`. Del
 - [CONSIDER] Optional cross-document morph: `@view-transition{navigation:auto}`, `view-transition-name` only on `:popover-open`, destination `<link rel="expect" href="#main-content" blocking="render">`; all required when used; newly Baseline since 2026-12-08, so keep the instant fallback. (source)
 
 ### dialog
-Pass: 2, 4, 6 · Baseline: mixed (modal dialog widely; invokers, popover newly; `closedby` newly 2026-12-14; `overscroll-behavior` on non-scrollables no Safari) · Guide: ui-components/dialog
+Step: structure, interaction, accessibility · Baseline: mixed (modal dialog widely; invokers, popover newly; `closedby` newly 2026-12-14; `overscroll-behavior` on non-scrollables no Safari) · Guide: ui-components/dialog
 Legacy: `div role="dialog" aria-modal` overlays with JS focus traps, `inert` toggling, custom Esc handlers, `body{overflow:hidden}` or `position:fixed` scroll locks, bare `show()` or `open` for modals, `<dialog>` used for menus or tooltips, jQuery UI/Bootstrap modals.
 Modern: `<dialog>` with `showModal()` or `<button command="show-modal" commandfor="id">`; close via `<form method="dialog">` or `command="close"`; `closedby`: `closerequest` (default for modal), `any` (click-outside), `none`. Non-modal panels: `<dialog popover="auto|manual">` or `dialog.show()`. Menus, tooltips, toasts are a plain `popover`, not a dialog.
 - [SHOULD] A modal needs none of `role=dialog`, `aria-modal`, focus trap, `inert` or an Esc handler, and never `show()`/`open` attribute. (DOM) `[role=dialog][aria-modal]` on a non-dialog, `dialog[open]` set by attribute; (source) `focus-trap|a11y-dialog|react-modal`, Escape `keydown`
@@ -226,7 +226,7 @@ Modern: `<dialog>` with `showModal()` or `<button command="show-modal" commandfo
 Gotchas: when unsure use rule 1 (modal), rule 2 non-blocking, rule 3 not a dialog.
 
 ### persistent-app-tours
-Pass: 4, 5, 6 · Baseline: mixed (Popover newly 2025-01-27; anchor positioning newly 2026-12-08) · Guide: ui-components/persistent-app-tours
+Step: interaction, content, accessibility · Baseline: mixed (Popover newly 2025-01-27; anchor positioning newly 2026-12-08) · Guide: ui-components/persistent-app-tours
 Legacy: coach-mark or tour libraries drawing absolutely positioned divs with JS coordinates and a dimming overlay; tours auto-opening on load and stealing focus; tooltips relying on "click here" wording.
 Modern: `popover="manual"` element (guide uses `<dialog popover="manual" aria-labelledby>`) tethered with `anchor-name`, `position-anchor`, `position-area`, with a "Got it/Next" button using `popovertargetaction="hide"`.
 - [SHOULD] `popover="manual"`, `role="dialog"` plus `aria-labelledby` the heading (redundant on `<dialog>`), content starts with a heading and stands alone (no "New feature. Click here"). (DOM) tour step not `[popover]`, `aria-labelledby` missing
@@ -239,7 +239,7 @@ Modern: `popover="manual"` element (guide uses `<dialog popover="manual" aria-la
 Gotchas: the guide contradicts itself on focus: its sample script calls `showPopover()` and `focus()` on load and its MANDATORY list says shift focus on open, while its accessibility section says never move focus on page load; treat load-time focus as a defect only for non-initial tours.
 
 ### persistent-toast-notifications
-Pass: 4, 5, 6 · Baseline: mixed (Popover newly; `ariaNotify()` newly 2026-09-14, Chrome 141, Firefox 150, Safari 27; anchor positioning newly 2026-12-08; `transition-behavior` newly) · Guide: ui-components/persistent-toast-notifications
+Step: interaction, content, accessibility · Baseline: mixed (Popover newly; `ariaNotify()` newly 2026-09-14, Chrome 141, Firefox 150, Safari 27; anchor positioning newly 2026-12-08; `transition-behavior` newly) · Guide: ui-components/persistent-toast-notifications
 Legacy: `setTimeout` auto-dismiss with no pause, toasts in a z-index container with no region or name, announced by nothing or by assertive live regions, toasts holding actions available nowhere else, toasts for critical errors.
 Modern: `popover="manual"` toasts in one consistent container `<div role="region" aria-label="Notifications">`, announced with `ariaNotify()`, dismissed by a keyboard-focusable close button with `popovertargetaction="hide"`. Prefer persistent toasts.
 - [MUST] The information must also be available by other means, not only in a vanishing toast; critical information belongs in inline banners or dialogs. WCAG 2.2.1 context. (manual) trigger a toast while focus is in a form
@@ -252,7 +252,7 @@ Modern: `popover="manual"` toasts in one consistent container `<div role="region
 - [SHOULD] Popover polyfill: feature-detect `Object.hasOwn(HTMLElement.prototype, "popover")` and load `@oddbird/popover-polyfill` only when missing (never unconditionally); use `setAttribute`, not the IDL property, before load; write `:is(:popover-open, .\:popover-open)`; hide with `@supports not selector(:popover-open)`. (source)
 
 ### navigation-drawer
-Pass: 4, 6, 7 · Baseline: mixed (scroll snap, IntersectionObserver, popover API, `inert` widely; scroll-driven animations newly 2026-10-27; `scroll-initial-target` limited, Chrome/Edge 133; `@property` newly) · Guide: ui-components/navigation-drawer
+Step: structure, interaction, accessibility · Baseline: mixed (scroll snap, IntersectionObserver, popover API, `inert` widely; scroll-driven animations newly 2026-10-27; `scroll-initial-target` limited, Chrome/Edge 133; `@property` newly) · Guide: ui-components/navigation-drawer
 Legacy: off-canvas menus moved by JS `transform` tweens, hand-written swipe code, z-index wars with a fake backdrop div, `display:none` toggles with no focus handling, no Escape or Close button.
 Modern: modal `<dialog>` with `showModal()` (drawer only) or a `role="dialog" popover="manual"` element (when it is also a sidebar). The swipe surface is a horizontal `scroll-snap-type: x mandatory` scroller with two stops; backdrop opacity comes from a scroll-driven animation of a registered `@property --drawer-backdrop`; an IntersectionObserver on the sheet decides open/closed and then calls `close()`.
 - [MUST] The dialog has an accessible name (`aria-label` or `aria-labelledby`); icon-only buttons have `aria-label`. WCAG 4.1.2. (DOM)
@@ -269,7 +269,7 @@ Modern: modal `<dialog>` with `showModal()` (drawer only) or a `role="dialog" po
 ## Menus, navigation and toolbars
 
 ### menu
-Pass: 2, 4, 6, 7 · Baseline: mixed (focusgroup limited, Chromium 150; popover, invokers, `:has` newly-widely; anchor positioning newly 2026-12-08; ToggleEvent.source newly) · Guide: ui-components/menu
+Step: structure, interaction, accessibility · Baseline: mixed (focusgroup limited, Chromium 150; popover, invokers, `:has` newly-widely; anchor positioning newly 2026-12-08; ToggleEvent.source newly) · Guide: ui-components/menu
 Legacy: `div role=menu` with hand-written roving tabindex and arrow code, `aria-haspopup` on nav link dropdowns, hover-only submenus, JS-computed popup coordinates, fragile `mouseleave` timers, `<menu>` misuse, `role=menuitem` pasted onto navigation links.
 Modern: trigger `<button commandfor command="toggle-popover" aria-haspopup="menu" aria-expanded>` immediately followed by `<div popover="auto">` holding a nested `<div focusgroup="menu nomemory" aria-labelledby="trigger">` of `<button type=button>`/`<a href>` items; submenus are `popover="auto"` after their trigger inside the parent focusgroup. Implicit anchor via `command`/`showPopover({source})`, `position-area: block-end span-inline-end`, submenu `inline-end span-block-end`, fallbacks `flip-*` then `@position-try --below`.
 - [SHOULD] The menu pattern is only for a composite widget with one tab stop and arrow keys; a short link list users Tab through is navigation: no `focusgroup`, `role=menu/menuitem` or `aria-haspopup=menu` (see navbar). (DOM) `[role=menu]` without `focusgroup`, `[role=menuitem]` on nav links
@@ -285,7 +285,7 @@ Modern: trigger `<button commandfor command="toggle-popover" aria-haspopup="menu
 Gotchas: item layout uses a fixed-size leading icon/check slot (`::before`), `.hint` span `aria-hidden` with `margin-inline-start:auto`, `[aria-checked=true]::before` specificity at least the base, no subgrid for rows, no typeahead; click on a submenu trigger toggles (accepted).
 
 ### app-menus
-Pass: 4, 6, 7 · Baseline: mixed (focusgroup limited; popover, invokers, `:has` newly-widely; anchor positioning newly 2026-12-08) · Guide: ui-components/app-menus
+Step: structure, interaction, accessibility · Baseline: mixed (focusgroup limited; popover, invokers, `:has` newly-widely; anchor positioning newly 2026-12-08) · Guide: ui-components/app-menus
 Legacy: nav bars as `<ul role=menubar>` with per-item JS, hover-only dropdowns, a row of menu buttons each its own Tab stop that claims menubar semantics, site-navigation links given `role=menu`.
 Modern: `role="menubar"` plus `aria-label` on the container of top-level triggers (direct children, each trigger immediately followed by its `popover="auto"` menu from the menu guide); roving tabindex (0 on the first, -1 on others), preview on focus via `menu.showPopover({source: trigger})`, ArrowLeft/Right between triggers, hover switching only when a menu is open.
 - [SHOULD] Menubar only for application command bars (File/Edit/View), never site navigation or a few unrelated menu buttons. (DOM) `[role=menubar]` on site nav
@@ -298,7 +298,7 @@ Modern: `role="menubar"` plus `aria-label` on the container of top-level trigger
 Gotchas: the guide's example gives `role="menuitem"` to File but not Edit, and previewing on focus can read as a context change (WCAG 3.2.1 risk); verify list: one Tab stop, arrows, hover, window focus, leaving.
 
 ### context-menu
-Pass: 4, 6, 7 · Baseline: mixed (popover newly; anchor positioning newly 2026-12-08; focusgroup limited) · Guide: ui-components/context-menu
+Step: structure, interaction, accessibility · Baseline: mixed (popover newly; anchor positioning newly 2026-12-08; focusgroup limited) · Guide: ui-components/context-menu
 Legacy: `contextmenu` handlers building positioned div menus with x/y math, right-click-only menus, one shared menu reused across items, hover-revealed "..." buttons, jQuery contextMenu plugins.
 Modern: menu content from the menu guide inside a `popover`. Right-click path: a zero-size `position:fixed` `.menu-anchor` moved to `clientX/Y`, `popover.showPopover({source: menuAnchor})`. Visible-button path: `<button command="toggle-popover" commandfor="context-menu" aria-haspopup="menu" aria-expanded aria-label="Actions for item 1">`. `position-area: block-end span-inline-end`, `position-try: flip-inline, flip-block, flip-start`. Recommended: right-click plus an always-visible button.
 - [SHOULD] Provide a visible, always-visible trigger button alongside right-click; right-click-only is acceptable only when selecting the item exposes the same actions elsewhere (e.g. a toolbar). Avoid hover or focus-only reveal (voice control, cognition). (DOM) triggers with `opacity:0` until hover
@@ -310,7 +310,7 @@ Modern: menu content from the menu guide inside a `popover`. Right-click path: a
 - [CONSIDER] No invokers: use `popovertarget` on the button instead of `command`/`commandfor` (keep `aria-haspopup="menu"` and a synced `aria-expanded`). (source)
 
 ### navbar
-Pass: 2, 4, 6, 7 · Baseline: mixed (Popover newly 2025-01-27; anchor positioning newly 2026-12-08; `@starting-style`/`transition-behavior` newly; `interpolate-size` limited, Chrome/Edge only; `content-visibility` newly) · Guide: ui-components/navbar
+Step: structure, interaction, accessibility · Baseline: mixed (Popover newly 2025-01-27; anchor positioning newly 2026-12-08; `@starting-style`/`transition-behavior` newly; `interpolate-size` limited, Chrome/Edge only; `content-visibility` newly) · Guide: ui-components/navbar
 Legacy: hamburger menus on a hard-coded breakpoint plus JS class toggle; `role="menubar"/"menu"/"menuitem"` or `aria-haspopup="menu"` on site nav; arrow-key roving in site nav; `<details>/<summary>` for nested nav; custom click-outside/Escape/focus-restore handlers; current page by colour only or a `.active` class with no `aria-current`.
 Modern: one `<nav aria-label>` for all widths. Collapsed is the default: `<button popovertarget="site-menu" popovertargetaction="toggle" aria-controls>` opens `<ul popover="auto">` anchored with `anchor-name`/`anchor()`. Script adds `is-wide` when the inline row fits (`scrollWidth <= clientWidth`), resets popover styling and removes the `popover` attribute in wide mode. Current page: `aria-current="page"` as the CSS hook.
 - [SHOULD] Links stay in normal Tab order: no `focusgroup`, menu roles or arrow handling. (source) `role="menubar"`, `role="menu"` inside `<nav>`; (manual) arrow keys should not be needed
@@ -322,7 +322,7 @@ Modern: one `<nav aria-label>` for all widths. Collapsed is the default: `<butto
 - [CONSIDER] Popover polyfill `@oddbird/popover-polyfill` only when `popover` is missing on `HTMLElement.prototype`; `:is(:popover-open, .\:popover-open)`; no-JS must still work (no `no-js` class). Anchor fallback: an absolute `inset-block-start` before the `anchor()` declaration, no `@supports`. Logical properties and `dvw/dvh`. (source)
 
 ### breadcrumbs
-Pass: 2, 3, 6 · Baseline: mixed (`corner-shape`, `border-shape` limited, Chromium-only; `sibling-index()` newly 2026-08-18) · Guide: ui-components/breadcrumbs
+Step: structure, visual, accessibility · Baseline: mixed (`corner-shape`, `border-shape` limited, Chromium-only; `sibling-index()` newly 2026-08-18) · Guide: ui-components/breadcrumbs
 Legacy: `<div>`/`<ul>` trails with literal "/" or ">" text separators, the current page as plain text, no `nav` label, pill trails without separators, chevron `<img>`.
 Modern: `<nav aria-label="Breadcrumbs"><ol><li><a>`; last item `<a aria-current="page">`; separator by CSS `li + li::before{content:"/" / ""}` (empty alt hides it from AT); flex wrap plus gap on the `ol`.
 - [SHOULD] Use `nav` with a unique `aria-label` per landmark, `ol` (order is hierarchy) and `aria-current="page"` on the last item; separators are CSS, not text nodes. (DOM) `nav` without `aria-label`, `ul` trail, `<span>/</span>` in `li`, last item lacking `aria-current`
@@ -335,7 +335,7 @@ Modern: `<nav aria-label="Breadcrumbs"><ol><li><a>`; last item `<a aria-current=
 - [CONSIDER] A sibling menu is a separate button, never inside the `<a>`; trails longer than 3 collapse the middle, keep first plus last two, full trail without JS; never truncate the current page. (manual)
 
 ### tabs
-Pass: 2, 3, 4, 6 · Baseline: limited (focusgroup Chrome 150, Edge 150; `hidden="until-found"` no Safari; `interpolate-size` limited; scroll-driven animations newly) · Guide: ui-components/tabs
+Step: structure, visual, interaction, accessibility · Baseline: limited (focusgroup Chrome 150, Edge 150; `hidden="until-found"` no Safari; `interpolate-size` limited; scroll-driven animations newly) · Guide: ui-components/tabs
 Legacy: hand-rolled roving tabindex or `aria-activedescendant`, `aria-controls` on every tab, `display:none` panels (not findable), wrapped multi-row tabs, selected tab shown by colour only or by padding/font-weight shifts, tabs used for page navigation.
 Modern: `<div focusgroup="tablist" aria-label>` of `<button type="button" aria-selected>` (roles assigned automatically); `role="tabpanel"` with `aria-labelledby` the tab; inactive panels `hidden="until-found"`, `tabindex=0` on the visible panel if it has no focusable content; sync with `beforematch`.
 - [MUST] The selected tab is not shown by colour alone (underline via `::after` border, not box-shadow or background, which forced colours strips) and has `aria-selected="true"`; roles are correct. WCAG 1.4.1, 4.1.2. (screenshot) selected tab differs only by hue
@@ -347,7 +347,7 @@ Modern: `<div focusgroup="tablist" aria-label>` of `<button type="button" aria-s
 Gotchas: no fade or shadow without scroll-driven animations falls back to `background-attachment: local` shadows or IntersectionObserver sentinels; focusgroup assigns tab roles but the panel still needs a manual `role="tabpanel"`.
 
 ### toolbar
-Pass: 2, 3, 4, 6 · Baseline: limited (focusgroup Chrome 150, Edge 150; Interest invokers Chrome/Edge 149; `popover="hint"` newly 2026-12-14, Safari 27.3; Popover newly; `position-area` newly 2026-12-08 with anchor positioning; Clipboard writeText widely) · Guide: ui-components/toolbar
+Step: structure, visual, interaction, accessibility · Baseline: limited (focusgroup Chrome 150, Edge 150; Interest invokers Chrome/Edge 149; `popover="hint"` newly 2026-12-14, Safari 27.3; Popover newly; `position-area` newly 2026-12-08 with anchor positioning; Clipboard writeText widely) · Guide: ui-components/toolbar
 Legacy: a row of icon buttons in a `<div>` with every button in the tab order, hand-rolled roving tabindex, unlabeled icon-only buttons, `disabled` buttons dropping out of arrow nav, toggles whose label changes, custom JS tooltips.
 Modern: `role="toolbar"` plus `aria-label` (plus `focusgroup="toolbar wrap"`) with one tab stop; `role="group"` plus a label per cluster; `role="separator" aria-orientation="vertical"`; `<button type="button">`; `aria-pressed` toggles; tooltips via `title` upgraded to `interestfor` plus `popover="hint"` only where supported.
 - [MUST] The container has a role and a name; icon-only buttons have `aria-label` (a tooltip does not replace it); decorative icons `aria-hidden` and `currentColor`, or CSS mask with `forced-color-adjust: none`. WCAG 4.1.2. (DOM) icon button lacking an accessible name
@@ -363,7 +363,7 @@ Modern: `role="toolbar"` plus `aria-label` (plus `focusgroup="toolbar wrap"`) wi
 Gotchas: `title` as the baseline tooltip is unreachable by keyboard or touch (WCAG 1.4.13 not mentioned in the guide).
 
 ### stack-drill-down
-Pass: 2, 4, 6, 7 · Baseline: mixed (scroll snap, IntersectionObserver, `inert` widely; `scrollsnapchange` limited, Chrome/Edge 129; scroll-driven animations newly 2026-10-27) · Guide: ui-components/stack-drill-down
+Step: structure, interaction, accessibility · Baseline: mixed (scroll snap, IntersectionObserver, `inert` widely; `scrollsnapchange` limited, Chrome/Edge 129; scroll-driven animations newly 2026-10-27) · Guide: ui-components/stack-drill-down
 Legacy: mobile-style push navigation with JS transform tweens and touch code; SPA drill-downs that do not push history, break OS Back or leave hidden prior screens focusable.
 Modern: a horizontal `scroll-snap-type: x mandatory` grid where each view is one snap stop (`scroll-snap-stop: always`); `scrollsnapchange` is the single source of truth (updates `inert`, focus, pruning, history); `pushState`/`popstate` sync; optional `view(inline)` parallax on an inner wrapper.
 - [MUST] `inert` on every non-current view, or focus and AT reach views behind the parallax. WCAG 2.4.3 (SC unverified against the guide, which cites none; 2.1.1 does not describe focus reaching hidden views). (DOM) hidden or offscreen views without `[inert]`; (manual) Tab reaching offscreen screens
@@ -376,7 +376,7 @@ Modern: a horizontal `scroll-snap-type: x mandatory` grid where each view is one
 ## Content components and inputs
 
 ### accordion
-Pass: 2, 4, 6 · Baseline: mixed (`details[name]`, `::details-content`, invokers newly; `interpolate-size`, `hidden="until-found"` limited) · Guide: ui-components/accordion
+Step: structure, interaction, accessibility · Baseline: mixed (`details[name]`, `::details-content`, invokers newly; `interpolate-size`, `hidden="until-found"` limited) · Guide: ui-components/accordion
 Legacy: div/button accordions with JS toggling, `aria-expanded` plus `max-height` hacks, jQuery `slideToggle`, roving tabindex or arrow-key handlers on triggers, headings inside `<summary>`.
 Modern: adjacent `<details>/<summary>` items in a named `<section aria-labelledby>`; exclusive = same `name` on each `details`. Animate `details::details-content` `block-size` 0 to auto via `interpolate-size: allow-keywords`, `transition: block-size, content-visibility, display` with `transition-behavior: allow-discrete`, `overflow: clip`, `contain: layout`, all inside `prefers-reduced-motion: no-preference`.
 - [SHOULD] No headings inside `<summary>` (JAWS and TalkBack expose summary as a button and drop the heading). If each item needs a heading for navigation, build a custom accordion: `h3 > button`, the content div after it, `hidden="until-found"`. (DOM) `summary h1, summary h2, summary h3, summary h4`; (source) `summary > h`
@@ -389,7 +389,7 @@ Modern: adjacent `<details>/<summary>` items in a named `<section aria-labelledb
 - [CONSIDER] Without `interpolate-size` (Firefox/Safari) it opens instantly, which is acceptable; without `transition-behavior` content hides at collapse start. `hidden="until-found"` in Safari acts as plain hidden (not findable); `beforematch` must update `aria-expanded`. Closed content is findable (`content-visibility:hidden`); to exclude, `::details-content{display:none}` and `@starting-style{block-size:0}`. Exclusive fallback when `name` is unsupported: `Object.hasOwn(HTMLDetailsElement.prototype,"name")`. (source)
 
 ### card
-Pass: 2, 4, 6 · Baseline: mixed (subgrid, container queries, `:has` widely/newly) · Guide: ui-components/card
+Step: structure, interaction, accessibility · Baseline: mixed (subgrid, container queries, `:has` widely/newly) · Guide: ui-components/card
 Legacy: `<div class="card">` with `onclick` navigation, whole-card `<a>` wrapping buttons or links, `.card__body/.card__header` wrapper soup, CSS `order` re-sequencing, viewport media-query card layout, duplicate "Read more" links, `div` cards faking radio choices, border-width or padding changes on selection.
 Modern: `<article>` root; regions as direct children in order: media (img/picture/video/svg first child), header (heading, `hgroup` only with a subtitle, `header` if byline or badge), content (single p/ul/dl bare; several elements in one `div`), `footer` for independent actions. One destination: a single `<a>` wrapping the `<article>` only if no other interactive inside; otherwise stretched link `a.card-link::after{content:"";position:absolute;inset:0}` on `.card:has(a.card-link){position:relative}`. Choice cards: `<label class="card">` with a direct-child checkbox/radio and `:has(> :checked)`.
 - [MUST] No nested interactive content inside an `<a>` (invalid, breaks AT). WCAG 4.1.1 is obsolete; the failure is 4.1.2 and 2.1.1 in practice. (DOM) `a` containing `button/a/input`, `.card[onclick]`, `div.card` with `role=link`
@@ -401,7 +401,7 @@ Modern: `<article>` root; regions as direct children in order: media (img/pictur
 - [CONSIDER] A dropdown of card options uses native `<select>` with `appearance: base-select` and `::picker(select)`. (source)
 
 ### carousel
-Pass: 2, 4, 6 · Baseline: mixed (scroll snap, scroll-behavior widely; scrollend, sibling-index, scroll-driven animations newly; `overscroll-behavior` no Safari; snap events Chromium) · Guide: ui-components/carousel
+Step: structure, interaction, accessibility · Baseline: mixed (scroll snap, scroll-behavior widely; scrollend, sibling-index, scroll-driven animations newly; `overscroll-behavior` no Safari; snap events Chromium) · Guide: ui-components/carousel
 Legacy: Swiper/Slick/Owl-style JS carousels, transform-translate sliders, autoplay without controls, dots as unlabeled divs, tiny dots, colour-only active dot, cloned slides for looping.
 Modern: native scroller `overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain`, slides `flex:0 0 100%; scroll-snap-align:center`. HTML `<button>` Previous/Next (before the track in DOM) plus one named marker button per slide; `scrollBy()` to the adjacent slide, not a fixed width. Loop via CSS `order` parking on the first/last slide with `--current`, not cloning.
 - [MUST] Not in this guide (it has no autoplay): if autoplay is added, it has a pause control. WCAG 2.2.2. (manual) (source) `setInterval` autoplay
@@ -414,7 +414,7 @@ Modern: native scroller `overflow-x:auto; scroll-snap-type:x mandatory; overscro
 - [SHOULD] Delete Swiper/Slick/Owl/Flickity/Glide and `transform: translateX(-` sliders (pass 9). (source)
 
 ### checkbox
-Pass: 3, 6 · Baseline: mixed (`accent-color` limited, Safari only from 26.2; masks widely) · Guide: ui-components/checkbox
+Step: visual, accessibility · Baseline: mixed (`accent-color` limited, Safari only from 26.2; masks widely) · Guide: ui-components/checkbox
 Legacy: a hidden native checkbox plus sibling `label::before` fake box, `display:none`/`opacity:0` inputs losing focus, `outline:none`, JS-toggled `.checked` classes, image-sprite checks, 14px checkboxes, indeterminate faked with a class.
 Modern: keep the real `<input type="checkbox">` with an associated `<label>` (nested or `for`). Light touch: `accent-color` plus `inline-size:1.25em; aspect-ratio:1`. Fully custom: `appearance:none; display:inline-grid; place-content:center;` border, `::before` check drawn with `mask` (SVG data URI) on `currentColor`, `scale 0 -> 1`, `:checked` and `:indeterminate` swap `--checkbox-icon`. Indeterminate only via `el.indeterminate = true` in JS (no attribute).
 - [MUST] A visible focus indicator (`:focus-visible` outline 2px, offset 2px; never `outline:none`), ring and checked or indeterminate colour at least 3:1, and a label association. WCAG 2.4.7, 1.3.1, 1.4.11. (DOM) computed `outline-style:none` on `:focus-visible`, `labels.length === 0`, `appearance:none` boxes without a `:focus-visible` rule
@@ -426,7 +426,7 @@ Modern: keep the real `<input type="checkbox">` with an associated `<label>` (ne
 - [SHOULD] Indeterminate is `el.indeterminate = true`, not a class. (source) `.indeterminate`, `:focus {outline:0}`
 
 ### copy-button
-Pass: 4, 5, 6 · Baseline: mixed (invokers newly; `Clipboard.writeText` widely; popover newly) · Guide: ui-components/copy-button
+Step: interaction, content, accessibility · Baseline: mixed (invokers newly; `Clipboard.writeText` widely; popover newly) · Guide: ui-components/copy-button
 Legacy: per-button `onclick` wiring with `ClipboardJS` or `document.execCommand('copy')` only, bare "Copy" buttons repeated, tooltip-only feedback, disabling the button while "Copied!" shows, `display:none` until hover.
 Modern: `<button type="button" command="--copy" commandfor="snippet" aria-label="Copy CSS code">` plus a sibling `<span role="status">` bubble; one `copy()` using `navigator.clipboard.writeText` (input/textarea via `.value`, else `innerText.trim()`); listen to the `command` event in capture on `document` (`event.source` is the button, `event.target` the `commandfor` element).
 - [SHOULD] Custom commands start with `--`; `command` events do not bubble, so capture. (source)
@@ -442,7 +442,7 @@ Modern: `<button type="button" command="--copy" commandfor="snippet" aria-label=
 ## Progress and loading
 
 ### progress
-Pass: 3, 4, 6 · Baseline: mixed (`accent-color` limited, Safari 26.2; `revert-rule` newly 2026-09-14; native `<progress>` styling otherwise) · Guide: ui-components/progress
+Step: visual, interaction, accessibility · Baseline: mixed (`accent-color` limited, Safari 26.2; `revert-rule` newly 2026-09-14; native `<progress>` styling otherwise) · Guide: ui-components/progress
 Legacy: `<div class="bar"><div style="width:40%">` bars with `role="progressbar"`, a spinner where a determinate value is known, `aria-busy` plus `aria-describedby` on an unnamed div, `border-radius`/`background` on `<progress>` without `appearance:none`.
 Modern: native `<progress value max>` with a label (`<label for>`, `aria-labelledby` or `aria-label`). Light styling: `accent-color`, `inline-size`, `writing-mode: vertical-lr`, post-paint effects. Anything else needs `appearance: none` plus per-engine pseudo-elements.
 - [SHOULD] Use native `<progress>` with a name, not `[role=progressbar]` on a div; announce completion with `role="status"`/`aria-live="polite"`; no `tabindex` or `.focus()` on it; no fallback text inside `<progress>` (ignored by browsers and AT). (DOM) `[role=progressbar]` on non-`<progress>`; (source) `aria-busy` on a div
@@ -452,7 +452,7 @@ Modern: native `<progress value max>` with a label (`<label for>`, `aria-labelle
 - [SHOULD] Fill versus track contrast is sufficient (WCAG 1.4.11); prefer spinners for most indeterminate waits and an indeterminate bar only when about to become determinate; use a ring when space is tight. (screenshot) low track/fill contrast
 
 ### progress-ring
-Pass: 3, 6 · Baseline: limited (`@property` newly 2024-07-09; `background-clip: border-area` Chrome 150, Edge 150, Safari 18.2, no Firefox; `attr()` with `type()` Chrome 133, Firefox 155, no Safari) · Guide: ui-components/progress-ring
+Step: visual, accessibility · Baseline: limited (`@property` newly 2024-07-09; `background-clip: border-area` Chrome 150, Edge 150, Safari 18.2, no Firefox; `attr()` with `type()` Chrome 133, Firefox 155, no Safari) · Guide: ui-components/progress-ring
 Legacy: SVG `<circle stroke-dasharray>` rings with `role="progressbar"` and hand-made `aria-valuenow`, canvas rings, divs with percent text and no progress semantics.
 Modern: native `<progress value max aria-label>` styled as a ring: `conic-gradient(fill calc(var(--value)*1%), track 0)` with `background-clip: border-area` and a transparent border for thickness, `--value: attr(value type(<number>))`, `@property --value` for smooth transition.
 - [SHOULD] Native semantics over ARIA: a circular indicator that is not a `<progress>` is the defect. (DOM) (source) `stroke-dasharray`/`stroke-dashoffset` rings, `role="progressbar"` on divs
@@ -462,7 +462,7 @@ Modern: native `<progress value max aria-label>` styled as a ring: `conic-gradie
 - [SHOULD] Transition `--value` 0s by default and 0.4s only under `prefers-reduced-motion: no-preference`; without `@property` the ring just jumps (acceptable); without `attr()` a MutationObserver copies `value` into `--value`; the `attr(value)` formula assumes `max=100`; optional success state `progress[value="100"]`. (source)
 
 ### spinner
-Pass: 3, 4, 6 · Baseline: limited (`@property` newly; `background-clip: border-area` Chrome 150, Safari 18.2, no Firefox) · Guide: ui-components/spinner
+Step: visual, interaction, accessibility · Baseline: limited (`@property` newly; `background-clip: border-area` Chrome 150, Safari 18.2, no Firefox) · Guide: ui-components/spinner
 Legacy: GIF/SVG/CSS-border spinners in a bare `<div>` with no role or name, spinners that keep spinning fast under reduced motion, a spinner for a known-duration task.
 Modern: `<progress aria-label="Loading" class="loading-spinner">` with no `value` (indeterminate), drawn with a `conic-gradient` trail, `background-clip: border-area`, `rotate: 1turn` keyframes.
 - [SHOULD] A semantic loading indicator has a role and a name: `<progress>` with `aria-label`, not an anonymous animated div; use progress-ring for determinate work. (DOM) animated indicator with no `role=progressbar`/name; (source) `@keyframes spin` on a div with `border-top-color`, `.loader`/`.spinner`

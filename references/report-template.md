@@ -1,9 +1,5 @@
 # Report: what you write by hand
 
-<!-- contents -->
-Contents: Sent in the redteam step · Added after the report · Directions · By hand
-<!-- /contents -->
-
 `loupe review report` renders the report from the ledger: findings with Impact and Basis taken from each check, Trust, Coverage, Unverified and the Offer. This file covers only what a reviewer writes, plus the whole format for a review run without the engine.
 
 ## Sent in the redteam step

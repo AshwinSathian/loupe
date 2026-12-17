@@ -4,7 +4,7 @@ Contents: Why this pass exists · The procedure · No brand direction · Theming
 
 
 Covers: the distinctiveness procedure: whether a product has its own point of view on top of its platform's base, the brand tests, the no-brand direction path, "make it feel like X", and how to detect defaults in code.
-Loaded by: distinctiveness, red team (identity reworks), enhancements
+Loaded by: distinctiveness, redteam (identity reworks), enhancements
 Snapshot: 2026-10-23 (theming rules added 2026-10-26)
 Digest numbers are provenance only; do not load them during a review.
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste' and carries no label.
@@ -28,7 +28,7 @@ Convergence tells: see references/slop-catalog.md.
 **Intent**: runs after every Apple-grounded pass. It cannot override an Apple finding, and every fix it proposes must be buildable with HIG-conformant components. The profile's `direction` is the yardstick; if there is none, run the no-brand path first. The profile's `register` (utilitarian or expressive) sets what counts toward the budgets in steps 5, 6 and 10. M3 Expressive's own research says banking may need established patterns and that a strong minority preferred calmer designs (references/augment/platform-systems.md), so in `register: utilitarian` identity may live entirely in behaviour, voice and layout, and zero visual delight is a valid outcome, never a finding.
 
 **Checks**
-1. **Gate.** For any flow with an unresolved Blocker or Major from passes 2 to 7, hold all pleasure-tier findings for that flow and list them after the fix.
+1. **Gate.** For any flow with an unresolved Blocker or Major from the earlier steps, hold all pleasure-tier findings for that flow and list them after the fix.
 - [Taste] No pleasure-tier finding on a flow that still has a functional, reliable or usable defect. Report order follows Walter's pyramid.
 - [Taste] Never accept aesthetics as compensation for a usability defect; when a team defends an expressive choice that costs legibility, target size or contrast, cite Tuch 2012 and require the Apple fix first.
 2. **Find the authored point of view.** Read the profile, then look for design principles, brand guidelines, a voice and tone doc, DESIGN.md, a token file with named brand tokens, custom fonts, custom symbols, alternate app icons, sound files, Rive or Lottie files. Ask the user only for what is missing.

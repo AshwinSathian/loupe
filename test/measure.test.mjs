@@ -67,10 +67,10 @@ test("defaults: Inter stack and backdrop-filter in main flagged", async () => {
   assert.match(tells, /backdrop-filter/);
 });
 
-test("huge table: 5000 cells -> sampled true, contrast.length <= 400", async () => {
+test("huge table: 5000 cells -> sampled true, contrast.length <= 2000", async () => {
   const r = await measure("huge-table");
   assert.equal(r.sampled, true);
-  assert.ok(r.contrast.length <= 400);
+  assert.ok(r.contrast.length <= 2000);
 });
 
 const tells = (r) => r.defaults.map((d) => `${d.tell} :: ${d.evidence}`).join("\n");
@@ -328,12 +328,14 @@ test("contrast: group opacity blends the composited group over what is beneath",
   assert.equal(by(c, "#inner").ratio, 3.98);
 });
 
-test("contrast/targets: off-screen, aria-hidden and inert content is skipped and counted", async () => {
+test("contrast/targets: off-screen and inert content is skipped and counted; visible aria-hidden text is measured", async () => {
   const r = await measure("offscreen");
   assert.equal(by(r.contrast, "#on").status, "fail");
-  for (const id of ["#slide", "#ah", "#in", "#vh"]) assert.equal(by(r.contrast, id), undefined, id);
+  // WCAG 1.4.3 is about what is seen: aria-hidden text on screen still needs contrast.
+  assert.equal(by(r.contrast, "#ah").status, "fail");
+  for (const id of ["#slide", "#in", "#vh"]) assert.equal(by(r.contrast, id), undefined, id);
   for (const id of ["#slidebtn", "#inbtn"]) assert.equal(by(r.targets, id), undefined, id);
-  assert.ok(r.skipped.offscreen >= 1 && r.skipped.hidden >= 2, JSON.stringify(r.skipped));
+  assert.ok(r.skipped.offscreen >= 1 && r.skipped.hidden >= 1, JSON.stringify(r.skipped));
 });
 
 test("shadow DOM: open roots measured; roots and iframes counted", async () => {
@@ -383,4 +385,105 @@ test("contrast: thresholds use the unrounded ratio (4.496:1 fails and shows 4.49
   const e = by((await measure("threshold")).contrast, "#edge");
   assert.equal(e.status, "fail");
   assert.equal(e.ratio, 4.49);
+});
+
+// ---- loupe 3 engine fixes (test/fixtures/engine) ----
+async function fx(name, scheme = "light") {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.setContent(read(`./fixtures/engine/${name}.html`));
+  const r = await page.evaluate(`(${src()})()`);
+  await page.emulateMedia({ colorScheme: null });
+  return r;
+}
+const byText = (list, t) => list.find((x) => x.text.includes(t));
+
+test("contrast: composites over the real canvas under color-scheme, not white", async () => {
+  assert.equal(byText((await fx("colorscheme-dark")).contrast, "Default CanvasText").status, "ok");
+  const r = await fx("dark-system", "dark");
+  assert.equal(byText(r.contrast, "System colours").status, "ok");
+  const line = byText(r.contrast, "A #333 line");
+  assert.equal(line.status, "fail");
+  assert.equal(line.bg, "#121212");
+});
+
+test("contrast: layers the ancestor chain cannot see are unmeasurable, never a verdict, on or off screen", async () => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const hero = (await fx("below-fold-hero")).contrast;
+  for (const t of ["Above fold", "Below fold: white", "Below fold: #ddd"]) assert.equal(byText(hero, t).status, "unmeasurable", t);
+  assert.equal(byText(hero, "Below fold: white").reason, "overlapping layer");
+  const pseudo = (await fx("pseudo-overlay")).contrast;
+  assert.equal(byText(pseudo, "#555").reason, "pseudo-element layer");
+  assert.equal(byText(pseudo, "#444").reason, "inset shadow");
+  const out = (await fx("outside-parent")).contrast;
+  for (const t of ["Badge", "Translated"]) assert.equal(byText(out, t).reason, "outside its background", t);
+});
+
+test("contrast: form values, placeholders, SVG fill, content-visibility:auto and shadow-root text are measured", async () => {
+  const form = (await fx("placeholder-input")).contrast;
+  for (const [t, fg] of [["Email address", "rgb(221, 221, 221)"], ["value text #ccc", "rgb(204, 204, 204)"], ["Submit #eee", "rgb(238, 238, 238)"], ["option #ddd", "rgb(221, 221, 221)"]]) {
+    const row = byText(form, t);
+    assert.equal(row && row.status, "fail", t);
+    assert.equal(row.fg, fg, t);
+    assert.equal(row.node, -1, t);
+  }
+  const svg = byText((await fx("svg-text")).contrast, "SVG text");
+  assert.equal(svg.status, "fail");
+  assert.equal(svg.ratio, 1.16);
+  const cv = await fx("cv-auto");
+  assert.equal(byText(cv.contrast, "content-visibility").status, "fail");
+  assert.equal(cv.targets.filter((t) => t.under24).length, 2);
+  const lbl = await fx("disabled-labels");
+  assert.equal(byText(lbl.contrast, "straight in a shadow root").status, "fail");
+});
+
+test("contrast: rendered size decides large text; a faint smoothing text-shadow does not exempt text", async () => {
+  const c = (await fx("scale-text")).contrast;
+  for (const t of ["scaled to 12px", "zoom .5"]) { const row = byText(c, t); assert.equal(row.large, false, t); assert.equal(row.status, "fail", t); assert.equal(row.size, 12, t); }
+  const b = (await fx("backgrounds")).contrast;
+  assert.equal(byText(b, "Light text with the smoothing").status, "fail");
+  assert.equal(byText(b, "Dark text with the smoothing").status, "ok");
+  assert.equal(byText(b, "Some text with a halo").reason, "text-shadow");
+  assert.equal(byText(b, "Gradient text").status, "unmeasurable");
+});
+
+test("disabled: aria-disabled exempts widgets only; labels of disabled controls are exempt; symbols and sr-only text are not text to measure", async () => {
+  const w = await fx("aria-disabled-wrapper");
+  assert.equal(byText(w.contrast, "inside a main").disabled, false);
+  assert.equal(byText(w.contrast, "inside a main").status, "fail");
+  assert.equal(w.targets.find((t) => t.label === "tiny").disabled, false);
+  assert.equal(byText(w.contrast, "sr-only"), undefined);
+  // A group is a widget container: aria-disabled on it disables what it holds (ACT afw4f7).
+  assert.equal(byText(w.contrast, "disabled group").disabled, true);
+  const ah = byText(w.contrast, "aria-hidden visual");
+  assert.equal(ah.status, "fail");
+  assert.equal(ah.ariaHidden, true);
+  assert.equal(byText(w.contrast, "inside a main").ariaHidden, undefined);
+  const l = await fx("disabled-labels");
+  assert.equal(byText(l.contrast, "My name").disabled, true);
+  assert.equal(byText(l.contrast, "pet's name").disabled, true);
+  assert.equal(byText(l.contrast, "----"), undefined);
+  assert.equal(byText(l.contrast, "Real grey").disabled, false);
+  const sr = await fx("sr-only");
+  assert.equal(byText(sr.contrast, "sr-only"), undefined);
+  assert.equal(byText(sr.contrast, "Visible text").status, "ok");
+});
+
+test("contrast: text stacked on other text (the same words in two layers) is unmeasurable, not a fail", async () => {
+  const c = (await fx("stacked-text")).contrast;
+  assert.equal(byText(c, "lime copy").status, "unmeasurable");
+  assert.equal(byText(c, "lime copy").reason, "overlapping text");
+  assert.equal(byText(c, "dark copy").reason, "overlapping text");
+  // A positioned inline span inside a paragraph is not a separate layer of text.
+  assert.equal(byText(c, "Plain #bbb").status, "fail");
+  assert.equal(byText(c, "positioned span").status, "fail");
+});
+
+test("contrast: rows carry what pixel checks and stable ids need", async () => {
+  const c = (await fx("backgrounds")).contrast;
+  const row = byText(c, "Grey text on a white");
+  assert.equal(row.reason, "background image");
+  assert.equal(row.fgHex, "#aaaaaa");
+  assert.equal(row.alpha, 1);
+  assert.equal(row.node, 0);
+  assert.equal(byText(c, "Dark text with the smoothing").solid, true);
 });

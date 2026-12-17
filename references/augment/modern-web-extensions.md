@@ -5,7 +5,7 @@ Contents: Popup, side panel and toolbar surfaces · Injected and in-page UI · P
 <!-- /contents -->
 
 Covers: 23 guides on Manifest V3 browser-extension surfaces (popup, side panel, context menu, omnibox, icons, DevTools panel, injected UI), the extension rules a UI reviewer can check, and Chrome Web Store listing and privacy readiness.
-Loaded by: structure, content, accessibility, platform fit (only when the review target is a browser extension)
+Loaded by: structure, content, accessibility (only when the review target is a browser extension)
 Snapshot: 2026-11-30 (Modern Web Guidance skill version 2026_11_16-268fb9ea)
 Source: Modern Web Guidance, https://github.com/GoogleChrome/modern-web-guidance, copyright Google, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); parts derived from MDN Web Docs, W3C, WHATWG and IETF material. Summarised and modified by loupe; the source guides hold the authoritative text and code.
 Tags: [MUST] only where breaking the rule is a WCAG A/AA failure or a security hole the guide states; [SHOULD] the guide's preferred or required modern practice; [CONSIDER] optional or progressive enhancement; [Taste] never used here. Lines carry no Apple label: in reports a check shows Research, except WCAG-backed ones, which show Web. Test tags: (DOM) rendered DOM or computed style, (source) grep-able in source, (screenshot), (manual). A legacy pattern that works and breaks no rule is Minor at most; MWG alone never makes a Blocker.
@@ -15,7 +15,7 @@ None of these guides states a web Baseline status. Every API here is Chrome-only
 ## Popup, side panel and toolbar surfaces
 
 ### popup-ui
-Pass: 2, 4, 7 · Baseline: limited (Chrome-only MV3 `action`) · Guide: extensions/popup-ui
+Step: structure, interaction · Baseline: limited (Chrome-only MV3 `action`) · Guide: extensions/popup-ui
 Legacy: popup with inline `<script>` or `onclick=""`; fixed oversized popup; state held in JS variables or `localStorage`; `default_popup` plus an `action.onClicked` handler that never fires.
 Modern: `action.default_popup` with an external script bound by `addEventListener`; size set by CSS on html/body (max 800x600); form state saved to `chrome.storage` and restored on `DOMContentLoaded`.
 - [SHOULD] No inline `<script>` and no inline handlers in the popup page (CSP blocks them; the popup is dead, not just untidy). (source) `onclick=`, `<script>` without `src`.
@@ -25,7 +25,7 @@ Modern: `action.default_popup` with an external script bound by `addEventListene
 Gotchas: `localStorage` works in a popup but `chrome.storage` is the guide's choice because it is shared across contexts.
 
 ### side-panel
-Pass: 2, 4, 7 · Baseline: limited (Chrome-only `sidePanel`) · Guide: extensions/side-panel
+Step: structure, interaction · Baseline: limited (Chrome-only `sidePanel`) · Guide: extensions/side-panel
 Legacy: `side_panel` declared with no way to open it; a popup used for long-lived reading or work; the wrong property `openPanelOnActionIconClick`.
 Modern: `permissions:["sidePanel"]`, `side_panel.default_path`, and an explicit trigger: `chrome.sidePanel.open({windowId})` from `action.onClicked`, a context menu or a `commands` shortcut, or `chrome.sidePanel.setPanelBehavior({openPanelOnActionClick:true})`. Per-tab content via `setOptions({tabId,path,enabled})`.
 - [SHOULD] A side panel definition alone does not make it openable; find the trigger. If none exists the panel is unreachable. (source) `side_panel` without `sidePanel.open` or `setPanelBehavior`; (manual) try to open it from the toolbar.
@@ -37,7 +37,7 @@ Modern: `permissions:["sidePanel"]`, `side_panel.default_path`, and an explicit 
 Gotchas: see overrides for the guide's contradictory `activeTab` sentence.
 
 ### context-menus
-Pass: 4, 5, 7 · Baseline: limited (Chrome-only; the `tab` context needs Chrome M150+) · Guide: extensions/context-menus
+Step: structure, interaction, content · Baseline: limited (Chrome-only; the `tab` context needs Chrome M150+) · Guide: extensions/context-menus
 Legacy: menu items that act silently; generic titles; no `contexts` so the item shows everywhere; menus created at every service worker start.
 Modern: `contextMenus` permission; `chrome.contextMenus.create({id,title,contexts})` inside `runtime.onInstalled`; handle in `contextMenus.onClicked` by `info.menuItemId`; `%s` in the title for selected text, `parentId` for submenus.
 - [SHOULD] Every menu action confirms itself (notification, badge flash or injected toast); a silent save or copy is a defect. (manual) trigger each item.
@@ -47,7 +47,7 @@ Modern: `contextMenus` permission; `chrome.contextMenus.create({id,title,context
 - [CONSIDER] Titles use `%s` for the selection so the label names what will be acted on. (manual)
 
 ### omnibox
-Pass: 4, 5 · Baseline: limited (Chrome-only) · Guide: extensions/omnibox
+Step: interaction, content · Baseline: limited (Chrome-only) · Guide: extensions/omnibox
 Legacy: plain unstyled suggestion text; no default suggestion hint; blind `startsWith('http')` navigation.
 Modern: manifest `omnibox.keyword`; `omnibox.onInputChanged` calls `suggest([{content,description}])`; `onInputEntered(text, disposition)` handles `currentTab`, `newForegroundTab`, `newBackgroundTab`; `setDefaultSuggestion({description})`.
 - [CONSIDER] A default suggestion hint tells the user what Enter will do. (manual) type the keyword and Space.
@@ -56,7 +56,7 @@ Modern: manifest `omnibox.keyword`; `omnibox.onInputChanged` calls `suggest([{co
 Gotchas: any API used needs `host_permissions`; accepting a suggestion grants `activeTab`.
 
 ### icons
-Pass: 3, 8 · Baseline: limited (manifest icon rules, Chrome) · Guide: extensions/icons
+Step: visual, distinctiveness · Baseline: limited (manifest icon rules, Chrome) · Guide: extensions/icons
 Legacy: one PNG reused for 16, 48 and 128; manifest paths to files that do not exist; SVG shipped as store icon; letter-in-rounded-square placeholder left in a published extension.
 Modern: separate PNGs at exact pixel dimensions in `icons` and `action.default_icon` (16, 48, 128), or omit icons so Chrome shows its default puzzle-piece.
 - [SHOULD] Each declared file exists and matches its declared size; a missing referenced file breaks the extension, so omitting is better than referencing. (source) manifest paths vs files and pixel dimensions.
@@ -65,7 +65,7 @@ Modern: separate PNGs at exact pixel dimensions in `icons` and `action.default_i
 - [CONSIDER] The 16 px toolbar icon is legible and is a brand mark, not the guide's generated placeholder (blue `#4688F1` rounded square with a letter). (screenshot)
 
 ### devtools
-Pass: 2, 7 · Baseline: limited (Chrome-only) · Guide: extensions/devtools
+Step: structure · Baseline: limited (Chrome-only) · Guide: extensions/devtools
 Legacy: a DevTools panel that loads a 404 because the path is wrong.
 Modern: a `devtools_page` HTML creates panels with `chrome.devtools.panels.create(title, iconPath, panelHtmlPath, cb)`; the panel is a normal extension page.
 - [SHOULD] The `panels.create` path is relative to the extension root, not to the devtools script; the guide calls this the most common DevTools extension bug. (source) third argument.
@@ -75,7 +75,7 @@ Modern: a `devtools_page` HTML creates panels with `chrome.devtools.panels.creat
 ## Injected and in-page UI
 
 ### content-scripts
-Pass: 2, 3, 4 · Baseline: limited (Chrome-only; `scheduler.yield` is not universal and the guide guards it) · Guide: extensions/content-scripts
+Step: structure, visual, interaction · Baseline: limited (Chrome-only; `scheduler.yield` is not universal and the guide guards it) · Guide: extensions/content-scripts
 Legacy: injected UI that clobbers or inherits page styles; un-namespaced classes; regex over `innerHTML`; synchronous highlighting of hundreds of nodes; assuming the page is ready.
 Modern: static `content_scripts` (`matches`, `js`, `css`, `run_at`) or `chrome.scripting.executeScript`; batch DOM work with `requestAnimationFrame` and `scheduler.yield()`; `MutationObserver` for SPAs; namespaced classes (e.g. `myext-highlight`) or Shadow DOM; `TreeWalker` or `createNodeIterator` for text search.
 - [SHOULD] Injected elements use a namespaced class or a shadow root so they neither break nor inherit the host page. (DOM) injected nodes without either.
@@ -86,7 +86,7 @@ Modern: static `content_scripts` (`matches`, `js`, `css`, `run_at`) or `chrome.s
 Gotchas: `return true` in a listener is needed only for async `sendResponse`; listeners persist until the context is destroyed.
 
 ### user-scripts
-Pass: 4, 5, 9 · Baseline: limited (Chrome 120+; `execute` 135+; multiple worlds 133+; toggle 138+) · Guide: extensions/user-scripts
+Step: interaction, content, redteam · Baseline: limited (Chrome 120+; `execute` 135+; multiple worlds 133+; toggle 138+) · Guide: extensions/user-scripts
 Legacy: a script manager that crashes without the "Allow User Scripts" toggle; scripts lost on update; `onMessage` used for user-script messages.
 Modern: `userScripts` permission plus `host_permissions`; guard `chrome.userScripts` access; register, update and unregister; restore from `chrome.storage` on `onInstalled` with reason `update`; `configureWorld({messaging:true})` and listen on `runtime.onUserScriptMessage` or `onUserScriptConnect`.
 - [SHOULD] When user scripts are unavailable, the UI shows a warning that says how to enable them and hides the main controls; Chrome before 138 needs Developer mode, 138+ the per-extension "Allow User Scripts" toggle, and property access throws otherwise. (manual) install without the toggle.
@@ -96,7 +96,7 @@ Modern: `userScripts` permission plus `host_permissions`; guard `chrome.userScri
 - [CONSIDER] Default world `USER_SCRIPT` (isolated, CSP-exempt); `MAIN` only when needed; guard `execute` (Chrome 135+) with `typeof`. Absence of any of these is not a defect. (source)
 
 ### prompt-api
-Pass: 4, 5 · Baseline: limited (`LanguageModel` Chrome 138+; model availability varies by device) · Guide: extensions/prompt-api
+Step: interaction, content · Baseline: limited (`LanguageModel` Chrome 138+; model availability varies by device) · Guide: extensions/prompt-api
 Legacy: `self.ai.languageModel.create()` and the `aiLanguageModelOriginTrial` permission; UI that never handles an unavailable model.
 Modern: `LanguageModel.create({...})` works in every extension context with no extra permission; extensions also get `LanguageModel.params()` (defaultTopK 3, maxTopK 128, defaultTemperature 1, maxTemperature 2).
 - [SHOULD] The removed origin-trial surface (`self.ai`, `aiLanguageModelOriginTrial`) is gone. Present is the defect. (source)
@@ -106,7 +106,7 @@ Modern: `LanguageModel.create({...})` works in every extension context with no e
 Gotchas: the guide's side-panel example uses `tabs` plus `host_permissions`, not `activeTab`.
 
 ### media-capture
-Pass: 4 · Baseline: limited (Chrome-only) · Guide: extensions/media-capture
+Step: interaction · Baseline: limited (Chrome-only) · Guide: extensions/media-capture
 Legacy: a record button with no state feedback; a double click starting two captures; a boolean `isRecording` global.
 Modern: `tabCapture.getMediaStreamId()` in the service worker, then `getUserMedia` with `chromeMediaSource:'tab'` in an offscreen document; `desktopCapture.chooseDesktopMedia(sources, tab, cb)` only when the user must pick a source; state machine idle, starting, recording, stopping, idle in `chrome.storage.session`; badge `REC` in red.
 - [SHOULD] Recording shows state: a `REC` badge in red while recording, cleared when idle. (DOM) badge text and colour.
@@ -118,7 +118,7 @@ Gotchas: offscreen documents cannot call `chrome.downloads` (send a blob URL to 
 ## Permissions and code safety
 
 ### permissions
-Pass: 7, 9 · Baseline: limited (Chrome-only) · Guide: extensions/permissions
+Step: structure, redteam · Baseline: limited (Chrome-only) · Guide: extensions/permissions
 Legacy: `<all_urls>` by default; `tabs` plus `<all_urls>` where `activeTab` suffices; `permissions.request()` called after an await.
 Modern: `permissions` (APIs) and `host_permissions` (origins) are separate keys; scope hosts narrowly; use `optional_permissions` with `permissions.request`, `contains` and `remove`.
 - [SHOULD] Hosts are scoped to named origins; `<all_urls>` needs a stated reason, and broad hosts draw extra store review. (source) manifest.
@@ -129,7 +129,7 @@ Modern: `permissions` (APIs) and `host_permissions` (origins) are separate keys;
 Gotchas: the least-privilege rule trades against side-panel page reading (see overrides).
 
 ### csp-sandbox
-Pass: 9 · Baseline: limited (Chrome extension CSP) · Guide: extensions/csp-sandbox
+Step: redteam · Baseline: limited (Chrome extension CSP) · Guide: extensions/csp-sandbox
 Legacy: inline scripts and handlers, `eval`, `new Function`, `javascript:` URLs in extension pages; remote CDN scripts; `iframe.contentDocument.write`.
 Modern: the extension CSP cannot be relaxed; run dynamic code in a manifest `sandbox.pages` iframe over `postMessage`; bundle libraries rather than loading remote scripts.
 - [SHOULD] No remote code, `eval`, `new Function`, `setTimeout` with a string or `javascript:` URL in privileged extension pages; the extension CSP blocks them, so the code is dead rather than a stated security hole. (source) `eval(`, `new Function`, `<script src="https://`.
@@ -141,43 +141,43 @@ Gotchas: delete the script or CDN dependency where a bundled copy works.
 ## Background and plumbing (not UI reviews)
 
 ### tab-management
-Pass: none · Baseline: limited (Chrome-only) · Guide: extensions/tab-management
+Step: none · Baseline: limited (Chrome-only) · Guide: extensions/tab-management
 Legacy: `chrome.windows.query`; reading `tab.url` without the `tabs` permission.
 Modern: `chrome.tabs.query/create/update/remove/move/reload`, `chrome.tabs.group` with `chrome.tabGroups.update({title,color,collapsed})`; windows via `getAll`, `getLastFocused`, `getCurrent`, `get` with `{populate:true}`; group colours grey, blue, red, yellow, green, pink, purple, cyan, orange.
 Not reviewed: tab and window API plumbing, not visible UI.
 
 ### storage
-Pass: none · Baseline: limited (Chrome-only) · Guide: extensions/storage
+Step: none · Baseline: limited (Chrome-only) · Guide: extensions/storage
 Legacy: `localStorage` in the service worker; globals as state.
 Modern: `chrome.storage.local` (10 MB), `.sync` (100 KB total, 8 KB per item, 512 items, 1,800 writes/hr, 120/min), `.session` (10 MB, cleared on browser close, MV3 only); needs `"storage"`; `storage.onChanged` works in all contexts; sync data goes to Google servers.
 Not reviewed: storage plumbing; the privacy disclosure side is covered under privacy-policy.
 
 ### service-worker
-Pass: none · Baseline: limited (Chrome-only) · Guide: extensions/service-worker
+Step: none · Baseline: limited (Chrome-only) · Guide: extensions/service-worker
 Legacy: global-variable state; `setInterval` or `setTimeout` timers; listeners registered conditionally or after an await.
 Modern: the worker dies after about 30 s idle, so keep state in `chrome.storage`, use `chrome.alarms` (minimum 0.5 min) and register all listeners synchronously at top level.
 Not reviewed: background lifecycle, not visible UI.
 
 ### message-passing
-Pass: none · Baseline: limited (Chrome-only; promise-return needs Chrome 99+) · Guide: extensions/message-passing
+Step: none · Baseline: limited (Chrome-only; promise-return needs Chrome 99+) · Guide: extensions/message-passing
 Legacy: async `onMessage` without `return true`; sending before the content script is ready; several listeners answering one message.
 Modern: one-way `sendMessage`; request and response through an async IIFE with `return true`, or return a Promise (Chrome 99+, never mixed with `sendResponse`); ports for streams; a ready handshake before `tabs.sendMessage`.
 Not reviewed: messaging plumbing, not visible UI.
 
 ### api-calling
-Pass: none · Baseline: limited (Chrome extension fetch rules) · Guide: extensions/api-calling
+Step: none · Baseline: limited (Chrome extension fetch rules) · Guide: extensions/api-calling
 Legacy: `<all_urls>` added only to call an API; hardcoded API keys.
 Modern: test CORS with `curl -H "Origin: ..."`; if absent, scope `host_permissions` to the API origin; check `response.ok`; keep user-supplied keys in `chrome.storage.local`; never hardcode keys.
 Not reviewed: network plumbing; broad hosts are caught under permissions.
 
 ### auth-identity
-Pass: none · Baseline: limited (promise `getAuthToken` Chrome 116+) · Guide: extensions/auth-identity
+Step: none · Baseline: limited (promise `getAuthToken` Chrome 116+) · Guide: extensions/auth-identity
 Legacy: sign-in with no cancel or denied messaging.
 Modern: `identity` permission with `oauth2.client_id` and scopes; `getAuthToken({interactive:true})`; `launchWebAuthFlow` with `getRedirectURL()` for non-Google; sign out with `removeCachedAuthToken`; add a manifest `"key"` for a stable dev ID and update the OAuth client with the store ID after publishing; show distinct "canceled" and "not granted" messages.
 Not reviewed: OAuth wiring; the cancel and denied messages are only checkable by hand on a running build.
 
 ### declarative-net-request
-Pass: none · Baseline: limited (Chrome-only) · Guide: extensions/declarative-net-request
+Step: none · Baseline: limited (Chrome-only) · Guide: extensions/declarative-net-request
 Legacy: MV2 `webRequest` blocking handlers.
 Modern: `declarativeNetRequest` permission with `declarative_net_request.rule_resources`; `updateDynamicRules` at runtime; limits static 30,000 guaranteed plus a 300,000 shared pool, dynamic 30,000, session 5,000; listing copy says "without reading your page content", not the API name.
 Not reviewed: network-rule engine, not visible UI.
@@ -185,7 +185,7 @@ Not reviewed: network-rule engine, not visible UI.
 ## Store listing, assets and privacy
 
 ### store-listing
-Pass: 5, 8 · Baseline: limited (Chrome Web Store policy) · Guide: webstore/store-listing
+Step: content, distinctiveness · Baseline: limited (Chrome Web Store policy) · Guide: webstore/store-listing
 Legacy: vague short description ("The best productivity tool for Chrome!"), keyword stuffing, copy naming APIs or frameworks, markdown in the detailed description, a broad single purpose.
 Modern: short description 132 chars or fewer, verb-first and specific; detailed description up to 16,000 chars in plain text with line breaks (summary, FEATURES, HOW TO USE, PRIVACY, PERMISSIONS, SUPPORT, version note); single purpose is one narrow sentence.
 - [SHOULD] Short description is 132 chars or fewer, leads with function and skips "Chrome extension" filler. (manual) count chars.
@@ -197,7 +197,7 @@ Modern: short description 132 chars or fewer, verb-first and specific; detailed 
 Gotchas: common rejections are excessive permissions, single purpose, misleading description, privacy policy, trademark, obfuscation (minify is fine), remote code, data disclosure mismatch (`chrome.storage.sync` counts as off-device); first review takes 1-3 business days, updates often under 24 hours, a deferred publish must happen within 30 days.
 
 ### chromewebstore-template
-Pass: 5 · Baseline: limited (Chrome Web Store policy) · Guide: webstore/chromewebstore-template
+Step: content · Baseline: limited (Chrome Web Store policy) · Guide: webstore/chromewebstore-template
 Legacy: a listing with empty or placeholder fields.
 Modern: `CHROMEWEBSTORE.md` covers name (75 chars or fewer, matching the manifest), short description (132 or fewer), detailed description (16,000 or fewer), category, single purpose, language, assets, permission justifications, data collection, certifications, privacy URL, distribution, developer info, version history, review notes.
 - [SHOULD] Category is one of: Accessibility, Blogging, Developer Tools, Fun, News & Weather, Photos, Productivity, Search Tools, Shopping, Social & Communication, Sports. (manual)
@@ -206,7 +206,7 @@ Modern: `CHROMEWEBSTORE.md` covers name (75 chars or fewer, matching the manifes
 - [SHOULD] The data table covers PII, health, financial, authentication, communications, location, web history, user activity and website content, and the three certifications hold: not sold, not used for unrelated purposes, not used for creditworthiness. (manual)
 
 ### review-checklist
-Pass: 5, 7, 9 · Baseline: limited (Chrome Web Store policy) · Guide: webstore/review-checklist
+Step: structure, content, redteam · Baseline: limited (Chrome Web Store policy) · Guide: webstore/review-checklist
 Legacy: submissions with stale screenshots, leftover permissions, dev files in the zip.
 Modern: manifest v3, bumped version, name matching the listing, manifest description 132 or fewer, ZIP under 2 GB without `.git`, `node_modules`, `.env`, maps, tests, configs, `CHROMEWEBSTORE.md`, `README.md`.
 - [SHOULD] At least 1 current, accurate screenshot; outdated screenshots can trigger rejection, and no phone mockups unless it runs there. (screenshot) compare to the live UI.
@@ -217,7 +217,7 @@ Modern: manifest v3, bumped version, name matching the listing, manifest descrip
 - [CONSIDER] On any change update version history, last-updated date, feature list, justifications and privacy disclosures. (manual)
 
 ### privacy-policy
-Pass: 5, 9 · Baseline: limited (Chrome Web Store policy) · Guide: webstore/privacy-policy
+Step: content, redteam · Baseline: limited (Chrome Web Store policy) · Guide: webstore/privacy-policy
 Legacy: a dead or placeholder policy URL; "We may collect some data"; a policy that contradicts the disclosure form.
 Modern: a policy URL is required when the extension handles personal data, uses `identity`, `cookies`, `webRequest`, `browsingData`, `history`, `bookmarks`, `topSites` or `<all_urls>`, collects analytics or sends data off-device; recommended always.
 - [SHOULD] For those permission-triggered cases a live, public policy URL (no login wall) exists; a dead link is an automatic rejection and a trust failure. (manual) open the URL.

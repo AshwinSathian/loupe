@@ -1,6 +1,6 @@
 // Mutation eval for loupe's measurement engine. Run: npm run eval:mutation
 // Patches evals/mutation/base.html with each operator in operators.json, runs the measure, interact and
-// stress runners exactly as the CLI does, and scores: a defect counts as detected when its rule appears
+// stress runners the way the CLI does (lib/runner.mjs measurePage), and scores: a defect counts as detected when its rule appears
 // at the expected severity; a decoy counts as clean when its rule is absent. The base page must be clean.
 // This measures the engine against defects with known thresholds, not the quality of a review.
 // Writes evals/mutation/result.json and prints a table. Fails (exit 2) if the operator or base files no
@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { runScript } from "../../lib/runner.mjs";
+import { measurePage } from "../../lib/runner.mjs";
 import { chromium } from "playwright";
 import { toFindings } from "../../lib/findings.mjs";
 
@@ -33,18 +33,13 @@ const patch = (op) => {
   if (op.script) h = h.replace("</body>", `<script>${op.script}</script>\n</body>`);
   return h;
 };
-const runner = (name, page, opts) => runScript(name, page, opts);
 
 const browser = await chromium.launch();
 const engine = async (html) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
     await page.setContent(html, { waitUntil: "load" });
-    return toFindings({
-      measure: await runner("measure-runner.js", page, { full: true }),
-      interact: await runner("interact-runner.js", page, {}),
-      stress: await runner("stress-runner.js", page, {}),
-    });
+    return toFindings(await measurePage(page));
   } finally { await page.close(); }
 };
 const rows = [];

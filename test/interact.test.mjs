@@ -1,7 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runScript } from "../lib/runner.mjs";
+import { runScript, measurePage } from "../lib/runner.mjs";
+import { toFindings } from "../lib/findings.mjs";
 import { chromium } from "playwright";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -21,8 +22,8 @@ test("interact: no ring, positive tabindex, unnamed icon button, focus under a f
   assert.deepEqual(sels(r.noVisibleFocus), ["#none"]);
   assert.deepEqual(r.positiveTabindex.map((x) => [x.selector, x.tabindex]), [["#jump", 3]]);
   assert.deepEqual(r.unnamed, [{ role: "button", count: 1 }]);
-  assert.deepEqual(r.unnamedFocusable, [{ selector: "#icon", anchor: "body", role: "button", name: "" }]);
-  assert.deepEqual(r.obscured, [{ selector: "#under", anchor: "body", role: "link", name: "Under footer", obscured: "entirely" }]);
+  assert.deepEqual(r.unnamedFocusable, [{ selector: "#icon", anchor: "body", key: "button|icon", role: "button", name: "" }]);
+  assert.deepEqual(r.obscured, [{ selector: "#under", anchor: "body", key: "a|under", role: "link", name: "Under footer", obscured: "entirely" }]);
   assert.equal(r.trap, null);
   assert.equal(r.complete, true);
   assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
@@ -86,4 +87,53 @@ test("interact: a clean page reports nothing", async () => {
   assert.deepEqual([r.noVisibleFocus, r.obscured, r.unnamedFocusable, r.positiveTabindex], [[], [], [], []]);
   assert.deepEqual(r.unnamed, []);
   assert.equal(r.trap, null);
+});
+
+// ---- loupe 3 engine fixes (test/fixtures/engine) ----
+const walkFx = async (name, opts = {}) => { await page.setContent(read(`./fixtures/engine/${name}.html`)); return runScript("interact-runner.js", page, opts); };
+
+test("interact: a control inside a shadow root in a sticky header is not covered by its own header", async () => {
+  const r = await walkFx("shadow-sticky");
+  assert.deepEqual(r.obscured, []);
+});
+
+test("interact: a fixed bar with pointer-events:none still covers focus", async () => {
+  const r = await walkFx("pe-footer-none");
+  assert.ok(r.obscured.filter((s) => s.obscured === "entirely").length >= 3, JSON.stringify(r.obscured));
+});
+
+test("interact: a ring drawn by ::after counts as visible focus", async () => {
+  assert.deepEqual((await walkFx("focus-pseudo")).noVisibleFocus, []);
+});
+
+test("interact: a fixed bottom bar that hides footer links in a short window is caught", async () => {
+  const r = await walkFx("footer-bar");
+  const terms = r.obscured.find((s) => s.selector === "#terms");
+  assert.equal(terms?.obscured, "entirely", JSON.stringify(r.obscured));
+  assert.equal(terms.height, 640);
+  assert.deepEqual(page.viewportSize(), { width: 1024, height: 700 });
+  // The window is resized, not reloaded (bars sized by script at load keep their size): a lead, a warning.
+  const f = toFindings({ interact: r }).find((x) => x.selector === "#terms");
+  assert.deepEqual([f.rule, f.severity, f.sc], ["focus-obscured-short", "warn", "2.4.11"]);
+});
+
+test("interact: stops carry the element's own name for ids; a capped walk says it is incomplete", async () => {
+  const r = await walkFx("base-v2");
+  assert.ok(r.unnamedFocusable.some((s) => s.key === "button|del"), JSON.stringify(r.unnamedFocusable));
+  await page.setContent(`${Array.from({ length: 30 }, (_, i) => `<a href="#${i}">Link ${i}</a>`).join(" ")}<button><svg width=20 height=20></svg></button>`);
+  const capped = await runScript("interact-runner.js", page, { maxStops: 10 });
+  assert.equal(capped.complete, false);
+  const f = toFindings({ interact: capped });
+  assert.ok(f.some((x) => x.rule === "coverage" && /10 stops/.test(x.detail)), JSON.stringify(f));
+  assert.match(f.find((x) => x.rule === "name-unreached").detail, /not reached/);
+});
+
+test("interact: focus indicators whose change is under 3:1 are reported; the browser's own ring passes", async () => {
+  await page.setContent(read("./fixtures/engine/focusring.html"));
+  const raw = await measurePage(page, { only: ["interact"] });
+  const f = toFindings(raw).filter((x) => x.rule === "focus-contrast");
+  assert.equal(f.length, 3, JSON.stringify(f));
+  assert.ok(f.every((x) => x.severity === "warn"));
+  await page.setContent('<a href="#a">UA ring</a> <button>UA ring button</button>');
+  assert.deepEqual(toFindings(await measurePage(page, { only: ["interact"] })).filter((x) => x.rule === "focus-contrast"), []);
 });

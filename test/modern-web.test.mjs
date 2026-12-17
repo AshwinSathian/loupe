@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { STEPS } from "../lib/checks.mjs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const mwg = JSON.parse(read("test/fixtures/mwg-ids.json"));
@@ -40,16 +41,16 @@ test("every Chrome extension guide is covered exactly once", () => {
   assert.deepEqual([...ids].sort(), Object.keys(mwg.extensionIds).sort());
 });
 
-test("each entry carries Pass, Baseline, Legacy, Modern and at least one tagged, tested check", () => {
+test("each entry carries Step, Baseline, Legacy, Modern and at least one tagged, tested check", () => {
   const bad = [];
   for (const f of ALL) for (const e of all[f]) {
     const body = e.lines.join("\n");
-    const pass = /^Pass: (.+?) · Baseline: (.+?) · Guide: (\S+)/m.exec(body);
-    const notReviewed = /^Pass: none\b/m.test(body) && /Not reviewed:/.test(body);
-    if (!pass && !notReviewed) { bad.push(`${e.id}: no Pass · Baseline · Guide line`); continue; }
+    const pass = /^Step: (.+?) · Baseline: (.+?) · Guide: (\S+)/m.exec(body);
+    const notReviewed = /^Step: none\b/m.test(body) && /Not reviewed:/.test(body);
+    if (!pass && !notReviewed) { bad.push(`${e.id}: no Step · Baseline · Guide line`); continue; }
     if (pass) {
-      const nums = pass[1].split(/,\s*/);
-      if (!nums.every((n) => /^[1-9]$/.test(n) || n === "none")) bad.push(`${e.id}: Pass ${pass[1]}`);
+      const steps = pass[1].split(/,\s*/);
+      if (!steps.every((s) => STEPS.includes(s) || s === "none")) bad.push(`${e.id}: Step ${pass[1]}`);
       if (!pass[3].endsWith(`/${e.id}`)) bad.push(`${e.id}: Guide ${pass[3]} does not end in the id`);
       if (!/^Legacy: \S/m.test(body)) bad.push(`${e.id}: no Legacy`);
       if (!/^Modern: \S/m.test(body)) bad.push(`${e.id}: no Modern`);
@@ -102,7 +103,7 @@ test("every guide entry is reachable through lookup by its id", async () => {
   assert.deepEqual(missing, []);
 });
 
-test("a guide id looked up ranks its own entry first", { todo: "lib/checks.mjs lookup: an exact ### id must outrank an Apple H2 of the same word (icons, motion, accessibility, privacy)" }, async () => {
+test("a guide id looked up ranks its own entry first", async () => {
   const { lookup } = await import("../lib/checks.mjs");
   const wrong = [];
   for (const f of WEB) for (const e of all[f]) {

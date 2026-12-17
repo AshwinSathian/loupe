@@ -15,7 +15,7 @@ Shared rule for every entry below: reduced motion, 24 px targets, native control
 ## Entry, exit and top-layer animation
 
 ### animate-element-entry-exit
-Pass: 4 · Baseline: newly (`@starting-style`, `transition-behavior` since 2024-08-06); discrete `display` transition limited (Firefox ignores it) · Guide: ui-behaviors/animate-element-entry-exit
+Step: interaction · Baseline: newly (`@starting-style`, `transition-behavior` since 2024-08-06); discrete `display` transition limited (Firefox ignores it) · Guide: ui-behaviors/animate-element-entry-exit
 Legacy: show/hide by `display:none` toggles with no animation, `setTimeout` plus class dance, `requestAnimationFrame` double-tick to force a first frame, `animationend` listeners, or JS removing nodes right after adding a "leaving" class.
 Modern: base state visible; `@starting-style { opacity:0; translate:0 -20px }` for entry; `.x[hidden]{display:none; opacity:0; ...}` for exit; `transition: display, opacity, translate` then a SEPARATE `transition-behavior: allow-discrete`. For `remove()`: set `hidden`, await `getAnimations()` (race with a ~2s timeout), then `remove()`.
 - [SHOULD] Declarative entry and exit replaces timeout and class choreography. (source) `setTimeout.*(hidden|remove|display)`, `classList.add('fade-out')` then timeout then `display='none'`, `transition: all`.
@@ -26,7 +26,7 @@ Modern: base state visible; `@starting-style { opacity:0; translate:0 -20px }` f
 Gotchas: `@starting-style` defines entry only; exit is the transition to the hidden state.
 
 ### animate-to-from-top-layer
-Pass: 4 · Baseline: newly (`@starting-style`, `transition-behavior`; Popover 2025-01-27); `overlay` limited (Chrome and Edge only) · Guide: ui-behaviors/animate-to-from-top-layer
+Step: interaction · Baseline: newly (`@starting-style`, `transition-behavior`; Popover 2025-01-27); `overlay` limited (Chrome and Edge only) · Guide: ui-behaviors/animate-to-from-top-layer
 Legacy: dialogs, popovers and tooltips that appear and vanish instantly, are animated by a JS class on a wrapper outside the top layer, or are faked with a z-index overlay div instead of `<dialog>`.
 Modern: `dialog[open], [popover]:popover-open` holds the final state with nested `@starting-style`; closed base state sets start values; `transition-property: opacity, transform, display, overlay; transition-behavior: allow-discrete`. Animate `::backdrop` the same way (`background-color, display, overlay`) with its own `@starting-style` in `[open]::backdrop`.
 - [SHOULD] `overlay` must be in the transition list or the element leaves the top layer immediately and the exit clips. (DOM) `dialog`/`[popover]` whose `transition-property` lacks `overlay`.
@@ -38,7 +38,7 @@ Modern: `dialog[open], [popover]:popover-open` holds the final state with nested
 Gotchas: `@starting-style` must sit inside or after the open rule; popover is newly available (2025-01-27).
 
 ### dynamic-sibling-animations
-Pass: 4 · Baseline: newly (`sibling-index()`/`sibling-count()`, 2026-08-18) · Guide: ui-behaviors/dynamic-sibling-animations
+Step: interaction · Baseline: newly (`sibling-index()`/`sibling-count()`, 2026-08-18) · Guide: ui-behaviors/dynamic-sibling-animations
 Legacy: stagger animations built with `:nth-child(1..n){animation-delay:...}` ladders, inline `style="--i:3"`, or JS setting per-item delays.
 Modern: `animation-delay: calc(sibling-index() * var(--stagger-time))` with `animation: fade-in .4s both`.
 - [CONSIDER] Replace delay ladders and `--i` inline props with `sibling-index()`. (source) `:nth-child\(\d+\).*animation-delay`, `--i:`, `animation-delay:\s*calc\(var\(--i`.
@@ -48,7 +48,7 @@ Modern: `animation-delay: calc(sibling-index() * var(--stagger-time))` with `ani
 - [CONSIDER] Fallback A: JS sets `--sibling-index` only when unsupported, base delay uses `var(--sibling-index)`, override with `sibling-index()` inside `@supports` (else invalid-at-computed-value resets the delay to 0s). Fallback B for small fixed lists: keep `:nth-child()` delays inside `@supports not (...)`. (source)
 
 ### physics-based-easing
-Pass: 4, 8 · Baseline: widely (`linear()` since 2026-06-11, newly 2023-12-11; Chrome 113, Firefox 112, Safari 17.2) · Guide: ui-behaviors/physics-based-easing
+Step: interaction, distinctiveness · Baseline: widely (`linear()` since 2026-06-11, newly 2023-12-11; Chrome 113, Firefox 112, Safari 17.2) · Guide: ui-behaviors/physics-based-easing
 Legacy: JS spring or bounce libraries (GSAP, Motion, rAF loops) for simple hover or enter effects; stacked multi-keyframe fake bounces; only `ease`/`cubic-bezier` where a spring is intended.
 Modern: `transition: scale 0.8s var(--spring-easing)` where `--spring-easing: linear(0, 0.016 0.5%, ... 1)` is generated from a tool, JS easing or SVG path and stored in custom properties.
 - [CONSIDER] A visible spring built with a JS library or `cubic-bezier\(.*,\s*(1\.\d|-\d)` fake overshoots can become `linear()`. (source)
@@ -59,7 +59,7 @@ Modern: `transition: scale 0.8s var(--spring-easing)` where `--spring-easing: li
 Gotchas: more stops are smoother but bigger CSS; the sample lazy-imports `motion@latest` from an unpinned CDN (see overrides).
 
 ### motion
-Pass: 4, 6 · Baseline: mixed (overview; individual features dated only in their own guides) · Guide: ui-behaviors/motion
+Step: interaction, accessibility · Baseline: mixed (overview; individual features dated only in their own guides) · Guide: ui-behaviors/motion
 Legacy: JS scroll listeners for scroll-bound effects; animating left, top, width, height; JS-timed show/hide of dialogs and popovers; global `* { animation-duration: 0.01ms !important }`; `animation: x` then `animation: none` under `reduce`; auto-playing carousels or banners with no pause button; `getAnimations().find(name)` to find the Animation behind an event.
 Modern: `clip-path`/`mask-image` for geometric reveals; Scroll-Driven Animations (`animation-timeline: scroll()`) for non-essential scroll-bound effects; View Transitions for layout-state changes; animate `opacity` and `transform` (incl. `translate`/`scale`/`rotate`); discrete enter/exit with `allow-discrete`, `@starting-style`, `overlay`, `transition-behavior` AFTER the `transition` shorthand; use `event.animation` (detect `'animation' in AnimationEvent.prototype`).
 - [MUST] Auto-starting motion lasting over 5s beside other content has a keyboard-operable visible pause/stop button (WCAG 2.2.2). `prefers-reduced-motion` does not replace it. (manual) Tab to the button.
@@ -73,7 +73,7 @@ Modern: `clip-path`/`mask-image` for geometric reveals; Scroll-Driven Animations
 Gotchas: `getAnimations().find(...)` fails for WAAPI animations, duplicate names and pseudo-elements (`event.animation.effect.pseudoElement` exposes the target); consider defaulting to static and letting users opt in.
 
 ### anchor-positioning-tab-underline
-Pass: 3, 4, 6 · Baseline: newly (`anchor()`, since 2026-12-08); animating anchor position not confirmed in Firefox · Guide: ui-behaviors/anchor-positioning-tab-underline
+Step: visual, interaction, accessibility · Baseline: newly (`anchor()`, since 2026-12-08); animating anchor position not confirmed in Firefox · Guide: ui-behaviors/anchor-positioning-tab-underline
 Legacy: animated active-tab underline done with JS reading `offsetLeft/offsetWidth` and writing `left/width/transform`, an extra indicator `<span>`, or a per-tab `::after` that cannot animate between tabs.
 Modern: `li.active { anchor-name: --active }`; `ul::before { content:''; position:absolute; position-anchor:--active; inset-block-start: calc(anchor(self-end) + .1lh); inset-inline-start: anchor(self-start); inset-inline-end: anchor(self-end); border-block-end:.25lh solid }` with `transition: inset .2s` inside `@media (prefers-reduced-motion: no-preference)`.
 - [SHOULD] Draw the underline with a border, not background or box-shadow: forced-colors mode removes both and leaves no indicator. (source) indicator via `background`/`box-shadow`. (manual) Windows high contrast.
@@ -86,7 +86,7 @@ Gotchas: does not work when switching tab loads a new page. Legacy JS measuring 
 ## View transitions
 
 ### same-document-transitions
-Pass: 4, 6 · Baseline: newly (view transitions since 2025-10-14; Chrome 111, Safari 18, Firefox 144) · Guide: ui-behaviors/same-document-transitions
+Step: interaction, accessibility · Baseline: newly (view transitions since 2025-10-14; Chrome 111, Safari 18, Firefox 144) · Guide: ui-behaviors/same-document-transitions
 Legacy: instant list-to-detail swap in an SPA with no continuity; hand-rolled FLIP or clone-and-fly elements; JS-driven hero morphs.
 Modern: `document.startViewTransition(() => updateDOM())`; pair elements by a unique `view-transition-name` (per-item names on the list, matching name set on the detail hero, or set on the clicked item through a `.selected` class).
 - [MUST] Transitions do not manage focus: move focus to the new heading or view container (`tabindex="-1"`) after update or `finished`. Lost focus is a WCAG 2.4.3 failure. (manual)
@@ -97,7 +97,7 @@ Modern: `document.startViewTransition(() => updateDOM())`; pair elements by a un
 Gotchas: the transition renders in the top layer above any z-index.
 
 ### scoped-component-transitions
-Pass: 4 · Baseline: limited (element-scoped view transitions: Chrome 147, Edge 147 only; same-document VT newly) · Guide: ui-behaviors/scoped-component-transitions
+Step: interaction · Baseline: limited (element-scoped view transitions: Chrome 147, Edge 147 only; same-document VT newly) · Guide: ui-behaviors/scoped-component-transitions
 Legacy: `document.startViewTransition` for a component-level change (reorder a list, remove a card item), which overlays root, blocks pointer events, hides `position: fixed` headers and open popovers, and prevents concurrent transitions.
 Modern: `componentEl.startViewTransition(() => update())`; child names via `view-transition-name: match-element` or explicit names unique within the scope. The scope element self-participates via UA `view-transition-name: root` and `view-transition-group: contain`.
 - [CONSIDER] Prefer the scoped call for component updates; fall back to no animation when `'startViewTransition' in Element.prototype` is false. Falling back to `document.startViewTransition` is not recommended. Present without that detection is the defect. (source)
@@ -108,7 +108,7 @@ Modern: `componentEl.startViewTransition(() => update())`; child names via `view
 Gotchas: clipping scopes (`overflow: hidden|scroll|clip`) auto-apply `overflow: clip` on `::view-transition-group-children(root)`; clipped inner captured elements need `view-transition-group: contain`, a `view-transition-class` and `::view-transition-group-children(.cls) { overflow: clip }`; wrap an inner scope in a named wrapper to let an outer transition move it.
 
 ### cross-document-transitions
-Pass: 4, 7 · Baseline: view transitions newly (2025-10-14); cross-document newly (2026-12-08, Firefox 162); Navigation API newly (2026-01-13) · Guide: ui-behaviors/cross-document-transitions
+Step: structure, interaction · Baseline: view transitions newly (2025-10-14); cross-document newly (2026-12-08, Firefox 162); Navigation API newly (2026-01-13) · Guide: ui-behaviors/cross-document-transitions
 Legacy: MPA page changes with hard cuts, or SPA-ified sites using client routers only to get animated transitions.
 Modern: `@view-transition{navigation:auto}` on both pages inside `@media (prefers-reduced-motion: no-preference)`; customise `::view-transition-old(root)` and `::view-transition-new(root)` keyframes. Directional: `types: previous` in `@view-transition`, or a `pagereveal` listener adding `e.viewTransition.types.add(type)` from `navigation.activation.from/entry`, styled with `:active-view-transition-type(next|previous)`.
 - [CONSIDER] A JS-only router adopted purely for page animation is a [CONSIDER] cleanup toward the opt-in. (source) `@view-transition`.
@@ -118,7 +118,7 @@ Modern: `@view-transition{navigation:auto}` on both pages inside `@media (prefer
 Gotchas: the example slide keyframes (`translateX(100%)`) are decorative motion.
 
 ### consistent-cross-document-transitions
-Pass: 4, 7 · Baseline: newly (cross-document view transitions, since 2026-12-08: Chrome/Edge 126, Safari 18.2, Firefox 162) · Guide: ui-behaviors/consistent-cross-document-transitions
+Step: structure, interaction · Baseline: newly (cross-document view transitions, since 2026-12-08: Chrome/Edge 126, Safari 18.2, Firefox 162) · Guide: ui-behaviors/consistent-cross-document-transitions
 Legacy: MPA page transitions that flash blank or unstyled mid-animation, SPA routers faked in for animation, or JS fade-in on load.
 Modern: both pages `@view-transition{navigation:auto}` (switched to `navigation:none` under `prefers-reduced-motion: reduce`); critical CSS in `<head>`; layout and theme scripts `blocking="render"`; `<link rel="expect" href="#id" blocking="render">` on above-the-fold elements.
 - [SHOULD] Under `reduce` set `navigation:none`. (source) adds to Web: see references/web-mapping.md Color, contrast, preferences.
@@ -129,7 +129,7 @@ Modern: both pages `@view-transition{navigation:auto}` (switched to `navigation:
 Gotchas: progressive enhancement; limited support is not a reason to avoid adoption; the guide's claim that every supporting browser also supports `blocking="render"` and `rel=expect` has no data behind it.
 
 ### directional-navigation-transitions
-Pass: 4 · Baseline: newly (view transitions 2025-10-14; active view transition 2026-01-13) · Guide: ui-behaviors/directional-navigation-transitions
+Step: interaction · Baseline: newly (view transitions 2025-10-14; active view transition 2026-01-13) · Guide: ui-behaviors/directional-navigation-transitions
 Legacy: SPA view, step or slide changes that swap content instantly, or hand-built slide animations via class toggles and timeouts.
 Modern: `document.startViewTransition({update, types:[direction]})`; `html:active-view-transition-type(forward)::view-transition-old(root){animation-name:slide-to-left}`; keyframes animate `transform` and individual transform properties only.
 - [SHOULD] Use a non-linear timing function on `::view-transition-group(root)` (`animation: .4s ease-in-out both`); `linear` feels mechanical. (source)
@@ -139,7 +139,7 @@ Modern: `document.startViewTransition({update, types:[direction]})`; `html:activ
 Gotchas: forward is right-to-left motion, back reverses, slideshows go up/down.
 
 ### group-element-transitions
-Pass: 4 · Baseline: newly (view transitions, `view-transition-class` 2025-10-14) · Guide: ui-behaviors/group-element-transitions
+Step: interaction · Baseline: newly (view transitions, `view-transition-class` 2025-10-14) · Guide: ui-behaviors/group-element-transitions
 Legacy: list or card add, remove and reorder animations via JS FLIP libraries or height-collapse hacks; lists that jump on add or remove.
 Modern: unique `view-transition-name` per item (inline) plus shared `view-transition-class: list-item`; style `::view-transition-group(.list-item)` (duration, non-linear easing); entry and exit via `::view-transition-new(.list-item):only-child` and `::view-transition-old(.list-item):only-child`; wrap the update in `document.startViewTransition()`.
 - [CONSIDER] Replace JS height-collapse and timeout removals with class-grouped view transitions. (source) JS animating height or opacity on removed items.
@@ -151,7 +151,7 @@ Modern: unique `view-transition-name` per item (inline) plus shared `view-transi
 ## Scroll-driven effects and scroll snap
 
 ### parallax-scroll-effects
-Pass: 4 · Baseline: newly (scroll-driven animations, since 2026-10-27; Chrome 115, Edge 115, Firefox 159, Safari 26) · Guide: ui-behaviors/parallax-scroll-effects
+Step: interaction · Baseline: newly (scroll-driven animations, since 2026-10-27; Chrome 115, Edge 115, Firefox 159, Safari 26) · Guide: ui-behaviors/parallax-scroll-effects
 Legacy: scroll event listeners plus `getBoundingClientRect` and inline `transform` for parallax; `background-attachment: fixed` hacks; scroll-timeline-polyfill.
 Modern: `.wrapper { overflow: clip; height: 100vh; view-timeline: --wrapper }`, `.layer { animation: parallax linear both; animation-timeline: --wrapper }` with `@keyframes parallax { from { transform: translateY(...) } }`. Stagger via per-layer `--offset`, `calc(100px * sibling-index())`, or `animation-range: entry 25% exit calc(100% / sibling-count() * sibling-index())`.
 - [SHOULD] Native CSS over scroll handlers. (source) `addEventListener\('scroll'` writing `style.transform`, `translateY\(` set from `scrollY`, `background-attachment:\s*fixed`, scroll-timeline polyfill import.
@@ -162,7 +162,7 @@ Modern: `.wrapper { overflow: clip; height: 100vh; view-timeline: --wrapper }`, 
 Gotchas: the wrapper is not the scroller; it clips and needs a height equal to one layer; the sample cancels with `animation: none` under reduce, which `motion` discourages (see overrides); `sibling-index()` has no support note in this guide.
 
 ### scroll-entry-exit-effects
-Pass: 4 · Baseline: newly (scroll-driven animations since 2026-10-27) · Guide: ui-behaviors/scroll-entry-exit-effects
+Step: interaction · Baseline: newly (scroll-driven animations since 2026-10-27) · Guide: ui-behaviors/scroll-entry-exit-effects
 Legacy: IntersectionObserver or scroll handlers toggling `.in-view` classes to fade or scale items; AOS-style libraries; polyfills.
 Modern: `.item { animation: grow auto linear backwards, shrink auto linear forwards; animation-timeline: view(inline); animation-range: entry, exit }`, or a named `view-timeline: --tl inline` with `animation-timeline: --tl`, or a single `@keyframes` using `entry 0%`/`entry 100%, exit 0%`/`exit 100%` with `animation: x auto linear both`.
 - [SHOULD] Native timelines replace reveal observers and libraries. (source) `data-aos`, ScrollTrigger, IntersectionObserver adding reveal classes. (DOM) elements stuck at `opacity: 0` pre-reveal.
@@ -172,7 +172,7 @@ Modern: `.item { animation: grow auto linear backwards, shrink auto linear forwa
 - [SHOULD] `view()` defaults to the block axis; use `view(inline)` for horizontal scrollers. A named `view-timeline` is a `<dashed-ident>`; add `timeline-scope` on a shared ancestor when the animated element is not a flat-tree descendant. Only transform and opacity-class properties. (source)
 
 ### scrollytelling
-Pass: 4, 8 · Baseline: newly (scroll-driven animations since 2026-10-27) · Guide: ui-behaviors/scrollytelling
+Step: interaction, distinctiveness · Baseline: newly (scroll-driven animations since 2026-10-27) · Guide: ui-behaviors/scrollytelling
 Legacy: GSAP ScrollTrigger or scroll-listener storytelling; `position: sticky` plus JS section toggles; Lottie-on-scroll libraries; custom IntersectionObserver choreography.
 Modern: named `view-timeline: --tl-N block` on tracked sections, `timeline-scope: --tl-1, ...` on `html`, animated sections `animation: animate-in auto linear both, animate-out auto linear forwards; animation-range: entry 25% cover 50%, exit 50% exit 75%; animation-timeline: --tl-N`.
 - [CONSIDER] Replace ScrollTrigger-style choreography with named view timelines. (source) `gsap.registerPlugin`, `position: sticky` plus scroll listeners.
@@ -183,7 +183,7 @@ Modern: named `view-timeline: --tl-N block` on tracked sections, `timeline-scope
 Gotchas: `backface-visibility: hidden` accompanies rotateY; only transform and opacity.
 
 ### carousel-snap-highlights
-Pass: 3, 4, 6 · Baseline: limited (scroll-state queries: Chrome/Edge 144 only) · Guide: ui-behaviors/carousel-snap-highlights
+Step: visual, interaction, accessibility · Baseline: limited (scroll-state queries: Chrome/Edge 144 only) · Guide: ui-behaviors/carousel-snap-highlights
 Legacy: carousels or galleries that highlight the centred item with IntersectionObserver plus a class toggle, or scroll-event math.
 Modern: `.carousel{display:flex; overflow-x:auto; scroll-snap-type:x mandatory}`; `.carousel-item{scroll-snap-align:center; container-type:scroll-state}`; style a DESCENDANT with `@container scroll-state(snapped: x){ .card{...} }` (axes: x, y, inline, block, both).
 - [CONSIDER] Snap highlight via scroll-state queries; the container query styles descendants only, so the highlight goes on an element inside the snap target. Present without the `@supports (container-type: scroll-state)` fallback is the defect. (source) IntersectionObserver plus `.active` on scroll-snap lists.
@@ -195,7 +195,7 @@ Modern: `.carousel{display:flex; overflow-x:auto; scroll-snap-type:x mandatory}`
 Gotchas: not a real single-slide carousel; those need the tab-like pattern, pause/stop and name/role/state.
 
 ### scroll-snap-realtime-feedback
-Pass: 4, 6 · Baseline: limited (`scrollsnapchanging`: Chrome 129, Edge 129; no Firefox/Safari). Scroll snap itself widely (since 2022-07-15). `focusgroup` limited (Chrome 150, Edge 150) · Guide: ui-behaviors/scroll-snap-realtime-feedback
+Step: interaction, accessibility · Baseline: limited (`scrollsnapchanging`: Chrome 129, Edge 129; no Firefox/Safari). Scroll snap itself widely (since 2022-07-15). `focusgroup` limited (Chrome 150, Edge 150) · Guide: ui-behaviors/scroll-snap-realtime-feedback
 Legacy: gallery or carousel with thumbnail strip or dots that update only after settle or via scroll-handler geometry math; controls out of sync with content; hand-built roving-tabindex toolbars.
 Modern: on the scroll container, `scrollsnapchanging` adds `.pending` from `event.snapTargetInline` (or `snapTargetBlock`); `scrollsnapchange` sets `.active` plus `aria-current="true"` on the settled item's control and removes it from others. Sync initial state with a one-off geometry check on `load`. Wrap in a `<section>` with an accessible name and `focusgroup="toolbar wrap"`.
 - [SHOULD] `aria-current` is set only on the settled item, never on pending (WCAG 4.1.2 state). (DOM) `[aria-current]` not tracking the visible slide.
@@ -206,7 +206,7 @@ Modern: on the scroll container, `scrollsnapchanging` adds `.pending` from `even
 Gotchas: not an auto-advancing carousel pattern; auto-rotating single-slide carousels need pause/stop, keyboard and name-role-state.
 
 ### scroll-snap-state-sync
-Pass: 4, 6 · Baseline: limited (`scrollsnapchange`: Chrome 129, Edge 129) · Guide: ui-behaviors/scroll-snap-state-sync
+Step: interaction, accessibility · Baseline: limited (`scrollsnapchange`: Chrome 129, Edge 129) · Guide: ui-behaviors/scroll-snap-state-sync
 Legacy: scroll-spy tables of contents using scroll listeners and offset math, or IntersectionObserver libraries, to highlight the active section.
 Modern: `main { overflow-y: auto; scroll-snap-type: y proximity } h2 { scroll-snap-align: start }`; `main.addEventListener('scrollsnapchange', e => setActiveLink(e.snapTargetBlock.id))` sets `aria-current="location"` (or `true`) on the active ToC link inside `<nav aria-label="Table of contents">`.
 - [SHOULD] `aria-current` is required; visual sync alone exposes no state. (DOM) ToC links without it.
@@ -215,7 +215,7 @@ Modern: `main { overflow-y: auto; scroll-snap-type: y proximity } h2 { scroll-sn
 - [CONSIDER] Fallback when `'onscrollsnapchange' in HTMLElement.prototype` is false: IntersectionObserver (root `main`, rootMargin `-1px 0 0 0`, thresholds `[0, 0.9]`, pick the header with the smallest bottom greater than the scrollport top); behaviour differs, firing during scroll rather than on settle. (source) scroll listeners plus `offsetTop` loops.
 
 ### scroll-target-on-load
-Pass: 4 · Baseline: limited (`scroll-initial-target`: Chrome 133, Edge 133; no Firefox/Safari) · Guide: ui-behaviors/scroll-target-on-load
+Step: interaction · Baseline: limited (`scroll-initial-target`: Chrome 133, Edge 133; no Firefox/Safari) · Guide: ui-behaviors/scroll-target-on-load
 Legacy: `DOMContentLoaded` or `load` handlers calling `scrollIntoView()` or setting `scrollLeft` to start a feed, calendar or gallery mid-list.
 Modern: `.item.target { scroll-initial-target: nearest }` on a descendant of a scroll container (can be the root).
 - [CONSIDER] Use it instead of load-time scroll jumps; present without the `CSS.supports("scroll-initial-target","nearest")` fallback (`DOMContentLoaded` plus `scrollIntoView({behavior:"instant", block:"center"})`) is the defect. (source) `scrollIntoView`/`scrollLeft =` in load handlers.
@@ -224,7 +224,7 @@ Modern: `.item.target { scroll-initial-target: nearest }` on a descendant of a s
 Gotchas: instant, no smooth animation; one element per scroll container (first in tree order wins); URL fragment and container-level `scroll-start` win over it.
 
 ### scroll-completion-effects
-Pass: 4, 6 · Baseline: limited (scroll method promises: Chrome 150, Edge 150; no Firefox/Safari) · Guide: ui-behaviors/scroll-completion-effects
+Step: interaction, accessibility · Baseline: limited (scroll method promises: Chrome 150, Edge 150; no Firefox/Safari) · Guide: ui-behaviors/scroll-completion-effects
 Legacy: `setTimeout(..., 500)` guessing smooth-scroll duration; a manual `new Promise` around `scrollend` with a timer fallback; highlight or focus fired at scroll start.
 Modern: `await el.scrollIntoView({behavior:'smooth', block:'center'})` (also `scroll/scrollTo/scrollBy`); resolves when the scroll settles, immediately if already in place.
 - [CONSIDER] Await the scroll promise instead of timers; the faithful fallback is `result instanceof Promise`, else `scrollend` plus a 100ms scroll-idle timer. Unsupported browsers return `undefined` and `await undefined` runs post-scroll code at once (fine for decorative highlight). (source) `setTimeout` near `scrollIntoView|scrollTo`.
@@ -234,7 +234,7 @@ Modern: `await el.scrollIntoView({behavior:'smooth', block:'center'})` (also `sc
 Gotchas: Chrome bug resolves early when the root scroller scrolls; do not wrap content in an `overflow-y: auto` div as a workaround.
 
 ### 2d-panning
-Pass: 4, 6 · Baseline: limited (`scroll-axis-lock`: Chrome 153 only, Sep 2026) · Guide: ui-behaviors/2d-panning
+Step: interaction, accessibility · Baseline: limited (`scroll-axis-lock`: Chrome 153 only, Sep 2026) · Guide: ui-behaviors/2d-panning
 Legacy: map, canvas, zoomed-image or data-grid panning built with JS drag plus CSS `transform: translate`, or a 2D `overflow:auto` viewport that rails to one axis on diagonal gestures.
 Modern: on the 2D scroll container set `overflow: auto; scroll-axis-lock: none; overscroll-behavior: none` (or `contain`). Keep native scrolling (compositor, momentum, scrollbars, Arrow keys).
 - [CONSIDER] Add `scroll-axis-lock: none` on the 2D scroller; unsupported browsers ignore it, so absence is not a finding. It is not inherited (setting it on a wrapper does nothing); keep `auto` on feeds, articles and 1D lists. (DOM) computed `scroll-axis-lock` on a two-axis scroller.
@@ -245,7 +245,7 @@ Modern: on the 2D scroll container set `overflow: auto; scroll-axis-lock: none; 
 Gotchas: `overscroll-behavior` also blocks back/forward swipe and pull-to-refresh at edges.
 
 ### prevent-page-scroll-under-modal-dialog
-Pass: 4, 7 · Baseline: limited (`overscroll-behavior` on non-scrollable containers: Chrome 144, Edge 144, Firefox 150; no Safari) · Guide: ui-behaviors/prevent-page-scroll-under-modal-dialog
+Step: structure, interaction · Baseline: limited (`overscroll-behavior` on non-scrollable containers: Chrome 144, Edge 144, Firefox 150; no Safari) · Guide: ui-behaviors/prevent-page-scroll-under-modal-dialog
 Legacy: `html/body { overflow: hidden }` or `position: fixed` scroll locks on modal open; JS wheel/touchmove `preventDefault`; a `body.modal-open` class.
 Modern: `dialog:modal { overscroll-behavior: contain }` and `dialog::backdrop { overflow: hidden; overscroll-behavior: contain }`.
 - [SHOULD] Replace root scroll locks with the two rules; locking the root removes the scrollbar (layout shift), can reset scroll position and breaks `position: sticky`. (source) `overflow:\s*hidden` on `body|html` toggled by a modal, `position:\s*fixed` on body, `no-scroll|modal-open`. (DOM) `document.documentElement` overflow while a dialog is open.
@@ -256,7 +256,7 @@ Gotchas: `showModal()` makes the rest inert but does not stop scroll over `::bac
 ## Dialogs, popovers, invokers and tooltips
 
 ### custom-button-actions
-Pass: 2, 6 · Baseline: newly (Invoker Commands, 2025-12-12) · Guide: ui-behaviors/custom-button-actions
+Step: structure, accessibility · Baseline: newly (Invoker Commands, 2025-12-12) · Guide: ui-behaviors/custom-button-actions
 Legacy: buttons wired with `onclick` or `addEventListener('click')` plus `getElementById` to drive another element; data-attribute click delegation for show, toggle or custom actions.
 Modern: `<button commandfor="target-id" command="--my-action">`; listen for the `command` event on the target (`event.command`, `event.source`, `event.target`). Custom commands MUST start with `--`.
 - [SHOULD] Prefer `commandfor`/`command` over click wiring for buttons whose only job is acting on another element. (source) `onclick=|addEventListener\('click'`.
@@ -266,7 +266,7 @@ Modern: `<button commandfor="target-id" command="--my-action">`; listen for the 
 - [CONSIDER] Polyfill `invokers-polyfill` only if `!('commandForElement' in HTMLButtonElement.prototype)`; it does not manage ARIA. Manual fallback: shim `CommandEvent`, delegate `click` on `button[commandfor]`, honour `defaultPrevented`, resolve the target via `button.getRootNode().getElementById`. (source)
 
 ### declarative-dialog-popover-control
-Pass: 2, 6, 7 · Baseline: newly (Invoker Commands 2025-12-12; Popover 2025-01-27) · Guide: ui-behaviors/declarative-dialog-popover-control
+Step: structure, accessibility · Baseline: newly (Invoker Commands 2025-12-12; Popover 2025-01-27) · Guide: ui-behaviors/declarative-dialog-popover-control
 Legacy: `onclick="dlg.showModal()"`, `classList.toggle('open')` modals, custom JS toggling popovers, menus and dialogs, hand-synced `aria-expanded`.
 Modern: `<button commandfor="id" command="toggle-popover|show-popover|hide-popover|show-modal|close">` targeting a `[popover]` or `<dialog>`; the browser handles state, focus and `aria-expanded`. Use `show-modal` for modal behaviour (focus trap, inert page).
 - [SHOULD] Replace JS toggles with commands. (source) `showModal\(|\.show\(|classList.toggle\(.*(open|modal)`. (DOM) `div.modal` or `role=dialog` not `<dialog>`; custom popups without `[popover]`.
@@ -277,7 +277,7 @@ Modern: `<button commandfor="id" command="toggle-popover|show-popover|hide-popov
 - [CONSIDER] Polyfills: `invokers-polyfill` gated on `'commandForElement' in HTMLButtonElement.prototype` (dynamic import, never unconditional); `@oddbird/popover-polyfill` gated on `Object.hasOwn(HTMLElement.prototype,'popover')`; `setAttribute` not `.popover`; `:is(:popover-open, .\:popover-open)`; hide pre-load with `@supports not selector(:popover-open)`. The polyfill does not set `aria-expanded` on the command button: handle it yourself. Listen for `command` directly on the target (non-bubbling). (source)
 
 ### light-dismiss-a-dialog
-Pass: 2, 4, 6 · Baseline: newly (`closedby`, since 2026-12-14: Chrome/Edge 134, Firefox 141, Safari 27.3) · Guide: ui-behaviors/light-dismiss-a-dialog
+Step: structure, interaction, accessibility · Baseline: newly (`closedby`, since 2026-12-14: Chrome/Edge 134, Firefox 141, Safari 27.3) · Guide: ui-behaviors/light-dismiss-a-dialog
 Legacy: modal dialogs closed by backdrop click via JS click-outside handlers or an overlay `<div onclick=close>`; `<div class=modal>` instead of `<dialog>`.
 Modern: `<dialog closedby="any" aria-labelledby="...">` opened with `showModal()`. Values: `any` (backdrop, Esc and developer), `closerequest` (default for modal: Esc and developer), `none` (developer only). Style `dialog::backdrop`.
 - [SHOULD] Replace click-outside handlers with `closedby="any"`. (source) `overlay.*click|click.*outside|e.target === (overlay|backdrop)`. (DOM) `[role=dialog]` divs.
@@ -286,7 +286,7 @@ Modern: `<dialog closedby="any" aria-labelledby="...">` opened with `showModal()
 - [SHOULD] A fallback for engines without `closedby` (Safari before 27.3) is mandatory while it is not widely available: `if (!('closedBy' in HTMLDialogElement.prototype))` add a click listener that ignores unless `event.target === dialog`, compares click coordinates to `getBoundingClientRect()`, and calls `dialog.close()` if outside. Present without it is the defect. (source)
 
 ### platform-controls-dismiss-dialog
-Pass: 4, 6, 7 · Baseline: newly (`closedby`, since 2026-12-14: Chrome 134, Edge 134, Firefox 141, Safari 27.3) · Guide: ui-behaviors/platform-controls-dismiss-dialog
+Step: structure, interaction, accessibility · Baseline: newly (`closedby`, since 2026-12-14: Chrome 134, Edge 134, Firefox 141, Safari 27.3) · Guide: ui-behaviors/platform-controls-dismiss-dialog
 Legacy: custom Esc `keydown` handlers, back-button or `popstate` hacks, click-outside listeners to close a dialog; `<div role="dialog">` modals; `<dialog>` opened with `.show()` or the `open` attribute expecting Esc to work.
 Modern: open with `showModal()` or `command="show-modal"`; modal dialogs respond to close requests (Esc, mobile back, assistive-technology dismiss). `closedby="closerequest"` is the modal default (redundant). Close button: `<button command="close" commandfor="id">`.
 - [SHOULD] Delete hand-built Esc and back handlers on modals. (source) `keydown.*Escape` on dialogs, `popstate` hacks, `role="dialog"` on a div, `<dialog` without `showModal`/`show-modal`. (DOM) `dialog:modal` count against `[role=dialog]`.
@@ -295,14 +295,14 @@ Modern: open with `showModal()` or `command="show-modal"`; modal dialogs respond
 - [CONSIDER] No fallback needed for Esc; back gesture and light dismiss are progressive enhancement (no good polyfill for the back button). (manual)
 
 ### persistent-top-layer-ui
-Pass: 2, 4 · Baseline: limited (`moveBefore`: Chrome 133, Edge 133, Firefox 144; no Safari) · Guide: ui-behaviors/persistent-top-layer-ui
+Step: structure, interaction · Baseline: limited (`moveBefore`: Chrome 133, Edge 133, Firefox 144; no Safari) · Guide: ui-behaviors/persistent-top-layer-ui
 Legacy: reparenting an open `<dialog>`, `[popover]` or fullscreen element with `appendChild`/`insertBefore`, which closes it.
 Modern: `newParent.moveBefore(dialogOrPopover, null)` keeps a modal, popover or fullscreen element open.
 - [CONSIDER] Feature-detect `'moveBefore' in Element.prototype`. Fallback: record `hasAttribute('open') || matches(':popover-open')`, move, then re-call `showModal()` or `showPopover()`; fullscreen cannot be restored. (source) reparent calls on dialog and popover nodes. (manual) overlay disappears on reflow.
 - [SHOULD] Re-opening a non-modal dialog (opened with `show()`) via `showModal()` changes its modality; restore with the same method that opened it. (source)
 
 ### interest-triggered-tooltips
-Pass: 2, 4, 6 · Baseline: limited (interest invokers Chrome/Edge 149; `popover="hint"` newly 2026-12-14, Safari 27.3; Popover newly 2025-01-27) · Guide: ui-behaviors/interest-triggered-tooltips
+Step: structure, interaction, accessibility · Baseline: limited (interest invokers Chrome/Edge 149; `popover="hint"` newly 2026-12-14, Safari 27.3; Popover newly 2025-01-27) · Guide: ui-behaviors/interest-triggered-tooltips
 Legacy: tooltips via `title=`, CSS `:hover` plus `::after attr(data-tip)`, JS mouseenter-positioned divs, Popper or Tippy-style libraries, hover-only help, `role="tooltip"` divs with no keyboard or dismiss, "?" icons that only work on hover.
 Modern: tooltip `<div popover="hint" id="t">` with trigger `<button|a interestfor="t">`, positioned by CSS anchor positioning (`position-area: block-start; position-try-fallbacks: flip-block; inset:auto; margin:0`). Toggletip: `<button type="button" interestfor="h" popovertarget="h" popovertargetaction="show" aria-label="More about X">?</button>` followed immediately by `<div id="h" popover="hint">`.
 - [MUST] WCAG 1.4.13: hover or focus content is dismissible (Esc), hoverable and persistent. (manual) Tab to the trigger, press Esc, hover onto the tooltip.
@@ -316,7 +316,7 @@ Modern: tooltip `<div popover="hint" id="t">` with trigger `<button|a interestfo
 Gotchas: popover polyfill caveats as in declarative-dialog-popover-control; a startup script that sets those ARIA attributes by comparing normalised hint text to the accessible name must run before the polyfill and be rerunnable for new content; a hidden popover is a valid describedby or labelledby target.
 
 ### interest-triggered-action-previews
-Pass: 4, 6, 7 · Baseline: limited, experimental (interest invokers: Chrome/Edge 149 only) · Guide: ui-behaviors/interest-triggered-action-previews
+Step: structure, interaction, accessibility · Baseline: limited, experimental (interest invokers: Chrome/Edge 149 only) · Guide: ui-behaviors/interest-triggered-action-previews
 Legacy: hover-only previews via `mouseenter/mouseleave` (often without `focus/blur`) that show an effect before commit.
 Modern: `<button interestfor="target-id">`; listen for `interest` and `loseinterest` (`InterestEvent.source`) on the target; style with `:interest-source`/`:interest-target`; delays `interest-delay-start`, `interest-delay-end` or `interest-delay`.
 - [SHOULD] Previews must not be the only way to reach information; use them only for secondary info available elsewhere (assistive technology may not get them). (manual) keyboard focus gives the same preview.
@@ -327,7 +327,7 @@ Modern: `<button interestfor="target-id">`; listen for `interest` and `loseinter
 ## Drag, reorder and sort
 
 ### drag
-Pass: 2, 4, 6 · Baseline: mixed (`user-select` limited, no unprefixed Safari) · Guide: ui-behaviors/drag
+Step: structure, interaction, accessibility · Baseline: mixed (`user-select` limited, no unprefixed Safari) · Guide: ui-behaviors/drag
 Legacy: draggable floating panels, dialogs or toolbars whose whole body or header is the drag area; mouse-only (`mousedown/mousemove`) dragging; no clamping to the viewport; no keyboard path.
 Modern: a separate focusable `button` handle; Pointer Events with `setPointerCapture`; `position: fixed` with `left/top` clamped through one helper; arrow keys (~15px steps, `preventDefault`) through the same helper.
 - [MUST] Provide a keyboard path and a single-pointer non-drag alternative (move-to menu, dock buttons, directional pan buttons, click a grid cell) (WCAG 2.1.1, 2.5.7). (manual) — adds to Web: see references/web-mapping.md Forms and interaction; Apple silent
@@ -339,7 +339,7 @@ Modern: a separate focusable `button` handle; Pointer Events with `setPointerCap
 Gotchas: for layout-heavy elements translate during drag and commit on release.
 
 ### drag-and-drop
-Pass: 2, 4, 6 · Baseline: mixed (`moveBefore` limited, no Safari; `reading-flow` limited, Chromium only; `user-select` limited, no unprefixed Safari) · Guide: ui-behaviors/drag-and-drop
+Step: structure, interaction, accessibility · Baseline: mixed (`moveBefore` limited, no Safari; `reading-flow` limited, Chromium only; `user-select` limited, no unprefixed Safari) · Guide: ui-behaviors/drag-and-drop
 Legacy: HTML5 `draggable`/`dragstart` reordering (no touch or keyboard), whole-item drag, clone-based ghost element, reordering via CSS `order` or `row-reverse`, a jittery live-shifting list while dragging, no keyboard path.
 Modern: dedicated drag handle; Pointer Events with `setPointerCapture`; move the REAL DOM node once on release with `container.moveBefore(item, ref)`; show a drop marker (not live shift); FLIP-animate with `translate`; keyboard reorder plus a polite live-region announcement.
 - [MUST] A keyboard alternative exists (WCAG 2.1.1), and WCAG 2.5.7 needs a non-drag single-pointer alternative; keyboard-only options alone do not satisfy 2.5.7, visible move buttons do. If order is user data (priority, playlist) reordering is essential. (manual) tab and operate, VoiceOver.
@@ -352,7 +352,7 @@ Modern: dedicated drag handle; Pointer Events with `setPointerCapture`; move the
 - [CONSIDER] `reading-flow: grid-rows` for complex layouts (Chromium only; elsewhere keep DOM order logical). `moveBefore` fallback: `before()`/`append()` drops pointer capture (re-capture, keep listeners on `document`) and blurs focus (refocus, delay the live-region message ~500ms). (source)
 
 ### dynamic-sort
-Pass: 2, 4, 6 · Baseline: view transitions newly (2025-10-14); `moveBefore` limited (no Safari); element-scoped view transitions limited (Chrome/Edge 147) · Guide: ui-behaviors/dynamic-sort
+Step: structure, interaction, accessibility · Baseline: view transitions newly (2025-10-14); `moveBefore` limited (no Safari); element-scoped view transitions limited (Chrome/Edge 147) · Guide: ui-behaviors/dynamic-sort
 Legacy: sort or filter via `innerHTML = ...` re-render, recreating nodes, or faking order with CSS `order`/`row-reverse`; table sort that rebuilds `<tbody>`; `aria-live` on the list.
 Modern: reorder existing nodes with `container.moveBefore(node, null)` per node (fallback `append`); optionally wrap in `list.startViewTransition(update)` (fallback `document.startViewTransition`, then plain); each item `view-transition-name: match-element`.
 - [MUST] Reorder, never recreate (recreation loses focus, scroll and image state and breaks view-transition identity), and DOM order equals visual order (WCAG 1.3.2). (source) `innerHTML =` in sort handlers, `order:` for sorting. (manual) sort and check focus.
@@ -363,7 +363,7 @@ Modern: reorder existing nodes with `container.moveBefore(node, null)` per node 
 - [CONSIDER] A document-level transition blocks pointer events on the page; prefer the scoped call. `match-element` has no support data in the guide. (source)
 
 ### sortable-table
-Pass: 2, 4, 6 · Baseline: mixed (invoker commands newly, 2025-12-12; `moveBefore` limited; element-scoped view transitions limited) · Guide: ui-behaviors/sortable-table
+Step: structure, interaction, accessibility · Baseline: mixed (invoker commands newly, 2025-12-12; `moveBefore` limited; element-scoped view transitions limited) · Guide: ui-behaviors/sortable-table
 Legacy: clickable `<th onclick>` or `<th role=button>`/`<a>` headers; sort state shown only as an arrow icon or class; `aria-sort="none"`; `<tbody>` re-rendered with `innerHTML`; CSS `order` reordering; `aria-live` on the table; button label "Sort ascending"; string sort of formatted numbers; per-button click listeners.
 Modern: `<th scope="col"><button type="button" commandfor="tableId" command="--sort">Name</button></th>`; one `table.addEventListener('command', e => e.command === '--sort' && sortBy(e.source))`; `aria-sort="ascending|descending"` on the active `<th>` only; `Intl.Collator(undefined, {numeric:true, sensitivity:'base'})`, values from `data-value` or `<time datetime>`, `data-type` per column; `tbody.moveBefore(row, null)`; optional `tbody tr { view-transition-name: match-element }` plus `table.startViewTransition(...)`; announce `Sorted by X, ascending, N rows` once in a `role="status"` element already in the DOM.
 - [MUST] The sort control is a `<button>` inside the `<th>` (WCAG 2.1.1), and `aria-sort` sits on one header only (4.1.2); no `aria-sort` on the button; remove it from other headers. (DOM) `th[aria-sort]` count above 1, `th` with role=button, sortable header without `<button>`. (source) `th.*onclick`, `aria-sort="none"`.
@@ -375,7 +375,7 @@ Modern: `<th scope="col"><button type="button" commandfor="tableId" command="--s
 Gotchas: `sortRows` reads the DOM per comparison; cache for large tables.
 
 ### move-dom-element-without-losing-state
-Pass: 4, 6 · Baseline: limited (`moveBefore`: Chrome 133, Edge 133, Firefox 144; no Safari) · Guide: ui-behaviors/move-dom-element-without-losing-state
+Step: interaction, accessibility · Baseline: limited (`moveBefore`: Chrome 133, Edge 133, Firefox 144; no Safari) · Guide: ui-behaviors/move-dom-element-without-losing-state
 Legacy: `appendChild`/`insertBefore` to reparent or reorder elements that hold state (iframes, focused inputs, playing media, running CSS animations), causing reload, restart or focus loss.
 Modern: `newParent.moveBefore(node, referenceOrNull)`; same arguments as `insertBefore`, `null` appends; an atomic move with no remove and insert.
 - [CONSIDER] Use it for stateful nodes; feature-detect `'moveBefore' in Element.prototype` and fall back to `insertBefore`/`appendChild`, which WILL reset iframes, animations and focus. (source) `appendChild|insertBefore` on nodes with iframe, video, input or animations. (manual) reload or focus loss after reorder.
@@ -383,7 +383,7 @@ Modern: `newParent.moveBefore(node, referenceOrNull)`; same arguments as `insert
 - [SHOULD] Do not drop focus to `<body>`; prefer user-triggered moves; keep a meaningful reading order for panels read in sequence; announce important moves (e.g. to "Favorites") through a live region. (manual)
 
 ### spatial-navigation
-Pass: 4, 6 · Baseline: n/a (no new API; a JS pattern over roving tabindex and geometry) · Guide: ui-behaviors/spatial-navigation
+Step: interaction, accessibility · Baseline: n/a (no new API; a JS pattern over roving tabindex and geometry) · Guide: ui-behaviors/spatial-navigation
 Legacy: arrow-key handlers that index into DOM order or assume fixed grids (`index +/- columns`); `preventDefault()` on every arrow key; WASD or hjkl shortcuts; D-pad navigation on ordinary page text or lists; multiple tab stops per rail.
 Modern: only inside composite widgets with the matching role (`grid`, `tablist`, `combobox`, `listbox`, `tree`, `treegrid`); the container is ONE tab stop with roving `tabindex` (`0` active, `-1` rest) plus `focus()`; candidates are focusable descendants passing `checkVisibility()`; read `getBoundingClientRect()` live per keypress; filter direction by edges (`candidate.left >= current.right - tolerance` for right), prefer perpendicular overlap with the smallest gap, else score `gap + w * perpendicularCentreOffset` with `w >= 2`.
 - [SHOULD] Role plus a single tab stop; tabindex alone is not enough for screen readers. (DOM) many `tabindex="0"` items in a rail; widget with no role.
@@ -394,7 +394,7 @@ Modern: only inside composite widgets with the matching role (`grid`, `tablist`,
 ## Swipe, reveal and hidden content
 
 ### swipe-to-remove
-Pass: 4, 6, 7 · Baseline: mixed (scroll snap, IntersectionObserver, MutationObserver, WAAPI widely; `scrollbar-width` newly 2024-12-11; `overscroll-behavior` limited; `scroll-initial-target` limited) · Guide: ui-behaviors/swipe-to-remove
+Step: structure, interaction, accessibility · Baseline: mixed (scroll snap, IntersectionObserver, MutationObserver, WAAPI widely; `scrollbar-width` newly 2024-12-11; `overscroll-behavior` limited; `scroll-initial-target` limited) · Guide: ui-behaviors/swipe-to-remove
 Legacy: touch-only swipe-to-delete built with `pointerdown/move/up` transforms or gesture libraries; swipe actions with no button alternative; deleting with no undo or announcement.
 Modern: `li > .track > .content` where `.track` (once `.is-initialized`) is `display: grid; grid-template-columns: 100% 100% 100%; overflow: scroll clip; overscroll-behavior-x: none; scrollbar-width: none; scroll-snap-type: x mandatory`, with `::before/::after` spacers `scroll-snap-align: start` carrying the action colour, and `.content { scroll-snap-align: start; scroll-initial-target: nearest }` (also gated on `.is-initialized`). Commit via an IntersectionObserver rooted at the track (thresholds: activate 0.8, commit 0.2, committing before the snap settles); an outer viewport observer lazily sets up items; a MutationObserver picks up new rows.
 - [MUST] Every swipe action has a button alternative (WCAG 2.5.1 Pointer Gestures); buttons are 24x24 CSS px (2.5.8); button names include the item name (visually hidden span); with a button present do NOT add `tabindex` to the track (arrow keys on a focused track commit with no confirmation); buttons shown only on hover or focus must also show on tap. (DOM) rows without per-row buttons. (manual) keyboard and voice. adds to Web: see references/web-mapping.md Targets.
@@ -405,7 +405,7 @@ Modern: `li > .track > .content` where `.track` (once `.is-initialized`) is `dis
 - [CONSIDER] Safari: `role="list"` on the `ul` with `list-style: none`; if `globalThis.GestureEvent`, set `item.inert = true` and delay `remove()` 5000ms (scroll-latching bug). Without `scroll-initial-target`: set `track.scrollLeft = track.clientWidth` AFTER adding `.is-initialized` and BEFORE attaching the inner observer (else it reads as a swipe and commits), plus a ResizeObserver to re-apply on resize; unobserve the track before the height animation. `overscroll-behavior-x: none` stops the browser back gesture and needs no fallback. (source)
 
 ### swipe-to-reveal
-Pass: 4, 6, 7 · Baseline: mixed (scroll snap widely; `scrollbar-width` newly; `overscroll-behavior` limited; `scroll-initial-target` limited) · Guide: ui-behaviors/swipe-to-reveal
+Step: structure, interaction, accessibility · Baseline: mixed (scroll snap widely; `scrollbar-width` newly; `overscroll-behavior` limited; `scroll-initial-target` limited) · Guide: ui-behaviors/swipe-to-reveal
 Legacy: touch swipe menus built with pointer, touch or wheel handlers translating content; swipe-only actions (mail rows, side menus) with no visible buttons; panels hidden with `display: none` or off-screen but still tabbable.
 Modern: `.SwipeReveal { display: grid; grid-template-columns: 100% max-content; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: chain }`, `.content { scroll-snap-align: start; scroll-initial-target: nearest }`, `.panel { scroll-snap-align: end; display: flex; &:first-child { scroll-snap-align: start } }`. A visible trigger button (`aria-expanded`, name `"<item> actions"`) scrolls the panel into view with `scrollTo({left, behavior:'smooth'})` and flips panel buttons from `tabindex="-1"` to `0`.
 - [MUST] Swipe cannot be the only path (WCAG 2.5.1). An alternative elsewhere (a detail-page button) is costly for repeated actions; a long-press menu is weak (not discoverable). Panel buttons are real `<button>`/`<a>`, name includes the item, 24x24 px (2.5.8), with a keyboard path to them. (manual) keyboard and voice reach every revealed action. adds to Web: see references/web-mapping.md Targets.
@@ -416,7 +416,7 @@ Modern: `.SwipeReveal { display: grid; grid-template-columns: 100% max-content; 
 Gotchas: `scrollbar-width: none` is cosmetic; the guide's code is incomplete (see overrides).
 
 ### search-hidden-content
-Pass: 4, 5, 6 · Baseline: `<details>` widely (since 2022-07-15); `hidden="until-found"` limited (Chrome 102, Edge 102, Firefox 148; no Safari) · Guide: ui-behaviors/search-hidden-content
+Step: interaction, content, accessibility · Baseline: `<details>` widely (since 2022-07-15); `hidden="until-found"` limited (Chrome 102, Edge 102, Firefox 148; no Safari) · Guide: ui-behaviors/search-hidden-content
 Legacy: accordions, tabs or "read more" that hide text with `display: none`, `visibility: hidden`, `height: 0` or by not rendering, so Ctrl+F and text-fragment links cannot find it; JS-only accordions; radio-group exclusive accordions.
 Modern: prefer `<details><summary>`; mutually exclusive groups use a shared `name` (`<details name="my-accordion">`). For custom controls use `hidden="until-found"` with a `beforematch` listener (on the element or delegated; it bubbles) to sync `aria-expanded`, close siblings and set classes.
 - [SHOULD] Collapsed content stays findable. (source) `display:\s*none` on collapsed panels, `max-height: 0` collapses, `v-show` accordions, `hidden` on collapsed content. (manual) Ctrl+F for text inside a collapsed section.
@@ -426,7 +426,7 @@ Modern: prefer `<details><summary>`; mutually exclusive groups use a shared `nam
 Gotchas: not for sensitive or internal data; not a replacement for `.sr-only`; prefer `<details>`; use `hidden="until-found"` only when you need full control of the show/hide styling, the controls sit elsewhere in the DOM, or content must not re-hide.
 
 ### interactive-content-reveal
-Pass: 3, 4, 6 · Baseline: registered custom properties newly (2024-07-09); masks widely (since 2026-06-07) · Guide: ui-behaviors/interactive-content-reveal
+Step: visual, interaction, accessibility · Baseline: registered custom properties newly (2024-07-09); masks widely (since 2026-06-07) · Guide: ui-behaviors/interactive-content-reveal
 Legacy: spotlight, flashlight or cursor-reveal effects built with canvas, per-frame JS writes of full gradient strings, or JS-animated `clip-path`; jumpy on/off reveal.
 Modern: `@property --inner-size/--outer-size { syntax:"<length-percentage>"; inherits:true; initial-value:0px }`; `mask-image: radial-gradient(circle at var(--mouse-x) var(--mouse-y), black var(--inner-size,0%), transparent var(--outer-size,0%))`; `mask-repeat:no-repeat`; transition only the size props; JS updates only `--mouse-x/--mouse-y` in `pointermove` using a cached, ResizeObserver-refreshed rect.
 - [MUST] Underlying content stays fully visible, legible and keyboard-reachable by default; never gate essential content from keyboard or assistive-technology users (WCAG 2.1.1). (DOM) hover-only reveal of essential content. (manual) keyboard-only pass.
@@ -436,7 +436,7 @@ Modern: `@property --inner-size/--outer-size { syntax:"<length-percentage>"; inh
 Gotchas: without `@property` the mask works but jumps.
 
 ### highlight-text-ranges
-Pass: 2, 3, 6 · Baseline: newly (Custom Highlight API, 2026-03-24) · Guide: ui-behaviors/highlight-text-ranges
+Step: structure, visual, accessibility · Baseline: newly (Custom Highlight API, 2026-03-24) · Guide: ui-behaviors/highlight-text-ranges
 Legacy: search-result, syntax or spellcheck highlighting by wrapping matches in `<span>`/`<mark>` via `innerHTML` regex replace, which breaks DOM, listeners and the accessibility tree.
 Modern: `TreeWalker` (SHOW_TEXT) collects text nodes; a `Range` on text nodes; `new Highlight(...ranges)`; `CSS.highlights.set(name, h)`; style with `::highlight(name)`; `priority` for overlap.
 - [SHOULD] Highlight transient visual effects (search hits) with the API instead of `innerHTML` wrapping. (source) `innerHTML.replace(.*<mark|<span class="highlight`. (DOM) `span.hl` runs inside prose.
@@ -450,7 +450,7 @@ Modern: `TreeWalker` (SHOW_TEXT) collects text nodes; a `Range` on text nodes; `
 ## User experience: interruption, form factor and natural interaction
 
 ### content-first-noise-reduction
-Pass: 2, 3, 4, 5 · Baseline: mixed (popover newly, 2025-01-27; invoker commands newly, 2025-12-12; container scroll-state queries limited: Chrome/Edge 144 only) · Guide: user-experience/content-first-noise-reduction
+Step: structure, visual, interaction, content · Baseline: mixed (popover newly, 2025-01-27; invoker commands newly, 2025-12-12; container scroll-state queries limited: Chrome/Edge 144 only) · Guide: user-experience/content-first-noise-reduction
 Legacy: load-time newsletter modals and interstitials; big cookie walls; stacked sticky bars (announcement, header, sub-nav) eating the viewport; an always-visible top bar on scroll; JS custom overlays and menus for secondary UI; permanent toolbars of rarely used actions; layout shift from late images and ads; auto-opened popovers; long FAQ or specs always expanded.
 Modern: required notices (cookie consent) as a small non-modal bar well under 15% of the viewport with a text-labelled dismiss ("Accept"/"Close"); blocking dialogs only for consequential actions (delete account, pay, edit personal data); fixed or sticky bars under 12% of viewport height, single row, never stacked; hide the top bar on scroll-down and show on scroll-up with `html{container-type:scroll-state}` plus `@container scroll-state((scrolled: bottom) and (scrollable: top)) { .top-bar{transform:translateY(-100%)} }` (bottom bars slide down; alternative: shrink the header to under 80% of its height); secondary UI via `popover` plus `popovertarget` (or `commandfor`/`command="toggle-popover"`), `details/summary` for specs and FAQs, horizontal carousels instead of long stacked lists, drawers as a side-pinned popover.
 - [SHOULD] No interruption on load: no newsletter modal or interstitial; a cookie notice is a small non-modal bar. (DOM) `dialog[open]` or an overlay present within the first seconds of load.
@@ -463,7 +463,7 @@ Modern: required notices (cookie consent) as a small non-modal bar well under 15
 Gotchas: hide-on-scroll can conflict with WCAG 2.4.11 and 2.4.12; on iOS Safari the toolbar already collapses, so double-hiding is possible.
 
 ### form-factor-adaptation
-Pass: 2, 3, 6, 7 · Baseline: mixed (`text-wrap: balance` widely since 2026-11-13; `text-wrap: pretty` limited; container queries and safe-area assumed widely) · Guide: user-experience/form-factor-adaptation
+Step: structure, visual, accessibility · Baseline: mixed (`text-wrap: balance` widely since 2026-11-13; `text-wrap: pretty` limited; container queries and safe-area assumed widely) · Guide: user-experience/form-factor-adaptation
 Legacy: tiny hit targets; viewport media queries for component layout; fixed bottom bars colliding with notches and the home indicator; focused fields hidden behind fixed bars; icon buttons with no name; fixed `height` on text boxes; ellipsis-truncated headings; `overflow-x:hidden` on html or body to hide horizontal scroll; orphans in headings.
 Modern: targets `--target-size: 24px`, `44px` under `@media (pointer: coarse)`, via `min-block-size`/`min-inline-size` on button, select, textarea, inputs, `[role=button]`, `nav a`, label-wrapped checkbox and radio, icon hit area extended with `::after{inset:-10px}` (inline links in sentences exempt); containers `container: name / inline-size` with `@container name (inline-size > 40rem)`, media queries only for input device (`pointer: coarse`) and user settings (`prefers-color-scheme`); safe areas via `viewport-fit=cover` and `padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px))` (and left, right, top), with `scroll-padding-bottom` at least the bar height plus safe area; `text-wrap: balance` on `h1,h2,h3`, `text-wrap: pretty` on `p, li`; `img,video{max-inline-size:100%;block-size:auto}`, `body{overflow-wrap:break-word}`, `:where(a,code){overflow-wrap:anywhere}`, toolbars `flex-wrap:wrap`, `min-inline-size:0` on non-control flex items.
 - [MUST] Targets reach 24px (WCAG 2.5.8), 320 px reflow without 2D scroll (1.4.10), focus not obscured by fixed bars (2.4.11). adds to Web: see references/web-mapping.md Targets, Safe areas and viewport (WebKit). (DOM) interactive `getBoundingClientRect` under 24px, `scrollWidth > innerWidth` at 320 px.
@@ -476,7 +476,7 @@ Modern: targets `--target-size: 24px`, `44px` under `@media (pointer: coarse)`, 
 - [CONSIDER] `text-wrap: balance`/`pretty` only on headings and paragraphs, never `*` (layout cost; balance only helps short text); unsupported browsers ignore both, no fallback needed. `anywhere` breaks ordinary words in flex items and table cells: restrict to links and code. (screenshot) widows and orphans in headings.
 
 ### natural-interactions
-Pass: 4, 6, 8 · Baseline: mixed (popover newly 2025-01-27; `popovertarget` implicit anchor newly 2026-12-08 with anchor positioning; `linear()` widely 2026-06-11; `position-area` with caveat) · Guide: user-experience/natural-interactions
+Step: interaction, accessibility, distinctiveness · Baseline: mixed (popover newly 2025-01-27; `popovertarget` implicit anchor newly 2026-12-08 with anchor positioning; `linear()` widely 2026-06-11; `position-area` with caveat) · Guide: user-experience/natural-interactions
 Legacy: controls with no hover or press feedback; `outline:none` focus; menus and dropdowns that open only on hover; hover-only revealed card actions (invisible on touch and keyboard); dropdowns that animate from the centre or just appear; JS touch-listener carousels; scroll-jacking carousels without snap; popovers not tied to their trigger.
 Modern: each control has distinct hover, `:active` (e.g. `scale: 0.97`) and `:focus-visible` states, focus ring `outline: 2px solid CanvasText; outline-offset: 3px`; disclosures open from the trigger (`position-area: bottom span-right; inset:auto; margin:0; transform-origin: top left`) animated with `scale`/`opacity`, spring via inline `linear(0, 0.45 15%, 1.08 35%, ...)` inside `@media (prefers-reduced-motion: no-preference)`; swipeable scrollers `overflow-x:auto; scroll-snap-type:x mandatory` with `scroll-snap-align:start` and no touch listeners; optional `filter: blur(6px)` motion blur only for large, fast, brief movement, inside a reduced-motion guard; `<button>` for actions, `<a href>` for navigation.
 - [MUST] Hover menus and hover-revealed content must also open by click, tap and keyboard, stay open as the pointer moves in, close on `Esc` (WCAG 2.1.1, 1.4.13), show on `:focus-within`, and show by default under `@media (hover: none)`. (DOM) elements toggled `opacity:0|visibility:hidden` by `:hover` with no `:focus-within`/`(hover:none)` rule. (source) `mouseenter|mouseover` opening menus without click or keydown. (manual)

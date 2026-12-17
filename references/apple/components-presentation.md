@@ -1,5 +1,5 @@
 Covers: alerts, action sheets, sheets, popovers, panels, windows, page controls, scroll views, pickers and other selection/input controls, text fields, toggles, keyboards, progress/status indicators, widgets, Live Activities, notifications, controls, App Shortcuts, snippets, status bars.
-Loaded by: structure, interaction and motion
+Loaded by: structure, interaction
 Snapshot: 2026-10-23
 
 Strength tags follow the global rule (MUST = must/never/always/don't or App Review; SHOULD = avoid/prefer/use and plain imperatives; CONSIDER = consider/can/may). "Web" lines are our translation; "Slop tells" are ours. Copy rules here (alert titles, button labels, widget descriptions) stay as component rules; the full copy ruleset is in references/writing.md.
