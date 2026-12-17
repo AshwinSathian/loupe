@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 (17 December 2026)
+
+Fixes 2.4.0's skill file. The new description contained `: `, which is invalid in an unquoted YAML value, so strict parsers rejected the frontmatter and `npx skills add` reported "No valid skills found". The description now parses, and a test fails if `: ` or ` #` appears in it again. Nothing else changed.
+
 ## 2.4.0 (17 December 2026)
 
 loupe no longer describes itself as an Apple-guidelines checker with extras. Each finding is judged against the source that governs its target and says what it rests on, and color now has its own evidence-graded reference.

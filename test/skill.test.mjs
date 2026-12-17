@@ -20,6 +20,10 @@ test("frontmatter fits the Agent Skills spec (name, description up to 1,024 char
   assert.match(name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
   assert.ok(name.length <= 64);
   assert.ok(description.length > 0 && description.length <= 1024, `${description.length} characters`);
+  // Unquoted YAML: ": " or " #" inside the value makes strict parsers (npx skills, PyYAML) reject the file.
+  // 2.4.0 shipped "each target: WCAG ..." and `npx skills add` found no skill.
+  assert.ok(!/: | #/.test(description), "description must not contain ': ' or ' #' (invalid as plain YAML)");
+  assert.ok(!/^["'&*!|>%@`{[]/.test(description), "description must not start with a YAML indicator");
 });
 
 test("every script and reference SKILL.md and the workflow files name exists", () => {
