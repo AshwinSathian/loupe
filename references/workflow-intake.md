@@ -115,7 +115,8 @@ async (page) => (<STRESS RUNNER>)(page, { skillDir: "<skill directory>" })
 
 ### Judging measurements
 
-- Drop rows with `disabled: true` from contrast and target findings (WCAG exempts inactive components).
+- Drop rows with `disabled: true` from contrast and target findings (WCAG exempts inactive components). Disabled text too faint to read is still worth an advisory line (Research, Minor at most), because people need to read what is unavailable and why.
+- The measurement runner reads each element at rest. WCAG 1.4.3 and 1.4.11 also apply to hover, focus, pressed and selected states, and placeholder text is text. Drive the states that matter to the unit (`browser_hover`, the Tab walk, a selected row) and measure them, or list them under Unverified; a fail measured in a state is rated like any other measured fail.
 - `status: unmeasurable` (its `reason` says why) means judge by eye or pixel-sample with `scripts/png_contrast.py`. It is never a pass, and never a Blocker without a measurement.
 - `reducedMotionRule` false with `unreadableSheets` above 0 is Unverified (the rule may sit in cross-origin CSS), not a finding.
 - `coverage`: iframes are not measured, so any `iframesSameOrigin` or `iframesCrossOrigin` above 0 means listing that iframe content as Unverified. Open shadow roots (`shadowRoots`) are measured, but closed ones cannot be reached: list custom elements whose internals went unmeasured as Unverified.

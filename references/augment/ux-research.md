@@ -162,6 +162,7 @@ Sources: checkout average form fields (2024); cart abandonment rate (updated 202
 - [MUST] Total cost (fees, tax, shipping) is visible before the payment step. — adds to Apple
 - [MUST] Guest checkout is available. Account creation is optional and offered after purchase. — adds to Apple
 - [MUST] Password rules are visible before typing, not revealed one at a time on error. No composition rules beyond a length minimum unless there's a regulatory reason. — adds to Apple
+- [SHOULD] New-password and sign-in fields offer a visible show-password control and accept paste (password managers paste). (@theecommguy reel, unverified) — adds to Apple
 - [MUST] Every form field has a persistent visible label; a placeholder is only a hint and never the sole label. Baymard's evidence (avoid inline labels in forms of 3 or more fields) adds weight to what Apple suggests (a separate label beside the placeholder, which Apple calls "useful", not required). Search fields are the one exception, where Apple's scoped placeholder is the norm. — adds to Apple
 - [SHOULD] One full-name field unless there's a real need for split names. Collapse Address Line 2 behind "Add apartment, suite…". Collapse the coupon field behind a link. — Apple silent
 - [SHOULD] Count fields in any checkout or sign-up and flag anything over about 8 that the question protocol (next topic) can't justify. — Apple silent
@@ -198,7 +199,7 @@ Sources: Wroblewski on label alignment eye tracking, citing Matteo Penzo's UXmat
 - [SHOULD] Peak-end: identify the end of each key flow (purchase confirmation, export done, onboarding finish, cancellation). It is clear, confirms the outcome, and gives a next step, not a dead modal. The error peak (the worst moment) gets design attention too. — adds to Apple
 - [SHOULD] Tesler: when a setting or step is removed, check where the complexity went (to defaults? to support? to an AI guess the user must verify?). — adds to Apple
 - [SHOULD] Von Restorff: one emphasized element per view. Count the accent-colored elements; more than about 1–2 primary emphases per screen is a finding (the threshold is our inference). — adds to Apple
-- [SHOULD] Fitts (unverified): destructive actions are not placed where the primary action's thumb or pointer lands. Distance and size work both ways: make Delete small and far. — adds to Apple
+- [SHOULD] Fitts (unverified): destructive actions are not placed where the primary action's thumb or pointer lands. Distance and size work both ways: make Delete small and far. The same logic covers dismissal: a one-time card or banner the person is expected to dismiss ("Welcome back") offers a labelled, button-sized dismiss in the content flow ("Got it"), not only a small corner ×. (@theecommguy reel, unverified) — adds to Apple
 - [SHOULD] Hick (unverified): applies to unfamiliar choice sets. Don't use it to justify hiding a familiar menu. — adds to Apple
 - [CONSIDER] Postel (unverified): accept flexible input formats (phone with spaces, dates in several forms) and normalize them, rather than rejecting them. — adds to Apple
 - [CONSIDER] Goal-gradient: progress indicators for multi-step flows. Never inflate progress dishonestly; see the Trust gate. — adds to Apple
