@@ -1,5 +1,5 @@
 <!-- contents -->
-Contents: WCAG 2.2: newer success criteria · WCAG 3 status, October 2026 · Contrast: APCA · Cognitive accessibility (COGA) · Legal layer: EAA and EN 301 549 · ARIA Authoring Practices (custom widgets) · Platform accessibility beyond Apple · Motion, forced colours, contrast and transparency preferences · Ethical and humane design · Localization and internationalization beyond RTL · Sources not reachable
+Contents: WCAG 2.2: newer success criteria · WCAG 3 status, December 2026 · Contrast: APCA · Cognitive accessibility (COGA) · Legal layer: EAA and EN 301 549 · ARIA Authoring Practices (custom widgets) · Platform accessibility beyond Apple · Motion, forced colours, contrast and transparency preferences · Ethical and humane design · Localization and internationalization beyond RTL · Sources not reachable
 <!-- /contents -->
 
 
@@ -34,10 +34,10 @@ Test tags inside each check: (DOM) automatable against the rendered DOM or acces
 - [MUST] Text CAPTCHA or math CAPTCHA with no non-cognitive alternative fails. An audio CAPTCHA that requires transcription doesn't count as the alternative. Image "pick the cars" passes AA but fails AAA. (manual) — adds to Apple
 - [SHOULD] Offer passkeys/WebAuthn, email magic link (technique G218), or OS biometrics. These are not cognitive function tests. (manual) — adds to Apple
 
-## WCAG 3 status, October 2026
-**Intent**: People cite WCAG 3 as if it were settled. It isn't. Sources: https://www.w3.org/WAI/WCAG3/ (returned 403), news item https://www.w3.org/WAI/news/2026-03-03/wcag3. Status as of 2026-10-23: the latest Working Draft is 3 March 2026 (W3C news); it is not a Candidate Recommendation. Third-party estimates (AbilityNet) put CR around Q4 2027 and Rec "not earlier than 2028"; these are not W3C commitments. The W3C says WCAG 2 won't be deprecated for years after WCAG 3 ships (via search summary; primary page unreachable) (unverified). The conformance model and contrast algorithm in the 2026 draft are not verified; earlier drafts proposed Bronze/Silver/Gold tiers and an APCA-like contrast method (unverified, from memory). Don't encode WCAG 3 as checks.
+## WCAG 3 status, December 2026
+**Intent**: People cite WCAG 3 as if it were settled. It isn't. The latest Working Draft is dated 10 September 2026 (header of https://www.w3.org/TR/wcag-3.0/, checked 2026-12-17); it is not a Candidate Recommendation. Its text-contrast and graphical-contrast requirements are placeholders marked Developing, and its notes say the contrast algorithm "is yet to be determined" and assume a size and weight factor (research/digests/25-color-science.md §B1; the note's exact wording was read by one research pass and not re-read verbatim). APCA was removed from the draft in 2023 and is not WCAG 3's method. Earlier status, from research/digests/14 (Oct 2026): a 3 March 2026 draft; third-party estimates (AbilityNet) put CR around Q4 2027 and Rec "not earlier than 2028", and Adrian Roselli estimates around 2030 at the earliest; none are W3C commitments. The W3C says WCAG 2 won't be deprecated for years after WCAG 3 ships (via search summary; primary page unreachable) (unverified). Don't encode WCAG 3 as checks.
 **Checks**
-- [CONSIDER] Use WCAG 3 only as directional input. Never cite it as a pass/fail authority. (manual) — Apple silent
+- [CONSIDER] Use WCAG 3 only as directional input. Never cite it as a pass/fail authority, and never call APCA "WCAG 3 contrast". (manual) — Apple silent
 
 ## Contrast: APCA
 **Intent**: WCAG 2's ratio, per the APCA docs, "overstates contrast for dark colors, so 4.5:1 can be functionally unreadable when one color is near black". That makes it a weak guide for dark mode. APCA's Lc is perceptually uniform and depends on polarity: text on background is not symmetric. Source: https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell.html (fetched 2026). Apple and WCAG ratios are not in conflict with APCA: run both. WCAG 2 decides pass or fail; APCA adds advisory findings.
@@ -56,7 +56,7 @@ Lc thresholds (Bronze/Silver; sizes at Helvetica/Arial reference weights; px = C
 
 **Checks**
 - [MUST] Legal compliance still uses WCAG 2 ratios (4.5:1 body, 3:1 large and non-text). APCA is not a substitute for compliance. Contrast ratios are measured by measure.js. (DOM) — adds to Apple
-- [SHOULD] Run APCA in addition for dark mode, thin weights (300 and below) and small text, and report anything that passes WCAG 2 but sits below the APCA row for its size and weight as advisory (Research, Minor at most, never a Blocker; APCA is not normative in the 3 March 2026 WCAG 3 draft), with the Lc and the tool that computed it. (screenshot) or (DOM) using computed colour plus font-size and weight. (Apple specifies ratios, Dynamic Type and Increase Contrast, and its web translation names APCA only as an extra check; the weight-aware thresholds above are what covers thin SF weights.) — adds to Apple
+- [SHOULD] Run APCA in addition for dark mode, thin weights (300 and below) and small text, and report anything that passes WCAG 2 but sits below the APCA row for its size and weight as advisory (Research, Minor at most, never a Blocker; APCA is not in the 10 September 2026 WCAG 3 draft, whose contrast method is undecided), with the Lc and the tool that computed it. (screenshot) or (DOM) using computed colour plus font-size and weight. (Apple specifies ratios, Dynamic Type and Increase Contrast, and its web translation names APCA only as an extra check; the weight-aware thresholds above are what covers thin SF weights.) — adds to Apple
 - [SHOULD] Light grey text at 300 weight on white ("elegant" UI) can pass 4.5:1 and still fall below Lc 75 for body text. Flag it. (DOM) — adds to Apple
 - [CONSIDER] Use the Lc 90 maximum for large bold: pure white on pure black at headline size is over-contrasted and causes halation in dark mode. (screenshot) — adds to Apple
 

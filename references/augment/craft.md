@@ -156,7 +156,7 @@ Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule
 - [SHOULD] Color-matched shadows: black "desaturates it quite a bit". Match hue, lower saturation and lightness (`hsl(220deg 60% 50%)` on an `hsl(220deg 100% 80%)` background). Token shapes in the source: small `0.5px 1px 1px hsl(var(--shadow-color) / 0.7)`, medium 3 layers at 0.333, large 5 layers at 0.2. — Apple silent
 
 ## Color systems (Stripe, Linear)
-**Intent**: Apple's system colors are tuned per appearance and contrast mode. These methods add to Apple when building a brand palette without failing accessibility. Take the method, not either company's look.
+**Intent**: Apple's system colors are tuned per appearance and contrast mode. These methods add to Apple when building a brand palette without failing accessibility. Take the method, not either company's look. Color science, palette construction and contrast beyond the ratio live in references/augment/color.md; where the two differ, color.md is newer and wins.
 **Checks**
 - [MUST] Contrast floor: 4.5 for small text, 3.0 for large text. Stripe's audit found none of its default small-text colors (except black) met it. — adds to Apple
 - [SHOULD] Do not darken brand hues until they turn muddy; reaching sufficient contrast lost "a lot of the brightness and vibrancy". — adds to Apple

@@ -1,0 +1,170 @@
+0,1  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+0.0  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+0.0001  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+0.03  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.1  # research agent's own heuristic proxy; the reference asks for a lightness difference instead
+0.18406  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.18419  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.20  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.25  # study sample size or effect detail; the reference cites the study, not the figure
+0.35  # study sample size or effect detail; the reference cites the study, not the figure
+0.37  # unverified or untraced figure deliberately left out of the reference
+0.43  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.45  # research agent's own mid-tone heuristic for contrast-color(); the reference names MDN's example instead
+0.48  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.49  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.5%  # study sample size or effect detail; the reference cites the study, not the figure
+0.69  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+0.7  # research agent's own mid-tone heuristic for contrast-color(); the reference names MDN's example instead
+0.81  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+000296  # DOI, URL or record id
+00140139.2013  # DOI, URL or record id
+00140139.2025  # DOI, URL or record id
+0027  # DOI, URL or record id
+010  # DOI, URL or record id
+01772  # DOI, URL or record id
+020  # DOI, URL or record id
+0245  # DOI, URL or record id
+0460  # DOI, URL or record id
+0549  # DOI, URL or record id
+1%  # study sample size or effect detail; the reference cites the study, not the figure
+1,431  # study sample size or effect detail; the reference cites the study, not the figure
+1.5×  # heuristic, written as 'about 1.5 times' in the reference
+1.70  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+10.1002  # DOI, URL or record id
+10.1007  # DOI, URL or record id
+10.1027  # DOI, URL or record id
+10.1080  # DOI, URL or record id
+10.1364  # DOI, URL or record id
+10.3389  # DOI, URL or record id
+10.3758  # DOI, URL or record id
+100  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+100%  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+104441  # DOI, URL or record id
+10579  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+1062  # DOI, URL or record id
+11.59  # Ottosson's model constants and error comparisons; the reference keeps the conclusion only
+11250  # DOI, URL or record id
+113  # browser version in a support note; the reference gives Baseline status instead
+11747  # DOI, URL or record id
+12%  # unverified or untraced figure deliberately left out of the reference
+120  # Material HCT channel range, not a review threshold
+125  # browser version in a support note; the reference gives Baseline status instead
+1271  # DOI, URL or record id
+128  # browser version in a support note; the reference gives Baseline status instead
+13.3  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+13414  # DOI, URL or record id
+13423  # DOI, URL or record id
+136  # browser version in a support note; the reference gives Baseline status instead
+14.2  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+146  # browser version in a support note; the reference gives Baseline status instead
+147  # browser version in a support note; the reference gives Baseline status instead
+15  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+15.4  # browser version in a support note; the reference gives Baseline status instead
+15.8:1  # unverified or untraced figure deliberately left out of the reference
+16.4  # browser version in a support note; the reference gives Baseline status instead
+16px  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+17pt  # Apple figure kept in references/apple/visual.md (materials, Accessibility Inspector)
+1864  # DOI, URL or record id
+18pt  # Apple figure kept in references/apple/visual.md (materials, Accessibility Inspector)
+18px  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+19160  # DOI, URL or record id
+1963  # publication or event year
+1984  # publication or event year
+1996  # publication or event year
+2%  # DOI, URL or record id
+2,000  # study sample size or effect detail; the reference cites the study, not the figure
+2,3  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+2.1  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+20  # variant of the 60-30-10 folklore (70-20-10)
+2000  # publication or event year
+2001  # publication or event year
+2005  # publication or event year
+2007  # publication or event year
+2009.03171  # DOI, URL or record id
+200910150247  # DOI, URL or record id
+2012  # publication or event year
+2015  # publication or event year
+2015.00368  # DOI, URL or record id
+20208  # DOI, URL or record id
+2021  # publication or event year
+2022  # publication or event year
+2027  # publication or event year
+2028  # publication or event year
+2030  # publication or event year
+21  # unverified or untraced figure deliberately left out of the reference
+21%  # unverified or untraced figure deliberately left out of the reference
+2100  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+2108.03685  # DOI, URL or record id
+22  # DOI, URL or record id
+222897  # DOI, URL or record id
+22472762  # DOI, URL or record id
+22839  # DOI, URL or record id
+23  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+231852  # DOI, URL or record id
+24  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+2483451  # DOI, URL or record id
+2508.17460  # DOI, URL or record id
+26  # browser version in a support note; the reference gives Baseline status instead
+26.2  # browser version in a support note; the reference gives Baseline status instead
+26118  # DOI, URL or record id
+270  # hue angle, cusp or chroma detail beyond the table in the reference
+2761614  # DOI, URL or record id
+2889342  # DOI, URL or record id
+29  # journal volume, issue, page or issue-tracker number in a citation
+2×  # illustrative Helmholtz–Kohlrausch figure; the reference states the effect
+3.0  # hue angle, cusp or chroma detail beyond the table in the reference
+30%  # unverified or untraced figure deliberately left out of the reference
+3100  # journal volume, issue, page or issue-tracker number in a citation
+313  # journal volume, issue, page or issue-tracker number in a citation
+32  # journal volume, issue, page or issue-tracker number in a citation
+33  # study sample size or effect detail; the reference cites the study, not the figure
+33,000  # study sample size or effect detail; the reference cites the study, not the figure
+330  # hue angle, cusp or chroma detail beyond the table in the reference
+35%  # Apple figure kept in references/apple/visual.md (materials, Accessibility Inspector)
+360  # Material HCT channel range, not a review threshold
+36px  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+39%  # unverified or untraced figure deliberately left out of the reference
+4,598  # study sample size or effect detail; the reference cites the study, not the figure
+4.5  # hue angle, cusp or chroma detail beyond the table in the reference
+400  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+403  # HTTP status in a provenance note
+40dp  # unverified or untraced figure deliberately left out of the reference
+41467  # DOI, URL or record id
+45010876  # DOI, URL or record id
+48  # journal volume, issue, page or issue-tracker number in a citation
+50,000  # study sample size or effect detail; the reference cites the study, not the figure
+501  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+51  # study sample size or effect detail; the reference cites the study, not the figure
+510196  # DOI, URL or record id
+56  # journal volume, issue, page or issue-tracker number in a citation
+56782  # DOI, URL or record id
+5820393  # DOI, URL or record id
+59%  # study sample size or effect detail; the reference cites the study, not the figure
+5px  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+6.5%  # study sample size or effect detail; the reference cites the study, not the figure
+6310  # DOI, URL or record id
+637238060924  # implementation detail (spec epsilon, section number, regex, scratch path) not needed at review time
+65  # hue angle, cusp or chroma detail beyond the table in the reference
+68%  # unverified or untraced figure deliberately left out of the reference
+700  # APCA Lc table and sizes, kept in references/augment/a11y-cognition-ethics-i18n.md
+71  # DOI, URL or record id
+790485  # DOI, URL or record id
+80%  # study sample size or effect detail; the reference cites the study, not the figure
+820  # DOI, URL or record id
+844  # DOI, URL or record id
+84949  # DOI, URL or record id
+85  # study sample size or effect detail; the reference cites the study, not the figure
+88  # study sample size or effect detail; the reference cites the study, not the figure
+881  # DOI, URL or record id
+8874  # DOI, URL or record id
+89  # DOI, URL or record id
+89412  # DOI, URL or record id
+90%  # unverified or untraced figure deliberately left out of the reference
+91  # DOI, URL or record id
+93  # DOI, URL or record id
+9335  # DOI, URL or record id
+9575  # DOI, URL or record id
+96  # DOI, URL or record id
+98  # APCA version string 0.0.98G
+99  # company name 99designs
