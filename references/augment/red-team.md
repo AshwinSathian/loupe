@@ -8,7 +8,7 @@ Loaded by: red team (pass 9); every pass reads "Stance"
 Snapshot: 2026-10-26
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. `(unverified)` means recalled from memory or a secondary source: weight it lower and never make it a Blocker on its own.
 
-The red team does not replace the Apple passes or change how Impact is assigned. It attacks the product and the draft review from outside, and it is the only pass allowed to propose reworks. Apple HIG stays the base: a rework that breaks platform conventions, accessibility or legibility is rejected, however bold.
+The red team does not replace passes 2 to 7 or change how Impact is assigned. It attacks the product and the draft review from outside, and it is the only pass allowed to propose reworks. The sources that govern the target stay the base ("Sources by target" in SKILL.md): a rework that breaks platform conventions, accessibility or legibility is rejected, however bold.
 
 ## Stance
 **Intent**: every pass reviews as an adversary, not a helper. The default reviewer instinct is to list fixable defects on the screen it was shown and stop. The red team asks whether the screen should exist, whether the flow is the right shape, and whether the product would lose to its best peer, then argues it with evidence.
@@ -39,7 +39,7 @@ The red team does not replace the Apple passes or change how Impact is assigned.
 - [Taste] Apply the cognitive walkthrough's four questions at each step of the core task (Wharton, Rieman, Lewis and Polson, 1994): will the user try to achieve the right effect, notice the correct action is available, associate it with the effect, and see progress after acting? A "no" is a finding at that step. — Apple silent
 - [Taste] A flow with more steps than the best peer's for the same job, with no reason the product needs them, is a flow rework candidate. Show both step lists side by side. — Apple silent
 
-4. **Screens.** The Apple passes already cover this layer. The red team adds two tests.
+4. **Screens.** Passes 2 to 7 already cover this layer. The red team adds two tests.
 - [Taste] Delete test: for each element, ask what breaks if it is removed. If nothing, it is noise; list it for deletion. Deletion is a valid enhancement. On web, also ask what a native platform feature now replaces: a script, a dependency, a polyfill or a wrapper component that `references/augment/modern-web-*.md` names a guide for (a dialog library, a tooltip or scroll-reveal script, a textarea autosizer) is deleted first, keeping any fallback the guide requires for the profile's `browser_support`. — Apple silent
 - [Taste] Squint test at primary screens: the one thing the eye lands on first should be the core object or the core action. — Apple silent
 

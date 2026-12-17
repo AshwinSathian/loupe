@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+loupe no longer describes itself as an Apple-guidelines checker with extras. Each finding is judged against the source that governs its target and says what it rests on, and color now has its own evidence-graded reference.
+
+- **Sources by target.** WCAG is the floor everywhere. On iOS, iPadOS and macOS the HIG governs platform conventions, as before. On the web, WCAG, Modern Web Guidance and web conventions govern, and an Apple principle counts only where its reason holds on the web. A web conflict now goes to the better-evidenced source (measurement, research, web platform guidance) over a rule that rests only on another platform's guideline. The "adds to Apple / Apple silent / CONFLICT" labels stay as bookkeeping, not as a ranking on the web.
+- **The report's "Apple" column is now "Basis".** It holds the same values (MUST, SHOULD, CONSIDER, Web, Research, Taste), and the legend says what each one rests on.
+- **Color science** (`references/augment/color.md`, loaded in the visual, accessibility and distinctiveness passes and in design-system audits). It covers:
+  - which color space suits which job: OKLCH for ramps, OKLab for gradients between distant hues, linear sRGB for compositing, HCT or L* tone when contrast must be guaranteed;
+  - why equal OKLCH lightness does not mean equal contrast (at L 0.60 the ratio on white runs from 3.68 to 4.48 across hues), with each hue's chroma limits;
+  - palette and token audits: monotonic lightness, chroma within gamut, roles named by use, increased-contrast variants, translucent tokens checked on every surface;
+  - contrast beyond the ratio: APCA as signed advice only, never "WCAG 3"; the two known WCAG/APCA disagreements reported as advice; placeholder, state and focus contrast; worst-case contrast for text over images;
+  - color-vision deficiency, with the simulation model to use for each type;
+  - dark mode as a preference, not a readability gain;
+  - browsers clipping out-of-gamut colors instead of mapping them;
+  - Baseline status for `oklch()`, `color-mix()`, `light-dark()`, `contrast-color()` and relative color;
+  - color meaning judged across the whole set, harmony from measured judgments rather than the color wheel, data-visualization scheme types and mark-size limits, and brand color against category peers.
+  A review may not justify a color with emotion or conversion folklore. `research/digests/25-color-science.md` holds the sources, each tagged fetched or unverified.
+- **WCAG 3 status updated.** The latest Working Draft is dated 10 September 2026, and its contrast algorithm is still undecided.
+- README, comparison page, contributing guide, issue forms and package, plugin and extension descriptions are rewritten to match.
+
+- **Micro-interactions with their conditions.** A new section in `references/augment/craft.md` covers interface details and transitions taken from six practitioner reels: overflow fades on horizontal scrollers, a theme reveal from the toggle, rolling number changes, list removals that close the gap, live drop slots, success shown on the control, buttons that become progress, hold-to-confirm, sliding selection indicators, skeleton handoffs, expanding search, rubber-banding on custom gesture surfaces, masked reveals, toast stacks and comparison tables. Each check states when the pattern is right and what breaks when it is not. Hold-to-confirm without a keyboard path that needs no sustained timing fails WCAG 2.1.1. Squashing toggles, tilting readouts, liquid likes, fanned avatars, blurred carousel cards and magnetic buttons are counted against the emphasis budget. Every line is marked unverified, so none can make a Blocker on its own.
+- **A sourced rule decides each conflict.** A theme toggle may reveal the new theme as one snapshot view transition; transitions on every element stay a finding. Magnetic buttons follow Apple's no-magnetism-on-hover rule and are now a slop tell.
+- **More slop tells:** scrambled or decoding text, repeated section backgrounds, thin outline icons beside heavier text, pills on every button, floating 3D shapes, and the "high craft transitions" kit used across a whole product.
+- **Contrast in every state.** The review now measures hover, focus, pressed and selected states, or lists them as Unverified, because the measurement runner reads elements only at rest.
+- Smaller additions: the centroid geometry behind optically centering a play icon, how an opaque gray border fails on a colored surface, a scale step on icon crossfades, a top highlight that must agree with the shadows, a labelled in-flow dismiss (Fitts), a show-password control, and repeating ambiguous input back in words ("Starts 25 December 2026").
+- `research/digests/24-practitioner-reels.md` records all 60 tips from the reels, with the on-screen code, and where each one sits in loupe.
+
 ## 2.3.2 (30 November 2026)
 
 Documentation only. The README is reworked so the npm page and the Gemini extension show it: Modern Web Guidance (MWG) is defined on the first screen, the Human Interface Guidelines are named once instead of on every rule, and the evidence section states the blind round's losses, the ACT false-alarm rate and the deviations plainly. Claims found wrong in review are corrected (privacy, side effects, what the CLI runs, what CI runs). The package, plugin and extension descriptions lead with the same sentence. The demo image has light and dark variants. Nothing in the skill, the CLI or the scripts changed.

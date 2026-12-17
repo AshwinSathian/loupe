@@ -3,13 +3,13 @@ Contents: Why this pass exists · The procedure · No brand direction · Theming
 <!-- /contents -->
 
 
-Covers: the distinctiveness procedure: whether a product has its own point of view on Apple's base, the brand tests, the no-brand direction path, "make it feel like X", and how to detect defaults in code.
+Covers: the distinctiveness procedure: whether a product has its own point of view on top of its platform's base, the brand tests, the no-brand direction path, "make it feel like X", and how to detect defaults in code.
 Loaded by: distinctiveness, red team (identity reworks), enhancements
 Snapshot: 2026-10-23 (theming rules added 2026-10-26)
 Digest numbers are provenance only; do not load them during a review.
 Tags: [MUST]/[SHOULD]/[CONSIDER] = the source's own strength; [Taste] = our rule. In reports, a check labelled 'adds to Apple' shows the Apple file's tag; 'Apple silent' shows 'Research'; [Taste] shows 'Taste'. [Taste] always shows 'Taste' in reports, whatever its label.
 
-`(unverified)` items were recalled or came from search snippets; weight them lower and never make them Blockers on their own. Apple HIG stays the base: no finding here may ask a product to break HIG clarity, hierarchy, platform conventions or accessibility. Identity is a layer on top of a correct base, not a license to replace system controls or trade legibility for mood. The pass judges whether a point of view exists and is applied. When it proposes one (directions, theming sketches, identity reworks), every concrete value traces to the product's own inputs and to its landscape, never to what looks good to the model (see "Theming and identity proposals").
+`(unverified)` items were recalled or came from search snippets; weight them lower and never make them Blockers on their own. The sources that govern the target stay the base ("Sources by target" in SKILL.md): no finding here may ask a product to break clarity, hierarchy, platform conventions or accessibility. Identity is a layer on top of a correct base, not a license to replace system controls or trade legibility for mood. The pass judges whether a point of view exists and is applied. When it proposes one (directions, theming sketches, identity reworks), every concrete value traces to the product's own inputs and to its landscape, never to what looks good to the model (see "Theming and identity proposals").
 
 Convergence tells: see references/slop-catalog.md.
 
@@ -28,7 +28,7 @@ Convergence tells: see references/slop-catalog.md.
 **Intent**: runs after every Apple-grounded pass. It cannot override an Apple finding, and every fix it proposes must be buildable with HIG-conformant components. The profile's `direction` is the yardstick; if there is none, run the no-brand path first. The profile's `register` (utilitarian or expressive) sets what counts toward the budgets in steps 5, 6 and 10. M3 Expressive's own research says banking may need established patterns and that a strong minority preferred calmer designs (references/augment/platform-systems.md), so in `register: utilitarian` identity may live entirely in behaviour, voice and layout, and zero visual delight is a valid outcome, never a finding.
 
 **Checks**
-1. **Gate.** For any flow with an unresolved Blocker or Major from the Apple passes, hold all pleasure-tier findings for that flow and list them after the fix.
+1. **Gate.** For any flow with an unresolved Blocker or Major from passes 2 to 7, hold all pleasure-tier findings for that flow and list them after the fix.
 - [Taste] No pleasure-tier finding on a flow that still has a functional, reliable or usable defect. Report order follows Walter's pyramid. — Apple silent
 - [Taste] Never accept aesthetics as compensation for a usability defect; when a team defends an expressive choice that costs legibility, target size or contrast, cite Tuch 2012 and require the Apple fix first. — adds to Apple
 2. **Find the authored point of view.** Read the profile, then look for design principles, brand guidelines, a voice and tone doc, DESIGN.md, a token file with named brand tokens, custom fonts, custom symbols, alternate app icons, sound files, Rive or Lottie files. Ask the user only for what is missing.
@@ -93,7 +93,7 @@ Convergence tells: see references/slop-catalog.md.
 4. The audience and register: density, reading conditions (outdoors, at night, glanced at on a watch), accessibility needs.
 
 **A theming sketch states**, per direction:
-- Color: 4 to 7 roles (base, surface, text, accent, state colors, any domain-specific role), each with a candidate value in OKLCH plus its sRGB hex (native asset catalogs and `scripts/contrast.py` take hex), and its trace sentence; the inputs it derives from (a few inputs generating light, dark and increased-contrast variants); contrast for every text and state pair in both appearances, computed on the hex values with `scripts/contrast.py`, never estimated.
+- Color: built and checked by references/augment/color.md (allowed reasons, palette construction, semantic fit, brand uniqueness). 4 to 7 roles (base, surface, text, accent, state colors, any domain-specific role), each with a candidate value in OKLCH plus its sRGB hex (native asset catalogs and `scripts/contrast.py` take hex), and its trace sentence; the inputs it derives from (a few inputs generating light, dark and increased-contrast variants); contrast for every text and state pair in both appearances, computed on the hex values with `scripts/contrast.py`, never estimated.
 - Type: a role map (display, text, data or numerals, code if any), with one or two candidate faces per role that are free or open-licensed unless the profile lists licensed ones, each measured with `scripts/type-eval.js` and given a verdict block (references/augment/typography.md); on native Apple targets the system face stays in text and control roles and a brand face is limited to display roles with Dynamic Type.
 - Shape and space: a radius stance and a density stance with reasons.
 - Motion: the two registers (productive, expressive) with candidate duration and curve tokens derived from the profile's `motion_personality`, and the Reduce Motion behavior.

@@ -2,9 +2,9 @@ Covers: the landscape step: how to research a product's category and peers, what
 Loaded by: landscape (step 1b), distinctiveness, red team
 Snapshot: 2026-10-26. Sources for every seed line: research/digests/16-landscape-frontier.md (section given in brackets). Seed facts age fast; re-check anything you state as current.
 Digest numbers are provenance only; do not load them during a review.
-Tags: [EXPECTED] = users now assume it in this category; missing it is evidence for a finding or enhancement. [LEVER] = a frontier move worth proposing when it fits this product's job. [AVOID] = category convergence or slop; leaning on it is evidence for a distinctiveness finding. In reports, landscape-based items show 'Research' in the Apple column unless an Apple line is cited. `(unverified)` items never back a Blocker.
+Tags: [EXPECTED] = users now assume it in this category; missing it is evidence for a finding or enhancement. [LEVER] = a frontier move worth proposing when it fits this product's job. [AVOID] = category convergence or slop; leaning on it is evidence for a distinctiveness finding. In reports, landscape-based items show 'Research' in the Basis column unless an Apple line is cited. `(unverified)` items never back a Blocker.
 
-Apple HIG stays the base. The landscape is evidence about the category, not a rule set: "every peer does X" makes X a convention to keep or a cliché to avoid, never a reason on its own. A peer's mechanism can be proposed; a peer's look cannot.
+The sources that govern the target stay the base ("Sources by target" in SKILL.md). The landscape is evidence about the category, not a rule set: "every peer does X" makes X a convention to keep or a cliché to avoid, never a reason on its own. A peer's mechanism can be proposed; a peer's look cannot.
 
 ## Procedure
 **Intent**: know what best-in-class looks like in this category today before judging the product, so enhancements and reworks are grounded in the field rather than in the model's own taste.

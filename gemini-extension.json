@@ -1,5 +1,5 @@
 {
   "name": "loupe",
   "version": "2.3.2",
-  "description": "Design review that measures before it judges: checks UI and UX against Apple's Human Interface Guidelines (HIG) and, for the web, Chrome's Modern Web Guidance (MWG), measures contrast, keyboard focus, reflow and text spacing in the running app, and flags template-made interfaces."
+  "description": "Evidence-graded design review that measures before it judges: contrast, keyboard focus, reflow and text spacing in the running app, then WCAG, Apple's Human Interface Guidelines on Apple platforms, Chrome's Modern Web Guidance on the web, UX research and color science, and flags template-made interfaces."
 }
