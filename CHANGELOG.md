@@ -17,12 +17,12 @@ A review is now a program that any agent can drive. In 2.x the skill was a long 
 - **Models without vision can review.** A text outline describes the page (headings, controls, images, repeated blocks, spacing and type in use), and checks that need eyes go to Unverified unless the caller says it can see.
 - **`loupe lookup`** prints the reference section behind a check, a guide or a topic, so the references are no longer read whole. Instructions for one web review fall to about 14,000 tokens.
 - **`loupe palette`** checks a proposed palette: contrast for every role pair in light and dark, and distance from common template palettes.
-- `SKILL.md` is 8 KB, down from 20 KB.
+- `SKILL.md` is 8 KB, down from 19 KB.
 
 **Checks and sources**
 
 - 55 practices from working designers and design teams were added to the references and checks, each with its source and the condition under which it holds (`research/digests/26-expert-practice.md`).
-- About a dozen outdated statements in the references were corrected, and `tools/check-baseline.mjs` now tests the browser-support claims against web-features data.
+- About a dozen outdated statements in the references were corrected, and `tools/check-baseline.mjs` now compares 52 browser-support claims with webstatus.dev.
 
 **Measuring**
 
