@@ -107,13 +107,21 @@ Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast esti
 
 | You want | Use |
 |---|---|
-| A broad WCAG gate across many pages | [axe-core](https://github.com/dequelabs/axe-core) or [Pa11y](https://github.com/pa11y/pa11y): far more rules, years of use. loupe's engine covers 11 ACT rules. |
-| One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse) |
-| Your agent steered while it builds | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, a live browser mode, 20 agents |
-| Your agent steered toward native platform features while it writes code | [MWG](https://github.com/GoogleChrome/modern-web-guidance) itself, which retrieves guides at the start of a task and has its own `legacy-scan`. loupe reads the same guides when it reviews and does not run MWG's CLI |
-| Keyboard use and layout under stress, a stated basis for every finding, evidence for every Blocker, a CI baseline | loupe |
+| One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse). loupe gives no score and measures neither performance nor SEO |
+| Only axe-core's rules, inside the tests you already have | [axe-core](https://github.com/dequelabs/axe-core) itself or [Pa11y](https://github.com/pa11y/pa11y): years of use, and no second tool to run |
+| Your agent steered by commands while it builds (`polish`, `bolder`), with a live browser mode | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, 20 agents |
+| Guides fetched for the agent at the start of every coding task | [MWG](https://github.com/GoogleChrome/modern-web-guidance) itself. loupe reads the same guides when it reviews, scans or briefs, and does not run MWG's CLI |
 
-They stack. A common setup is axe-core in your tests for breadth, `loupe-review` in CI for the keyboard walk and stress modes, Impeccable or MWG while you build, and loupe before you ship. Impeccable and MWG overlap with loupe's template and legacy-pattern findings, so expect some duplicates.
+And where loupe is now a fair choice for a job the table used to send elsewhere:
+
+| You want | With loupe |
+|---|---|
+| A WCAG gate across many pages | `loupe-review --sitemap <url> --axe`: loupe's keyboard walk, stress modes and contrast, plus axe-core's rules from your own `node_modules`, in one baseline. Duplicates of the same element and criterion are merged. `--sarif` puts the result in GitHub code scanning |
+| A check while the agent builds | `loupe brief modal dialog` prints the checks that thing must pass before it is written. `loupe scan src/` checks source in about a second, with no browser, for an edit loop or a pre-commit hook |
+| Legacy web patterns caught in source | `loupe scan` runs the 51 source rules alone, each naming the MWG guide with the native replacement, and exits 1 on a Major one |
+| Keyboard use and layout under stress, what happens after a click, a stated basis for every finding, evidence for every Blocker, a CI baseline | A review, or `loupe-review` in CI |
+
+They still stack. Impeccable and MWG steer more closely than a checklist does, and overlap with loupe's template and legacy-pattern findings, so expect some duplicates.
 
 ## Using it
 
@@ -147,6 +155,7 @@ loupe review report ./review                                              # writ
 | `--vision` | The model can open image files. Without it, checks that need an image are listed as unverified |
 | `--compact`, `--full` | Step size. Full (the CLI default) gives every check's whole rule and all the evidence. Compact (the MCP default) fits a 32,000-token context window; use it under about 100,000 |
 | `--out <dir>` | The review folder. Default: a new folder in the system temp directory |
+| `--states`, `--no-states` | Drive the page: activate each kind of control and submit each form, empty and filled, in a separate browser, and record what appears. On by default for `localhost` addresses, off elsewhere and for signed-in sessions. Requests that would write are blocked ([Privacy](#privacy-and-side-effects)) |
 | `--storage-state`, `--wait-for`, `--timeout`, `--allow-file` | As in [CLI options](#the-cli-and-github-action) |
 
 `review step <dir>` takes `--findings <file.json>` (`-` reads stdin), or `--skip <reason>` to skip the step, which the report then lists as unverified. With neither, it prints the current step again. The file is a list of findings, `[]` when nothing is wrong:
@@ -160,9 +169,13 @@ loupe review report ./review                                              # writ
 
 A Blocker needs a measurement on that element, a `path:line` in the `--source` folder, or 8 or more characters quoted from the page HTML, which loupe saves in the review folder's `html/`.
 
-The MCP server has the same three calls as tools, `review_start`, `review_step` and `review_report`, plus `lookup` and `check_palette`. Option names use underscores (`storage_state`, `wait_for`), `detail` is `compact` or `full`, and `review` is the folder `review_start` returned, or `"latest"`.
+The MCP server has eight tools: `review_start`, `review_step` and `review_report` for the three calls above, `page_source` and `view_image` to read the page's scripts and screenshots, and `lookup`, `brief` and `check_palette`. A client loupe knows to have a large context (Claude Code, Cursor, Codex, Gemini CLI and a few more, matched by the name the client sends) gets full steps; any other gets compact ones. Option names use underscores (`storage_state`, `wait_for`), `detail` is `compact` or `full`, and `review` is the folder `review_start` returned, or `"latest"`.
 
-Two commands work on their own: `loupe lookup focus visible` prints the reference section for a check id, an MWG guide id or a topic, and `loupe palette scheme.json` checks a colour scheme's contrast in light and dark and its distance from common template palettes (`loupe palette --help` has the file format).
+After the steps: `loupe review report <dir> --sarif out.sarif` also writes the findings as SARIF. `loupe review source <dir> --find toast` prints the page's saved HTML and scripts around a word, which is how a reviewer sees what a control does. Once you have fixed things, `loupe review verify <dir>` measures the same pages again and lists each measured finding as fixed, still present or new; judged findings are listed to check by eye.
+
+In an answer, `"clear"` lists the checks judged and passing, so the report can tell a check that passed from one nobody looked at, and `"saw_images": true` says the screenshots were opened, which turns that step's image checks on.
+
+Three commands work on their own: `loupe brief signup form` prints the checks that component must pass, as a list to build against, `loupe lookup focus visible` prints the reference section for a check id, an MWG guide id or a topic, and `loupe palette scheme.json` checks a colour scheme's contrast in light and dark and its distance from common template palettes (`loupe palette --help` has the file format).
 
 </details>
 
@@ -179,7 +192,7 @@ Two commands work on their own: `loupe lookup focus visible` prints the referenc
 
 ## What it measures
 
-The rows below run without a model. `loupe-review <url>` runs the first four (the web runners and their legacy-pattern check). `loupe review start` runs those, the page outline and the typeface test, and the two source scans when given `--source`. The simulator, token and screenshot rows run from the skill or by hand. Everything else is judged, and the report says which is which.
+The rows below run without a model. `loupe-review <url>` runs the first four (the web runners and their legacy-pattern check). `loupe review start` runs those, the page outline, the typeface test and (on `localhost`) the state driving, and the two source scans when given `--source`; `loupe scan <dir>` runs the source scans alone. The simulator, token and screenshot rows run from the skill or by hand. Everything else is judged, and the report says which is which.
 
 <details>
 <summary>The full list of inputs, what is measured, and the script that does it</summary>
@@ -191,6 +204,7 @@ The rows below run without a model. `loupe-review <url>` runs the first four (th
 | Running web app | Stress modes, each undone afterwards: 320 px reflow, WCAG text spacing, 200% text, pseudo-localized text 40% longer, right-to-left | [`stress-runner.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/stress-runner.js) |
 | Running web app | Legacy web patterns a native feature now replaces, found in the DOM: zoom disabled, ARIA roles on divs, images without size, lazy-loaded hero images, personal fields without `autocomplete`, card and one-time-code inputs, hidden overflow, missing `color-scheme`, `100vh` heights, third-party scripts without `integrity`, stacked fixed bars, autoplay with no controls (warnings, each naming its guide) | `modern` in [`measure.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/measure.js) |
 | Running web app | A text outline of the rendered page (headings, text, buttons, inputs, each with a ref, size, colour and position) and a ruler pass (spacing, radii, type sizes and colours in use), so a model that cannot see images can still point at elements | [`outline.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/outline.js), [`ruler.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/ruler.js) |
+| Running web app | What happens after an action: each kind of control activated and each form submitted empty and filled, on a fresh load each time. Recorded: what appeared and for how long, whether it was announced, where focus went, whether a dialog took focus and closes with Escape, contrast of text that became visible, a selected state shown by colour alone, a control that looks unavailable but acts, a control left busy after a failed request, a delete with no confirmation or undo | [`states.mjs`](https://github.com/AshwinSathian/loupe/blob/main/lib/states.mjs) |
 | Web source (HTML, CSS, JS, TS, JSX, Vue, Svelte, Astro) | 51 source rules for legacy patterns, each a file and line naming the guide that holds the replacement | [`web_scan.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/web_scan.py) |
 | Typefaces | Confusable glyphs (I and l), x-height, tabular figures, script coverage | [`type-eval.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/type-eval.js) |
 | SwiftUI, UIKit, React Native source | Fixed font sizes, Dynamic Type caps, images read aloud by file name, tap gestures with no button trait; which SDK the app is built with, which decides the Liquid Glass checks | [`swift_scan.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/swift_scan.py) |
@@ -370,6 +384,8 @@ Before you pick fixes, the skill writes no source files, and the only file it ad
 - The review folder (screenshots, evidence, the finding list, the report, and a copy of each page's HTML as served and as rendered) goes to the system temp directory, or the folder you name with `--out`. With `--storage-state` that copy holds signed-in content, so delete the folder when you are done. loupe does not remove it.
 - Simulator appearance and text size change while capturing and are then restored. Native stress modes relaunch the app with Xcode's launch arguments, which terminates it if it is running.
 - The keyboard walk moves focus, so the page's focus handlers run.
+- State driving clicks controls and submits forms, in a second browser window that is thrown away. Every request other than GET and HEAD is blocked, and for delete and remove controls every `fetch` and XHR too; service workers and WebSockets are off. It never clicks sign out, log out or payment controls. A control whose handler changes server data with a GET page load is not stopped: that is why driving is off by default away from `localhost` and for signed-in sessions.
+- The review folder also keeps the page's same-origin scripts (up to 8 files and 1 MB a page), so a reviewer can read what a control does.
 - Stress modes and error and offline states are applied in the browser and undone.
 - Clearing app data for empty states needs your OK first.
 - Measuring alone (`loupe-review <url>`) writes only the `--json`, `--md` and baseline files you name.
@@ -396,7 +412,7 @@ SKILL.md                   the rules and how to start a review (8 KB)
 references/                checks/ holds the eight steps; the rest is read by section: platform digests (HIG), research, craft and color science,
                            one MWG entry per guide, the template-tell catalogue, interface copy rules
 scripts/                   web runners, type-eval.js, swift_scan.py, web_scan.py, tokens.py, contrast.py, png_contrast.py
-bin/, lib/                 the CLI, the review steps, the MCP server, and finding ids, severities and baseline diff
+bin/, lib/                 the CLI, the review steps, state driving, the source scan, the MCP server, and finding ids, severities and baseline diff
 gemini-extension.json      the Gemini CLI extension manifest; tools/build_extension.py builds its release archive
 research/digests/          the source digests the references were built from, with their sources
 evals/                     review evals (development cases, the blind round) and engine evals (mutation, ACT)
