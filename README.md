@@ -108,7 +108,7 @@ Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast esti
 | You want | Use |
 |---|---|
 | One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse). loupe gives no score and measures neither performance nor SEO |
-| Only axe-core's rules, inside the tests you already have | [axe-core](https://github.com/dequelabs/axe-core) itself or [Pa11y](https://github.com/pa11y/pa11y): years of use, and no second tool to run |
+| Only axe-core's rules, inside the tests you already have | [axe-core](https://github.com/dequelabs/axe-core) itself or [Pa11y](https://github.com/pa11y/pa11y): years of use, and no second tool to run. loupe's own engine covers 11 ACT rules |
 | Your agent steered by commands while it builds (`polish`, `bolder`), with a live browser mode | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, 20 agents |
 | Guides fetched for the agent at the start of every coding task | [MWG](https://github.com/GoogleChrome/modern-web-guidance) itself. loupe reads the same guides when it reviews, scans or briefs, and does not run MWG's CLI |
 
