@@ -1092,3 +1092,23 @@ test("report: a Measured table per WCAG criterion under Coverage, none for a fol
   toEnd(o.dir);
   assert.doesNotMatch(report(o.dir).text, /### Measured/);
 });
+
+test("verify: waits for the selector start waited for, and refuses to run signed out when start was signed in", { timeout: 120000 }, async (t) => {
+  const http = await import("node:http");
+  const { verify } = await import("../lib/review.mjs");
+  const srv = http.createServer((req, res) => {
+    res.setHeader("content-type", "text/html");
+    // The failing text exists only after a delay: measured too early, it would look fixed.
+    res.end(`<!doctype html><title>Tides</title><main><h1>Tide table</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.style.color = "#bbb"; p.textContent = "Low tide in the late afternoon"; document.querySelector("main").append(p); }, 1500)</script>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => { srv.closeAllConnections(); srv.close(); });
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-")), state = join(dir, "state.json");
+  writeFileSync(state, JSON.stringify({ cookies: [], origins: [] }));
+  const r = await start({ urls: [`http://127.0.0.1:${srv.address().port}/`], states: false, storageState: state, waitFor: "#late", out: join(dir, "rv") });
+  assert.equal(r.state.ledger.filter((f) => f.origin === "measured").length, 1);
+  assert.doesNotMatch(readFileSync(join(r.dir, "review.json"), "utf8"), /state\.json/);
+  await assert.rejects(verify(r.dir), /started signed in: pass --storage-state <file> again/);
+  const v = await verify(r.dir, { storageState: state });
+  assert.match(v.text, /Fixed \(0\):[\s\S]*Still present \(1\):/);
+});
