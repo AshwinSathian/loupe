@@ -140,9 +140,21 @@ async (page, opts = {}) => {
     // Transitions started by the blur and focus end now, so a screenshot shows the settled state.
     for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
     const visibleChange = focused.some((v, i) => v !== plain[i]);
+    // Elements whose browser name hides an empty author name: an image button (Chromium says "Submit"),
+    // an image-map area and a details summary (no line of their own in the aria snapshot). Named here from
+    // the sources accname gives them: aria-labelledby, aria-label, alt (image button, area), contents
+    // (summary), title. A role="none" on a focusable summary is ignored, as browsers do.
+    const kind = el.matches('input[type=image]') ? "button" : el.matches("area[href]") ? "link"
+      : el.tagName === "SUMMARY" && el.parentElement && el.parentElement.tagName === "DETAILS" && el.parentElement.querySelector(":scope > summary") === el ? "button" : null;
+    let nameless = null;
+    if (kind) {
+      const by = (el.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean).map((i) => { const n = document.getElementById(i); return n ? n.textContent : ""; }).join("");
+      const own = el.tagName === "SUMMARY" ? el.textContent + [...el.querySelectorAll("img[alt]")].map((i) => i.alt).join("") : el.getAttribute("alt") || "";
+      if (![by, el.getAttribute("aria-label") || "", own, el.getAttribute("title") || ""].some((t) => t.trim())) nameless = kind;
+    }
     return {
       selector: sel(el), anchor, key, tag: el.tagName.toLowerCase(), text: clip((el.innerText || el.value || "").trim()),
-      visibleChange, tabindex: el.getAttribute("tabindex"), obscured,
+      visibleChange, tabindex: el.getAttribute("tabindex"), obscured, nameless,
       rect: [r.left, r.top, r.width, r.height], ringAuto, sig: `${el.tagName}|${focused.join("|")}`,
     };
   };
@@ -245,6 +257,7 @@ async (page, opts = {}) => {
       const m = /^- ([\w-]+)(?: "((?:[^"\\]|\\.)*)")?/.exec(aria);
       p.role = m ? m[1] : null;
       p.name = m && m[2] !== undefined ? m[2].slice(0, 60) : "";
+      if (p.nameless) { p.role = p.nameless; p.name = ""; }
       await ring(p);
       seen.set(p.selector, stops.length);
       stops.push(p);
@@ -268,7 +281,7 @@ async (page, opts = {}) => {
         await page.setViewportSize(now);
       }
     }
-    const ROLES = /^(button|link|textbox|checkbox|radio|combobox|switch|slider|spinbutton|searchbox|menuitem|tab|img|option)$/;
+    const ROLES = /^(button|link|textbox|checkbox|radio|combobox|listbox|switch|slider|spinbutton|searchbox|menuitem|menuitemcheckbox|menuitemradio|tab|img|option)$/;
     let unnamed = [];
     try {
       const tree = await page.locator("body").ariaSnapshot({ timeout: 5000 });

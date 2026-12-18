@@ -137,3 +137,13 @@ test("interact: focus indicators whose change is under 3:1 are reported; the bro
   await page.setContent('<a href="#a">UA ring</a> <button>UA ring button</button>');
   assert.deepEqual(toFindings(await measurePage(page, { only: ["interact"] })).filter((x) => x.rule === "focus-contrast"), []);
 });
+
+test("interact: empty names the browser papers over (image button, area, summary, menu item checkbox) are unnamed", async () => {
+  const img = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E";
+  await page.setContent(`<input type="image" id="i1" src="${img}"><input type="image" id="i2" src="${img}" alt="Search">
+    <img src="${img}" width="40" height="40" alt="Map" usemap="#m"><map name="m"><area id="a1" shape="rect" coords="0,0,20,20" href="#x"><area id="a2" shape="rect" coords="20,20,40,40" href="#y" alt="Sun"></map>
+    <details><summary id="s1" role="none"></summary><summary>Second</summary><p>x</p></details><details><summary id="s2">Times</summary><p>y</p></details>
+    <div role="menu" aria-label="Dips"><input type="checkbox" id="c1" role="menuitemcheckbox"><span aria-hidden="true">Ketchup</span><input type="checkbox" id="c2" role="menuitemcheckbox" aria-label="Mayo"></div>`);
+  const r = await runScript("interact-runner.js", page, {});
+  assert.deepEqual(r.unnamedFocusable.map((x) => `${x.role} ${x.selector}`).sort(), ["button #i1", "button #s1", "link #a1", "menuitemcheckbox #c1"]);
+});
