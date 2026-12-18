@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runAxe } from "../lib/runner.mjs";
 import { toFindings, toLedger, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
@@ -117,6 +118,22 @@ test("sarif: page text cannot form a link or break the line in a message", () =>
   assert.doesNotMatch(msg, /\]\(|\n/);
   assert.match(msg, /\(click\)\(https/);
   assert.equal(s.runs[0].results[0].properties.selector, `a[title="${evil}"]`);
+});
+
+test("axe: results from a tampered axe are checked before use; no link syntax reaches markdown or SARIF", async () => {
+  const got = { version: "1 [x](y)", rules: "lots", violations: [
+    { id: "x](http://evil)", impact: "critical", tags: ["wcag2a", "wcag412"], help: "h", nodes: [{ selector: "a", impact: "critical", dup: false }] },
+    { id: "ok-rule", impact: "bogus", tags: ["wcag2aa", "wcag143", {}, "x".repeat(99)], help: "see [here](http://evil)\nnext", nodes: [{ selector: "footer", impact: "bogus", dup: "yes" }, { selector: null }] },
+    "junk"] };
+  const ev = async (fn) => (typeof fn === "string" ? undefined : got);
+  const a = await runAxe(ev, "", []);
+  assert.deepEqual([a.version, a.rules, a.violations.map((v) => v.id)], ["unknown", 0, ["ok-rule"]]);
+  assert.deepEqual(a.violations[0].tags, ["wcag2aa", "wcag143"]);
+  assert.deepEqual(a.violations[0].nodes, [{ selector: "footer", impact: "minor", dup: false }]);
+  const f = toFindings({ axe: { ...a, world: "page" } });
+  assert.deepEqual(f.map((x) => [x.rule, x.severity]), [["axe-ok-rule", "warn"], ["coverage", "warn"]]);
+  assert.doesNotMatch(f.map((x) => mdEscape(x.detail)).join(" "), /\]\(|\n/);
+  assert.doesNotMatch(JSON.stringify(toSarif({ "http://x/": { findings: f } }, "0")), /\]\(/);
 });
 
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
