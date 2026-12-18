@@ -176,6 +176,8 @@ test("states: delete controls are tried with every fetch held back; confirmation
   assert.deepEqual(d, { Delete: { confirm: false, undo: false, removed: ["Harbour gauge Delete"] }, Remove: { confirm: true, undo: false, removed: [] }, Discard: { confirm: false, undo: true, removed: ["Pier Discard"] } });
   assert.ok(s.blocked.some((b) => /^GET \/api\/remove\?id=a \(held back: destructive control\)$/.test(b)), JSON.stringify(s.blocked));
   assert.equal(s.skipped, 1);
+  // A delete with no confirmation and no undo that removed something is a lead; the confirmed and undoable ones are not.
+  assert.deepEqual(r.state.leads.filter((l) => l.rule === "state-no-undo").map((l) => [l.check, l.problem]), [["structure.confirm-proportion", '"Delete" removes "Harbour gauge Delete" at once, with no confirmation and no undo']]);
 });
 
 test("states: probes on what appears: focus and Escape in a dialog, revealed text contrast, state by style only, looks unavailable, stuck after a failed request", { timeout: 120000 }, async (t) => {
@@ -193,4 +195,19 @@ test("states: probes on what appears: focus and Escape in a dialog, revealed tex
   assert.equal(by("Edit station").looksOff, undefined);
   assert.deepEqual(by("Sync now").after5, { stuck: true, retry: false, message: [] });
   assert.deepEqual(by("Sync now").requests, ["POST /api/sync"]);
+});
+
+test("states: each probe that finds a defect becomes a lead under an existing check", { timeout: 120000 }, async (t) => {
+  const page = readFileSync(fileURLToPath(new URL("./fixtures/states-probes.html", import.meta.url)), "utf8");
+  const url = await serve(t, (req, res) => { if (req.url.startsWith("/api")) { res.statusCode = 500; return res.end(); } html(page)(req, res); });
+  const r = await start({ urls: [url], out: out() });
+  const leads = Object.fromEntries(r.state.leads.filter((l) => l.rule.startsWith("state-")).map((l) => [l.rule, [l.check, l.impact]]));
+  assert.deepEqual(leads, {
+    "state-dialog-focus": ["interaction.focus-after-action", "Major"], "state-escape": ["interaction.dialog-escape", "Major"],
+    "state-contrast": ["accessibility.text-contrast", "Major"], "state-style-only": ["accessibility.role-state", "Major"],
+    "state-looks-off": ["accessibility.role-state", "Minor"], "state-stuck": ["interaction.feedback", "Major"],
+    "state-focus-lost": ["interaction.focus-after-action", "Major"] }, JSON.stringify(r.state.leads.map((l) => [l.rule, l.problem])));
+  const c = r.state.leads.find((l) => l.rule === "state-contrast");
+  assert.equal(c.sc, "1.4.3");
+  assert.match(c.problem, /^The text "Tides are predicted for the nearest gauge" shown after "Show tip" measures 1\.\d+:1 \(#c8c8c8 on #ffffff, 16px\), under the 4\.5:1 WCAG 1\.4\.3 needs$/);
 });
