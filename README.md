@@ -270,6 +270,7 @@ Finding ids come from the rule, the role, the text and the colours, not the elem
 | `--wait-for <selector>` | Wait for an element before measuring |
 | `--json <file>`, `--md <file>` | Write every finding as JSON, or the summary as markdown |
 | `--sitemap <url>`, `--max-pages <n>` | Also measure the pages a sitemap lists, same origin only, reading a sitemap index one level deep; at most `--max-pages` of them (default 25), and the pages left out are named on stderr |
+| `--axe` | Also run axe-core from your project (`npm install --save-dev axe-core`; loupe does not bundle it) and merge its violations as `axe-<rule>` findings: fail for WCAG A and AA rules at serious or critical impact, else warn. An element loupe already reports for the same criterion is left out. Without axe-core installed, exit code 2 |
 | `--sarif <file>` | Write SARIF 2.1.0 for code scanning: one rule per loupe rule, one result per finding, the finding id as its fingerprint. The location is the page URL, with the selector in the message |
 | `--baseline <file>` | Compare with a baseline: new, fixed and still-present findings |
 | `--update-baseline` | Write the current findings to the `--baseline` file and exit 0 |

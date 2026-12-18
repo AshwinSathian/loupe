@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFileSync, mkdtempSync, writeFileSync, copyFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -81,6 +81,33 @@ test("cli: --sitemap reads an index one level deep, keeps the same origin, caps 
   const bad = await cli("--sitemap", `${origin}/missing.xml`);
   assert.equal(bad.code, 2);
   assert.equal((await cli(`${base}/cli.html`, "--max-pages", "3")).code, 2);
+});
+
+test("cli: --axe merges axe-core from the working directory, drops duplicates, keeps loupe ids", async (t) => {
+  // A stand-in for axe-core with its shape: a module exposing `source`, which defines axe.run and axe.version.
+  const proj = mkdtempSync(join(tmpdir(), "loupe-axe-")), out = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const run = (cwd, ...args) => new Promise((resolve) => execFile(process.execPath, [new URL("../bin/loupe.mjs", import.meta.url).pathname, ...args], { timeout: 120000, cwd }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
+  const args = (f) => [`${base}/cli.html`, "--only", "measure,interact", "--widths", "1440", "--json", join(out, f)];
+  const missing = await run(proj, ...args("none.json"), "--axe");
+  assert.equal(missing.code, 2);
+  assert.equal(missing.stderr.trim().split("\n").length, 1);
+  assert.match(missing.stderr, /npm install --save-dev axe-core/);
+  const v = (id, tags, impact, target) => ({ id, tags, impact, help: `${id} help`, nodes: [{ target: [target], impact }] });
+  const result = { violations: [v("button-name", ["wcag2a", "wcag412"], "critical", "body > button"), v("html-has-lang", ["wcag2a", "wcag311"], "serious", "html"), v("region", ["best-practice"], "moderate", "footer")],
+    passes: [{ id: "document-title" }], incomplete: [], inapplicable: [] };
+  mkdirSync(join(proj, "node_modules", "axe-core"), { recursive: true });
+  writeFileSync(join(proj, "node_modules", "axe-core", "package.json"), JSON.stringify({ name: "axe-core", version: "0.0.0-test", main: "axe.js" }));
+  writeFileSync(join(proj, "node_modules", "axe-core", "axe.js"), `module.exports.source = ${JSON.stringify(`window.axe = { version: "0.0.0-test", run: async () => (${JSON.stringify(result)}) };`)};`);
+  t.after(() => rmSync(proj, { recursive: true, force: true }));
+  const plain = await run(proj, ...args("plain.json"));
+  const withAxe = await run(proj, ...args("axe.json"), "--axe");
+  assert.equal(withAxe.code, 1, withAxe.stderr);
+  assert.match(withAxe.stdout, /axe-core 0\\\.0\\\.0\\\-test ran 4 rules: 3 violating elements, 1 already reported by loupe and left out\./);
+  const read = (f) => JSON.parse(readFileSync(join(out, f), "utf8")).pages[`${base}/cli.html`].findings;
+  const a = read("axe.json"), p = read("plain.json");
+  assert.deepEqual(a.filter((f) => !f.rule.startsWith("axe-")).map((f) => f.id), p.map((f) => f.id));
+  assert.deepEqual(a.filter((f) => f.rule.startsWith("axe-")).map((f) => [f.rule, f.sc, f.severity]).sort(), [["axe-html-has-lang", "3.1.1", "fail"], ["axe-region", "axe", "warn"]]);
+  assert.equal(plain.code, 1);
 });
 
 test("sarif: page text cannot form a link or break the line in a message", () => {

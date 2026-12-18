@@ -35,6 +35,7 @@ Measuring options:
   --sitemap <url>        also measure the pages a sitemap lists (a sitemap index is read one level deep;
                          same-origin URLs only)
   --max-pages <n>        how many sitemap pages to measure (default 25); the rest are named as not measured
+  --axe                  also run axe-core from this project (npm i -D axe-core) and merge its violations
   --sarif <file>         write SARIF 2.1.0 for code scanning (location: the page URL; selector in the message)
   --baseline <file>      compare with a baseline; report new, fixed and still-present findings
   --update-baseline      write the current findings to --baseline and exit 0
@@ -62,7 +63,7 @@ try {
     options: {
       only: { type: "string" }, widths: { type: "string" }, browser: { type: "string", default: "chromium" },
       "storage-state": { type: "string" }, "wait-for": { type: "string" }, timeout: { type: "string", default: "30000" },
-      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, sitemap: { type: "string" }, "max-pages": { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
+      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, sitemap: { type: "string" }, axe: { type: "boolean" }, "max-pages": { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
       "fail-on": { type: "string" }, "allow-file": { type: "boolean" }, "allow-error-status": { type: "boolean" },
       help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     },
@@ -129,7 +130,14 @@ if (o.sitemap) {
   if (found.length > maxPages) process.stderr.write(`loupe: sitemap lists ${found.length} pages; measuring the first ${maxPages} (--max-pages). Not measured: ${clean(found.slice(maxPages, maxPages + 5).join(", "))}${found.length > maxPages + 5 ? ", ..." : ""}\n`);
   urls.push(...found.slice(0, maxPages));
 }
-const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths };
+// axe-core comes from the project being checked (D1: never bundled), resolved from the working directory.
+let axe = null;
+if (o.axe) {
+  try { axe = createRequire(pathToFileURL(resolve("noop.js")).href)("axe-core"); }
+  catch { die("--axe needs axe-core in this project: run npm install --save-dev axe-core here, or leave out --axe"); }
+  if (typeof axe.source !== "string") die("--axe: the axe-core found here has no source text; install axe-core 4 or later");
+}
+const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths, ...(o.axe ? { axe: true } : {}) };
 // The baseline is read before any page loads, so a wrong one costs nothing. Version 2 (loupe 3) keys
 // findings differently from 2.x and records the scope it was made with.
 let base = null;
@@ -138,7 +146,7 @@ if (o.baseline && !o["update-baseline"]) {
   else {
     try { base = JSON.parse(readFileSync(o.baseline, "utf8")); } catch (e) { die(`cannot read baseline ${o.baseline}: ${e.message}`); }
     if (base.version !== 2) die(`baseline ${o.baseline} was written by loupe 2.x; finding ids changed in loupe 3, so re-create it with --update-baseline`);
-    const fmt = (x) => `--only ${x.only.join(",")}${x.widths ? ` --widths ${x.widths.join(",")}` : ""}`;
+    const fmt = (x) => `--only ${x.only.join(",")}${x.widths ? ` --widths ${x.widths.join(",")}` : ""}${x.axe ? " --axe" : ""}`;
     if (fmt(base) !== fmt(scope)) die(`baseline ${o.baseline} was made with ${fmt(base)}; run with the same options, or re-create it with --update-baseline`);
   }
 }
@@ -165,7 +173,7 @@ try {
       // A 404 or 500 page has few problems of its own and would pass: treat it as a load error instead.
       if (response && response.status() >= 400 && !o["allow-error-status"]) throw new Error(`the page answered HTTP ${response.status()} (use --allow-error-status to measure it anyway)`);
       if (o["wait-for"]) await page.waitForSelector(o["wait-for"], { timeout });
-      const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network });
+      const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network, axe: axe?.source });
       const findings = toFindings(raw);
       pages[url] = { findings, ledger: toLedger(raw, findings), raw };
     } catch (e) {
@@ -201,6 +209,8 @@ for (const [url, p] of Object.entries(pages)) {
   const counted = failOn === "none" ? [] : failOn === "new" ? (d ? d.new : p.findings).filter((f) => f.severity === "fail") : fails;
   failing += counted.length;
   lines.push(`${fails.length} fail, ${p.findings.length - fails.length} warn` + (d ? `; against the baseline: ${d.new.length} new, ${d.fixed.length} fixed, ${d.still.length} still present` : ""), "");
+  if (p.raw.axe) { const a = p.raw.axe, nodes = a.violations.flatMap((v) => v.nodes), dup = nodes.filter((n) => n.dup).length;
+    lines.push(`axe-core ${mdEscape(a.version)} ran ${a.rules} rules: ${nodes.length} violating element${nodes.length === 1 ? "" : "s"}, ${dup} already reported by loupe and left out.`, ""); }
   const isNew = d ? new Set(d.new.map((f) => f.id)) : null;
   const row = (f) => `| ${isNew ? (isNew.has(f.id) ? "new" : "") + " | " : ""}${f.severity} | ${f.sc} | ${mdEscape(f.detail)}${f.text ? ` "${mdEscape(f.text)}"` : ""} | ${mdCode(f.selector)} |`;
   if (p.findings.length) {
