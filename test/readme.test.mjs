@@ -98,3 +98,13 @@ test("the README installs the Playwright version and major the package uses", ()
   for (const [, v] of readme.matchAll(/(?<![\w/-])playwright@([\d.]+)/g)) assert.equal(v, pkg.dependencies.playwright);
   for (const [, v] of readme.matchAll(/loupe-review@(\d+)/g)) assert.equal(v, pkg.version.split(".")[0]);
 });
+
+// Every option `loupe --help` lists has a row in the README's CLI options table.
+test("the README's CLI options table lists every option in loupe --help", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const help = execFileSync(process.execPath, [root + "bin/loupe.mjs", "--help"]).toString();
+  const table = /<summary>CLI options<\/summary>([\s\S]*?)<\/details>/.exec(readme)[1];
+  const missing = [...new Set(help.match(/--[a-z][a-z-]+/g))].filter((o) => !table.includes(`\`${o}`) && !table.includes(` ${o}`));
+  assert.deepEqual(missing, []);
+  assert.match(table, /loupe scan/);
+});

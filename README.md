@@ -276,6 +276,7 @@ Finding ids come from the rule, the role, the text and the colours, not the elem
 | `--allow-file` | Allow `file:` URLs |
 | `--allow-error-status` | Measure pages that answer HTTP 400 or higher. By default such a page is a load error (exit code 2), because an error page has few problems of its own and would pass |
 | `-h`, `--help`, `-v`, `--version` | Usage, and the version. `loupe review --help` lists the review options |
+| `loupe scan <dir> [--json]` | Scan source alone, no browser: legacy web patterns with their MWG guide id and, when the folder holds Swift, the Swift scan. One `path:line` per finding; exit 1 on a Major, 2 when python3 is missing |
 
 </details>
 

@@ -21,6 +21,7 @@ Usage: loupe [measure] <url>... [options]
   loupe lookup <words>          the reference section for a check, a guide id or a topic
   loupe palette <file.json>     check a colour scheme: contrast, both appearances, default palettes
   (loupe review --help lists the options of these four)
+  loupe scan <dir> [--json]     scan source for legacy web and Swift patterns, no browser (loupe scan --help)
 
 Measuring options:
   --only <list>          measure,interact,stress (default: all three)
@@ -48,6 +49,7 @@ const die = (msg) => { process.stderr.write(`loupe: ${clean(msg)}\n`); process.e
 // Anything that escapes (a write that fails, a browser that dies) is exit 2, never 1 ("findings").
 process.on("uncaughtException", (e) => die(e && e.message || String(e)));
 process.on("unhandledRejection", (e) => die(e && e.message || String(e)));
+if (process.argv[2] === "scan") process.exit(await (await import("../lib/scan.mjs")).main(process.argv.slice(3)));
 if (["review", "lookup", "palette", "mcp"].includes(process.argv[2])) process.exit(await (await import("../lib/cli-review.mjs")).main(process.argv.slice(2)));
 let args;
 try {
