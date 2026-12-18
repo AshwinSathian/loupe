@@ -1123,3 +1123,11 @@ test("cli: review verify exits 2 when a page cannot be loaded, and verify.md say
   assert.equal(code, 2);
   assert.match(readFileSync(join(dir, "verify.md"), "utf8"), /Could not be measured again:\n- http:\\\/\\\/127\.0\.0\.1:9\/app\.html: /);
 });
+
+test("report: with no clear sent, silent checks are one count per step, not a list of ids", () => {
+  const { dir } = fresh();
+  toEnd(dir);
+  const md = report(dir).text;
+  assert.doesNotMatch(md, /^Not answered/m);
+  assert.match(md, /^clear was not sent, so loupe cannot tell checked from skipped: purpose 2, structure 3, visual 2, interaction 3, content 3, accessibility 2, distinctiveness 1, redteam 2\.$/m);
+});
