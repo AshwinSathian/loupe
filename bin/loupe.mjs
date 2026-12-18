@@ -20,6 +20,7 @@ Usage: loupe [measure] <url>... [options]
   loupe mcp                     the same review as an MCP server on stdio
   loupe lookup <words>          the reference section for a check, a guide id or a topic
   loupe palette <file.json>     check a colour scheme: contrast, both appearances, default palettes
+  (loupe review --help lists the options of these four)
 
 Measuring options:
   --only <list>          measure,interact,stress (default: all three)
