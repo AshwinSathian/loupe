@@ -440,13 +440,13 @@ test("leads: every lead can be confirmed as the packet says; a measured target l
   assert.equal(state.leads.find((l) => l.rule === "text-fixed-px").where, "page");
   const auto = by("modern-autoplay");
   const s2 = step(dir, { findings: [] }).text; // to structure, where the legacy-pattern leads are listed
-  assert.match(s2, new RegExp(`- ${dlg} \\[Minor by default\\] at B1: "Submit": a modal built from divs, a legacy pattern`));
+  assert.match(s2, new RegExp(`- ${dlg} \\[Minor by default; send fix\\] at B1: "Submit": a modal built from divs, a legacy pattern.*guide dialog`));
   assert.match(s2, new RegExp(`- ${auto} \\[Minor by default; send fix\\] at B4`));
   const noFix = step(dir, { done: false, findings: [{ lead: auto }] });
   assert.match(noFix.text, new RegExp(`lead ${auto} has no default fix: add "fix"`));
-  const dl = step(dir, { findings: [{ lead: dlg }, { lead: auto, fix: "Stop the carousel until the user presses its next button" }] }).text;
+  const dl = step(dir, { findings: [{ lead: dlg, fix: "Use a dialog element opened with showModal()" }, { lead: auto, fix: "Stop the carousel until the user presses its next button" }] }).text;
   assert.match(dl, /Recorded for step 2: structure: F1 other at B1, Minor; F2 other at B4/);
-  assert.match(ledger(dir).find((f) => f.id === "F1").fix, /Replace it with the platform feature guide dialog describes/);
+  assert.match(ledger(dir).find((f) => f.id === "F1").fix, /showModal/); // a legacy-pattern lead has no default fix: the reviewer names the replacement
   for (let i = 0; i < 3; i++) step(dir, { findings: [] }); // to accessibility
   const a = step(dir, { findings: [{ lead: tg }] });
   assert.equal(a.ok, true, a.text);
