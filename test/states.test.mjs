@@ -177,3 +177,20 @@ test("states: delete controls are tried with every fetch held back; confirmation
   assert.ok(s.blocked.some((b) => /^GET \/api\/remove\?id=a \(held back: destructive control\)$/.test(b)), JSON.stringify(s.blocked));
   assert.equal(s.skipped, 1);
 });
+
+test("states: probes on what appears: focus and Escape in a dialog, revealed text contrast, state by style only, looks unavailable, stuck after a failed request", { timeout: 120000 }, async (t) => {
+  const page = readFileSync(fileURLToPath(new URL("./fixtures/states-probes.html", import.meta.url)), "utf8");
+  const url = await serve(t, (req, res) => { if (req.url.startsWith("/api")) { res.statusCode = 500; return res.end(); } html(page)(req, res); });
+  const r = await start({ urls: [url], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  const by = (name) => s.items.find((i) => i.control?.name === name);
+  assert.deepEqual([by("Edit station").overlay.inside, by("Edit station").overlay.closed], [false, false]);
+  const low = by("Show tip").shown[0].lowContrast;
+  assert.ok(low.ratio < 4.5 && low.fg && low.bg && low.size === 16, JSON.stringify(low));
+  assert.deepEqual([by("Week").styleOnly.self, by("Week").styleOnly.from], [true, "rgb(51, 51, 51) on rgb(255, 255, 255)"]);
+  assert.equal(by("Day").styleOnly, undefined); // already selected: nothing changed
+  assert.ok(by("Export").looksOff.includes("opacity 0.4"), JSON.stringify(by("Export")));
+  assert.equal(by("Edit station").looksOff, undefined);
+  assert.deepEqual(by("Sync now").after5, { stuck: true, retry: false, message: [] });
+  assert.deepEqual(by("Sync now").requests, ["POST /api/sync"]);
+});
