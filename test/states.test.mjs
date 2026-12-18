@@ -97,3 +97,42 @@ test("states: service workers and WebSockets cannot go around the block; a signe
   const asked = await start({ urls: [url], out: join(dir, "b"), storageState: state, states: true });
   assert.equal(asked.state.ran.states.pages, 1);
 });
+
+test("states: a typed address without a slash, a first-load redirect, beforeunload, and forms that must not be sent", { timeout: 120000 }, async (t) => {
+  const hits = [];
+  const url = await serve(t, (req, res) => {
+    hits.push(req.url);
+    res.setHeader("content-type", "text/html");
+    res.end(`<!doctype html><title>Forms</title><main><h1>Account</h1>
+      <button onclick="document.getElementById('msg').textContent = 'Saved draft'">Save draft</button>
+      <button onclick="addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; })">Start editing</button>
+      <button onclick="document.getElementById('msg').textContent = 'Shown'">Show more</button>
+      <p id="msg"></p>
+      <form action="/app/logout"><button>Delete account</button></form>
+      <form action="/search"><input name="q"><button>Find</button></form>
+      <form><input name="n" required><button>Rename</button></form></main>`);
+  });
+  // The page is reached through a redirect from another origin, typed without a trailing slash.
+  const from = await serve(t, (req, res) => { res.statusCode = 302; res.setHeader("location", url); res.end(); });
+  const r = await start({ urls: [from.replace(/\/$/, "")], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  const clicks = s.items.filter((i) => i.kind === "after click");
+  assert.deepEqual(clicks.map((i) => [i.control.name, i.nav]), [["Save draft", null], ["Start editing", null], ["Show more", null]]);
+  assert.equal(s.stopped, undefined);
+  assert.ok(clicks[2].shown.some((x) => x.text === "Shown"), JSON.stringify(clicks[2]));
+  assert.ok(!hits.some((h) => /logout|search/.test(h)), hits.join(" "));
+  assert.deepEqual(s.skippedForms.map((f) => f.reason), ['not submitted: its submit control is named "Delete account"', "not submitted: it sends a GET to another address (/search)"]);
+  assert.equal(s.items.filter((i) => i.kind === "form submitted empty").length, 1);
+  assert.ok(r.state.unverified.some((u) => /form .* was not submitted: it sends a GET to another address/.test(u)), r.state.unverified.join("\n"));
+});
+
+test("states: a reload that fails between controls keeps what was collected and says why it stopped", { timeout: 60000 }, async (t) => {
+  let n = 0;
+  // Measuring and the driver's first load are answered; the reload before the second control hangs.
+  const url = await serve(t, (req, res) => { if (req.url !== "/") { res.statusCode = 404; return res.end(); } if (n++ < 2) html("<!doctype html><title>Twice</title><main><h1>Hello there</h1><button onclick=\"this.textContent = 'Done'\">Go</button><button>Stay</button></main>")(req, res); });
+  const r = await start({ urls: [url], out: out(), timeout: 2000 });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  assert.equal(s.items.filter((i) => i.kind === "after click").length, 1);
+  assert.match(s.stopped, /^the page could not be loaded again after 1 of 2 controls: /);
+  assert.ok(r.state.unverified.some((u) => /states were driven only in part: the page could not be loaded again/.test(u)), r.state.unverified.join("\n"));
+});
