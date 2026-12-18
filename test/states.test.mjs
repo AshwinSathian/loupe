@@ -40,7 +40,7 @@ test("states: sloppy-app's toast and skeleton reach the interaction packet; meas
   assert.match(on.state.ran.states.controls + "", /^7$/);
 });
 
-test("states: other origins and writes are blocked, destructive names are not clicked, focus lost is a lead", { timeout: 120000 }, async (t) => {
+test("states: other origins and writes are blocked, sign out is not clicked, focus lost is a lead", { timeout: 120000 }, async (t) => {
   let writes = 0;
   const url = await serve(t, (req, res) => {
     if (req.method !== "GET" && req.method !== "HEAD") writes++;
@@ -48,7 +48,7 @@ test("states: other origins and writes are blocked, destructive names are not cl
     res.end(`<!doctype html><title>Drive</title><main><h1>Orders</h1>
       <button id="save" onclick="fetch('/api/save', { method: 'POST' }); this.remove()">Save order</button>
       <button id="away" onclick="location.href = 'https://example.com/'">Visit partner</button>
-      <button id="del" onclick="document.body.dataset.deleted = 1">Delete account</button>
+      <button id="out" onclick="document.body.dataset.out = 1">Sign out</button>
       <a href="https://example.com/real">Real link</a>
       <p id="msg"></p></main>`);
   });
@@ -59,7 +59,7 @@ test("states: other origins and writes are blocked, destructive names are not cl
   assert.equal(s.skipped, 1);
   assert.deepEqual(s.blocked, ["POST /api/save", "GET https://example.com/ (another site)"]);
   assert.ok(r.state.leads.some((l) => l.rule === "state-focus-lost" && l.where === "S1"), JSON.stringify(r.state.leads));
-  assert.ok(r.state.unverified.some((u) => /1 control with a destructive name .* was not clicked/.test(u)));
+  assert.ok(r.state.unverified.some((u) => /1 control named sign out, log out or a payment was not clicked/.test(u)));
 });
 
 test("states: a page that cannot be driven leaves the review going, and Unverified says why", { timeout: 60000 }, async (t) => {
@@ -156,4 +156,24 @@ test("states: an empty form is submitted the way a person does, so focus results
   const forms = s.items.filter((i) => i.kind === "form submitted empty");
   assert.deepEqual(forms.map((i) => [i.form.name, i.submitted, i.focus?.name ?? i.focus]), [["name", "click", "Save name"], ["covered", "Enter", "Save covered"], ["nobutton", "script", null]]);
   assert.ok(!r.state.leads.some((l) => l.rule === "state-focus-lost"), JSON.stringify(r.state.leads));
+});
+
+test("states: delete controls are tried with every fetch held back; confirmation, undo and what was removed are recorded", { timeout: 120000 }, async (t) => {
+  const api = [];
+  const url = await serve(t, (req, res) => {
+    if (req.url.startsWith("/api")) { api.push(`${req.method} ${req.url}`); return res.end("{}"); }
+    html(`<!doctype html><title>Stations</title><main><h1>Stations</h1><ul>
+      <li id="a">Harbour gauge <button onclick="fetch('/api/remove?id=a'); document.getElementById('a').remove()">Delete</button></li>
+      <li id="b">River mouth <button onclick="if (confirm('Remove River mouth?')) document.getElementById('b').remove()">Remove</button></li>
+      <li id="c">Pier <button onclick="document.getElementById('c').hidden = true; document.getElementById('u').hidden = false">Discard</button></li></ul>
+      <p id="u" hidden>Pier discarded <button>Undo</button></p>
+      <button onclick="location.href = '/api/logout'">Log out</button></main>`)(req, res);
+  });
+  const r = await start({ urls: [url], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  assert.deepEqual(api, []);
+  const d = Object.fromEntries(s.items.filter((i) => i.destructive).map((i) => [i.control.name, i.destructive]));
+  assert.deepEqual(d, { Delete: { confirm: false, undo: false, removed: ["Harbour gauge Delete"] }, Remove: { confirm: true, undo: false, removed: [] }, Discard: { confirm: false, undo: true, removed: ["Pier Discard"] } });
+  assert.ok(s.blocked.some((b) => /^GET \/api\/remove\?id=a \(held back: destructive control\)$/.test(b)), JSON.stringify(s.blocked));
+  assert.equal(s.skipped, 1);
 });
