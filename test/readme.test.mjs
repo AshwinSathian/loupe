@@ -64,8 +64,8 @@ test("quoted eval numbers match their source files", () => {
   assert.match(notes, /numbered 24 for loupe and 38 without it, inflated 40 and 52/);
   assert.match(readme, /\(24 against 38\) or inflated \(40 against 52\)/);
   const act = JSON.parse(read("evals/act/result.json")).totals;
-  assert.equal(`${act.caught} of ${act.failed}, ${act.falseAlarms} in ${act.notFailed}`, "45 of 58, 7 in 125");
-  assert.match(readme, /caught 45 of 58 failing cases, with 7 false alarms in 125/);
+  assert.equal(`${act.caught} of ${act.failed}, ${act.falseAlarms} in ${act.notFailed}`, "53 of 58, 7 in 125");
+  assert.match(readme, /caught 53 of 58 failing cases, with 7 false alarms in 125/);
   assert.equal(Object.keys(JSON.parse(read("evals/act/result.json")).rules).length, 11);
   const mut = JSON.parse(read("evals/mutation/result.json"));
   assert.equal(`${mut.defects.detected} of ${mut.defects.total}, ${mut.decoys.clean} of ${mut.decoys.total}`, "12 of 12, 8 of 8");
@@ -77,7 +77,7 @@ test("quoted eval numbers match their source files", () => {
   assert.match(readme, /in 2 of the 3 control pairs/);
   assert.match(readme, /in 2 of 3 pairs/);
   // ACT: the share caught and the false-alarm rate in the README match the totals.
-  assert.equal(Math.round((100 * act.caught) / act.failed), 78);
+  assert.equal(Math.round((100 * act.caught) / act.failed), 91);
   assert.equal(Math.round((100 * act.falseAlarms) / act.notFailed), 6);
   assert.match(readme, /78% caught, 6% false alarms/);
 });

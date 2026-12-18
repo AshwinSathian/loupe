@@ -30,7 +30,7 @@ False alarms: 4 keyboard traps that ACT's composite rule passes (3 where the pag
 
 ## Fourth run, loupe 3.0 engine (2026-12-18)
 
-`result.json`: caught 45 of 58; false alarms 7 of 125. No case caught in the third run is missed now.
+`result-fourth-run.json` (was `result.json`): caught 45 of 58; false alarms 7 of 125. No case caught in the third run is missed now.
 
 The engine changed in ways this eval was not written for: it evaluates in an isolated world, waits for the page to go quiet, checks contrast from screenshots where the DOM cannot decide, and walks more stops. `run.mjs` now calls `measurePage` from `lib/runner.mjs`, the same path the CLI takes, instead of the runners one by one.
 
@@ -44,7 +44,7 @@ Still missed, unchanged: image buttons (3), empty summary elements (3), zoomed t
 
 ## Fifth run, loupe 3.1 work (2026-12-18)
 
-`result-fifth-run.json`: caught 53 of 58; false alarms 7 of 125, the same 7 cases as the fourth run. Run just before the change on the same machine: caught 45 of 58, false alarms 7 of 125. `result.json` still holds the fourth run, because the README quotes it; it moves when the README does.
+`result.json`: caught 53 of 58; false alarms 7 of 125, the same 7 cases as the fourth run (now `result-fourth-run.json`). Run just before the change on the same machine: caught 45 of 58, false alarms 7 of 125. The file is from a second run of the eval after the two work branches were merged, by a different agent than the one that changed the engine; it gave the same totals.
 
 Newly caught (8): the 3 image buttons, the 3 empty summaries, the form field and the link. One cause: the browser fills in or hides an empty author name. Chromium names an `<input type=image>` with no alt "Submit"; an image-map `<area>` and a `<summary>` have no line of their own in the aria snapshot; `menuitemcheckbox` and `menuitemradio` were not in the walk's list of roles that need a name. The walk now names these elements from the sources accname gives them and reports an empty result.
 
