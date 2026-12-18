@@ -287,3 +287,16 @@ test("states: no 5 s wait after a blocked request when nothing was shown and the
   assert.equal(it.after5, undefined);
   assert.ok(s.ms < 4500, `${s.ms} ms`);
 });
+
+test("states: style-only state names the value that changed; a class change with no visible change is not one", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Style</title><style>button{color:#222;background:#fff;border:2px solid #ccc}.on{border-color:#0645ad}</style>
+    <main><h1>View</h1><button onclick="this.classList.toggle('on')">Map</button><button onclick="this.classList.toggle('noop')">List</button></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const by = (n) => s.items.find((i) => i.control?.name === n);
+  assert.deepEqual([by("Map").styleOnly.from, by("Map").styleOnly.to], ["rgb(34, 34, 34) on rgb(255, 255, 255), border rgb(204, 204, 204)", "rgb(34, 34, 34) on rgb(255, 255, 255), border rgb(6, 69, 173)"]);
+  assert.equal(by("List").styleOnly, undefined);
+});
