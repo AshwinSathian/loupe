@@ -365,3 +365,21 @@ test("states: validation messages belong to the submit that raised them; a valid
   assert.deepEqual(by("form submitted with valid values").invalid, []);
   assert.equal(by("form submitted with valid values").fieldsCleared, true);
 });
+
+test("states: a re-rendered list is compared by content: only the row that went is reported, and the list is said to be rebuilt", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates, stateLines } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Jugs</title><main><h1>Jugs</h1><ul id="l"></ul><script>
+    let items = ["Tall jug, stoneware", "Short jug, glass", "Milk jug, tin"];
+    const draw = () => { document.getElementById("l").innerHTML = items.map((x, i) => '<li>' + x + ' <button onclick="items.splice(' + i + ', 1); draw()">Delete</button></li>').join(""); };
+    draw();</script></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const it = s.items.find((i) => i.control?.name === "Delete");
+  assert.deepEqual(it.shown, []);
+  assert.deepEqual(it.destructive.removed, ["Tall jug, stoneware Delete"]);
+  assert.equal(it.rebuilt, true);
+  const line = stateLines(s, () => null, (x, n) => `"${String(x).slice(0, n)}"`).find((l) => l.includes("Delete"));
+  assert.match(line, /: removed "Tall jug, stoneware Delete"; no confirmation; no undo control appeared; the list was rebuilt; focus fell to the page body$/);
+});
