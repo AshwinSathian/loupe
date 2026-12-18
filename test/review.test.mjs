@@ -1033,3 +1033,22 @@ test("start saves the page's same-origin scripts, not other sites' ones", { time
   assert.deepEqual(ev.pages[0].html, ["html/p1-served.html", "html/p1-dom.html", "html/p1-script-1.js"]);
   assert.match(readFileSync(join(r.dir, "html", "p1-script-1.js"), "utf8"), /^\/\/ http:\/\/127\.0\.0\.1:\d+\/app\.js\ndocument\.querySelector/);
 });
+
+test("start does not follow a redirect when it saves a page's script", { timeout: 120000 }, async (t) => {
+  const http = await import("node:http");
+  let away = 0;
+  const other = http.createServer((req, res) => { away++; res.setHeader("content-type", "text/javascript"); res.end("const fromOtherHost = 1;"); });
+  await new Promise((r) => other.listen(0, "127.0.0.1", r));
+  const srv = http.createServer((req, res) => {
+    if (req.url === "/app.js") { res.statusCode = 302; res.setHeader("location", `http://127.0.0.1:${other.address().port}/lib.js`); return res.end(); }
+    res.setHeader("content-type", "text/html");
+    // type text/plain: the browser does not fetch it, so only the engine's own fetch could reach the other server.
+    res.end(`<!doctype html><title>S</title><main><h1>Tides today</h1></main><script type="text/plain" src="/app.js"></script>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => { for (const s of [srv, other]) { s.closeAllConnections(); s.close(); } });
+  const r = await start({ urls: [`http://127.0.0.1:${srv.address().port}/`], states: false, out: join(mkdtempSync(join(tmpdir(), "loupe-review-test-")), "rv") });
+  const ev = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
+  assert.deepEqual(ev.pages[0].html, ["html/p1-served.html", "html/p1-dom.html"]);
+  assert.equal(away, 0);
+});
