@@ -272,7 +272,7 @@
     const fill = s.webkitTextFillColor;
     const fgStr = fgOf || (svg ? s.fill : fill && fill !== s.color ? fill : s.color);
     // disabled: WCAG 1.4.3 and 2.5.8 exempt inactive components.
-    const row = { selector: where(el), text, node, fg: fgStr, bg: null, ratio: null, size, weight, large, pass: null, status: "unmeasurable", disabled: isDisabled(el) };
+    const row = { selector: where(el), text, node, fg: fgStr, bg: null, ratio: null, size, weight, large, pass: null, status: "unmeasurable", disabled: isDisabled(el), ...(fgOf ? { what: "placeholder" } : {}) };
     // Seen but hidden from assistive technology: decoration (exempt) or a mistake. Measured; the
     // findings keep it apart from plain contrast fails.
     if (closestUp(el, (n) => n.getAttribute?.("aria-hidden") === "true")) row.ariaHidden = true;

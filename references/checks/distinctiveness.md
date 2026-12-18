@@ -1,7 +1,7 @@
 # Checks: distinctiveness
 
 Step 7 of 8. Decide whether the product looks and sounds like itself or like a template, and whether what it owns comes from its subject. Count catalogued tells with the element each sits on.
-Restraint: standard platform controls are never a "generic" finding. A utilitarian tool needs no visual flourish; its identity can be speed, density or voice. Hold these findings for any flow that still has a Blocker or Major from earlier steps.
+Restraint: standard platform controls are never a "generic" finding. A utilitarian tool needs no visual flourish; its identity can be speed, density or voice. Send these findings as usual; where a flow still has a Blocker or Major from earlier steps, the report marks them to fix after those.
 
 - `distinctiveness.slop-cluster` [all] [max Major] [Taste] [text] Count the catalogued tells. Breaks: 6 or more tells spanning at least 3 of the nine channels (type, colour, shape, motion, icons, imagery, sound and haptics, layout, voice); the verdict is then `default-assembled`. Source: references/augment/distinctiveness.md "The procedure"
 - `distinctiveness.template-layout` [all] [max Major] [Taste] [text] The page shape comes from its content. Breaks: a centred hero with a gradient headline, three feature cards and a logo row, with nothing in the layout tied to this product. Source: references/slop-catalog.md "Composition and layout"

@@ -75,7 +75,7 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   assert.match(r.result.content[0].text, /All 8 steps are done/);
   const rep = await s.call("tools/call", { name: "review_report", arguments: { review: "latest" } });
   // The message is short; the full report, Coverage included, is in the file it names.
-  const path = /saved to (\S+report\.md)\./.exec(rep.result.content[0].text)[1];
+  const path = /the path of the full report, (\S+report\.md),/.exec(rep.result.content[0].text)[1];
   assert.match(readFileSync(path, "utf8"), /\| Text contrast \(1\.4\.3\) \| Measured \|/);
 
   // stdout held nothing but JSON-RPC, and closing stdin ends the server cleanly.

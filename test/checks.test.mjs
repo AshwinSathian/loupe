@@ -56,3 +56,10 @@ test("lookup: with target apple, the Apple chapter of the same name comes first"
   assert.match(lookup("icons", undefined, 6000, "apple").split("\n")[0], /\(references\/apple\//);
   assert.match(lookup("icons").split("\n")[0], /\(references\/augment\/modern-web-/);
 });
+
+test("lookup palette: leads with the command and the palette file's shape", () => {
+  const r = lookup("palette");
+  assert.match(r.split("\n")[0], /^Usage: loupe palette <palette\.json>/);
+  assert.match(r, /"roles": \{[\s\S]*"onAccent"/);
+  assert.ok(r.length <= 6000);
+});
