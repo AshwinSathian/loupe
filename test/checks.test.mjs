@@ -63,3 +63,13 @@ test("lookup palette: leads with the command and the palette file's shape", () =
   assert.match(r, /"roles": \{[\s\S]*"onAccent"/);
   assert.ok(r.length <= 6000);
 });
+
+test("brief: the checks for what is about to be built, as rule and how it breaks, capped", async () => {
+  const { brief } = await import("../lib/checks.mjs");
+  const b = brief("modal dialog", "web", REAL);
+  assert.match(b, /^Get these right while building modal dialog \(web\)\./);
+  assert.match(b, /^- Open dialogs and menus close with Esc\. Avoid: Esc does nothing .* \[interaction\.dialog-escape\]$/m);
+  assert.ok(brief("button", "web", REAL).length <= 6100);
+  assert.match(brief("zzqx", "web", REAL), /No check mentions "zzqx"/);
+  assert.match(brief("", "web", REAL), /Name what you are about to build/);
+});
