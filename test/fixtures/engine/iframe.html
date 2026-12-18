@@ -1,0 +1,3 @@
+<!doctype html><body style="background:#fff;font:16px sans-serif"><p>outer ok</p>
+<iframe srcdoc="<p style='color:#ddd'>#ddd inside a same-origin srcdoc iframe</p>" width=400 height=100></iframe>
+<div id=h></div><script>h.attachShadow({mode:'closed'}).innerHTML='<p style="color:#ddd">#ddd in a closed shadow root</p>'</script>

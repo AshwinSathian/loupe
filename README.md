@@ -4,18 +4,18 @@
 
 **Design review for coding agents that measures before it judges.** loupe measures what it can in the running app (contrast after compositing, a real Tab walk, reflow, text spacing, longer and right-to-left text), then judges the rest against the source that governs each target, and every finding says what it rests on. WCAG is the floor everywhere. On iOS, iPadOS and macOS, Apple's Human Interface Guidelines (HIG) govern platform conventions. On the web, Modern Web Guidance (MWG), Chrome's guides to the native features that replace legacy patterns such as dialog libraries and tooltip scripts, and web conventions do; no HIG rule outranks them there. UX research, craft, typography, motion and color science add evidence on both. It also flags template-made and AI-made screens, and proposes fixes that keep your product's look its own.
 
-For developers who ask Claude Code, Codex, Cursor or Gemini CLI to review UI, and want findings that carry measurements. It works on iOS, iPadOS, macOS, iPhone Duo and the web (SwiftUI, UIKit, React, Next.js, React Native, Expo, Angular, Vue, plain HTML).
+For developers who ask a coding agent to review UI and want findings that carry measurements. loupe runs the review as eight short steps and checks each answer, so it works from any agent that has a shell or MCP, and with models that cannot see images. It works on iOS, iPadOS, macOS, iPhone Duo and the web (SwiftUI, UIKit, React, Next.js, React Native, Expo, Angular, Vue, plain HTML).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo.png">
-  <img src="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo-light.png" width="760" alt="Terminal running loupe-review on a settings page: it reports 2 failures, a keyboard trap (WCAG 2.1.2) and a button with no accessible name (4.1.2), then 11 warnings, exit code 1.">
+  <img src="https://raw.githubusercontent.com/AshwinSathian/loupe/main/docs/media/loupe-demo-light.png" width="760" alt="Terminal running loupe-review on a settings page: it reports 2 failures, a keyboard trap (WCAG 2.1.2) and a button with no accessible name (4.1.2), then 9 warnings, exit code 1.">
 </picture>
 
-*Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 11 warnings are summarised.*
+*Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 9 warnings are summarised.*
 
 > **Limits:** it gives no score, checks far fewer rules than axe-core, and its model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; three Claude judges preferred its reviews in 6 of 9 pairs ([how it was tested](#how-it-was-tested)).
 
-Three ways in: the **skill** for a judged review inside your agent, the **CLI** (`loupe-review`) to fail CI on measured problems, the **bookmarklet** for a quick look at any open page. For a wide WCAG gate across many pages, [axe-core](https://github.com/dequelabs/axe-core) is the better tool ([comparison](#pick-something-else-when)).
+Four ways in: the **skill** for a judged review inside your agent, the **MCP server** (`loupe mcp`) for the same review in agents without skills, the **CLI** (`loupe-review`) to fail CI on measured problems, the **bookmarklet** for a quick look at any open page. For a wide WCAG gate across many pages, [axe-core](https://github.com/dequelabs/axe-core) is the better tool ([comparison](#pick-something-else-when)).
 
 ## Quick start
 
@@ -27,12 +27,22 @@ Pick your agent, run the install, then ask from the repo you want reviewed: *"re
 | Codex CLI | `npx skills add AshwinSathian/loupe -g -a codex` | Skill listed by Codex 0.169.0 |
 | Gemini CLI | `gemini extensions install https://github.com/AshwinSathian/loupe` | Installed and listed by Gemini CLI 0.71.1 |
 | Cursor | `npx skills add AshwinSathian/loupe -g -a cursor` | Not run in Cursor; matched against its documentation |
+| Any agent with MCP | Add the server below | One full review in Claude Code 2.1.330; `gpt-oss:20b` finished 6 of 6 through a test harness. No other MCP client was run |
+| Any agent with a shell | `npx -y loupe-review@3 review start <url>` and follow what it prints | Same steps as the MCP server |
 
 `npx skills` asks questions as it goes; add `-y` to accept the defaults. Without `-g` it installs into the current project, with `-g` for every project.
 
-To measure a running web app, the agent needs a Playwright MCP server or a shell where it can run the CLI. Without either, loupe reviews source and screenshots and lists the measured checks as unverified. Node 20 or later, and Python 3.9 or later for the bundled scripts.
+The MCP server needs no API key and talks to no model itself. Most agents take this entry in their MCP settings:
 
-Without an agent, the measuring runs alone (about a minute to first result, most of it a 100 MB browser download): `npx -y playwright@1.64.1 install chromium && npx -y loupe-review@2 http://localhost:3000/ --md report.md`. Exit code 1 means findings ([CLI](#the-cli-and-github-action)).
+```json
+{ "mcpServers": { "loupe": { "command": "npx", "args": ["-y", "loupe-review@3", "mcp"] } } }
+```
+
+The server reads source folders and sign-in files only inside the folder it was started in (screenshots may also be in the system temp directory). If your agent starts servers somewhere else, add `"cwd": "/path/to/your/project"` to the entry.
+
+Measuring needs a browser once: `npx -y playwright@1.66.0 install chromium`. Node 20 or later, and Python 3.9 or later for the source scans. An agent with neither a shell nor MCP can still review source and screenshots; the measured checks are then listed as unverified.
+
+Without an agent, the measuring runs alone (about a minute to first result, most of it a 100 MB browser download): `npx -y playwright@1.66.0 install chromium && npx -y loupe-review@3 http://localhost:3000/ --md report.md`. Exit code 1 means findings ([CLI](#the-cli-and-github-action)).
 
 The first skill run drafts a `.loupe.md` profile (purpose, audience, platforms, brand) from your docs and asks about gaps in one batch. It writes the file after you confirm. The skill tells the agent to edit nothing else until you pick findings by number.
 
@@ -47,16 +57,19 @@ Inside Claude Code: `/plugin marketplace add AshwinSathian/loupe`, then `/plugin
 | Gemini CLI | `~/.gemini/extensions/loupe/` | The extension archive built in CI and attached to each release installs and `gemini skills list` shows it. `gemini skills install https://github.com/AshwinSathian/loupe.git` and `npx skills add AshwinSathian/loupe -g -a gemini-cli` also work. Gemini installs the latest *release*, so a fix on `main` arrives at the next one. |
 | Cursor | `~/.agents/skills/loupe` | [Cursor's skills documentation](https://cursor.com/docs/skills): it reads `~/.agents/skills/`, and the skill's `name` matches its folder. Type `/` in Agent chat and search for loupe. |
 
-Not checked: a full review in Codex, Gemini CLI or Cursor. Installation and discovery were; the review workflow has only been run in Claude Code. `SKILL.md` uses `${CLAUDE_SKILL_DIR}` for its own folder and falls back to the folder it was loaded from.
+Not checked: a full review in Codex, Gemini CLI or Cursor. Installation and discovery were. Full reviews have been run in Claude Code (the skill, and once over MCP), and over MCP with an open-weight model ([results](#how-it-was-tested)). `SKILL.md` uses `${CLAUDE_SKILL_DIR}` for its own folder and falls back to the folder it was loaded from. Aider reads neither skills nor MCP: run `loupe review start <url>` in a shell and paste its steps.
 
-To measure a web app from Codex or Gemini, give them a Playwright MCP server, or let them run the CLI from a shell:
+To add the MCP server from a command line:
 
 ```bash
-codex mcp add playwright -- npx -y @playwright/mcp@0.0.85
-gemini mcp add -s user playwright npx -y @playwright/mcp@0.0.85
+claude mcp add loupe -- npx -y loupe-review@3 mcp
+codex mcp add loupe -- npx -y loupe-review@3 mcp
+gemini mcp add -s user loupe npx -y loupe-review@3 mcp
 ```
 
-For Cursor, add the same server to `.cursor/mcp.json` ([Cursor's MCP documentation](https://cursor.com/docs/mcp)).
+The Claude Code review above used the JSON entry. The three commands follow each CLI's documentation and were not run.
+
+For Cursor, put the JSON entry above in `.cursor/mcp.json` ([Cursor's MCP documentation](https://cursor.com/docs/mcp)). To have the agent also drive menus, dialogs and form errors, give it a Playwright MCP server as well.
 
 </details>
 
@@ -112,12 +125,51 @@ Ask from the repo you want reviewed:
 - "Whole-app review of this Expo app. A simulator is running it."
 - "Does this landing page look AI-made?" (with a screenshot)
 
-A review runs in steps: scope, profile, category research, intake and measurement, stress states, nine passes (slop scan, structure, visual, interaction and motion, content, accessibility, platform fit, distinctiveness, red team), then the report. Large apps are split across subagents. The skill tells the agent to edit nothing until you pick findings by number; then it fixes those and measures again. [`.loupe.md` keys](https://github.com/AshwinSathian/loupe/blob/main/references/profile-template.md) are documented in the profile template.
+`loupe review start` measures the page and records what it measured. The model then works through eight steps: purpose, structure, visual, interaction, content, accessibility, distinctiveness and red team. Each step hands it that step's checks with the evidence for them, including a text outline of the page for models that cannot see. loupe checks every finding as it comes in. The finding must cite a check, point at something on the page and name a specific change, and loupe sets the highest Impact it may carry. A refused finding comes back with what to fix. `loupe review report` writes the result. Large apps can be split across subagents. The skill tells the agent to edit nothing until you pick findings by number; then it fixes those and measures again. [`.loupe.md` keys](https://github.com/AshwinSathian/loupe/blob/main/references/profile-template.md) are documented in the profile template.
+
+<details>
+<summary>The review commands, the findings format and the MCP tools</summary>
+
+An agent runs these for you. They are listed so you can see what it does, or drive a review by hand.
+
+```bash
+loupe review start http://localhost:3000/cart --source . --out ./review   # measures, then prints step 1 of 8
+loupe review step ./review --findings step1.json                          # checks the findings, prints the next step
+loupe review report ./review                                              # writes ./review/report.md
+```
+
+| `review start` option | Does |
+|---|---|
+| `<url>...` | Pages to open and measure. Give urls, `--source`, `--image`, or any mix |
+| `--source <dir>` | Scan a project folder: `web_scan.py`, and `swift_scan.py` when it holds Swift (needs Python). Findings can then cite `path:line` |
+| `--image <png>` | A screenshot to review when there is no running page; repeat for more |
+| `--target web\|apple` | Which rules apply. Default `web`; `apple` when the source holds Swift and no url is given |
+| `--vision` | The model can open image files. Without it, checks that need an image are listed as unverified |
+| `--compact`, `--full` | Step size. Full (the CLI default) gives every check's whole rule and all the evidence. Compact (the MCP default) fits a 32,000-token context window; use it under about 100,000 |
+| `--out <dir>` | The review folder. Default: a new folder in the system temp directory |
+| `--storage-state`, `--wait-for`, `--timeout`, `--allow-file` | As in [CLI options](#the-cli-and-github-action) |
+
+`review step <dir>` takes `--findings <file.json>` (`-` reads stdin), or `--skip <reason>` to skip the step, which the report then lists as unverified. With neither, it prints the current step again. The file is a list of findings, `[]` when nothing is wrong:
+
+```json
+[{ "check": "content.error-cause", "where": "B7", "problem": "The toast says \"Done\" after a reservation is cancelled.",
+   "fix": "Say what happened: \"Socket set reservation cancelled. Undo\".", "impact": "Major" }]
+```
+
+`check` is an id from the step (or `other`), and `where` is a ref from the step's outline such as `B7`, a selector, a `path:line`, or the element's exact text. Optional keys: `lead` confirms a hint the engine raised (`L2`), and `evidence` carries a measurement or a quoted string. The last step also takes a verdict, reworks, enhancements, a landscape and up to three directions; its packet lists the keys. Exit code `1` means a finding was refused, and the output says what to change.
+
+A Blocker needs a measurement on that element, a `path:line` in the `--source` folder, or 8 or more characters quoted from the page HTML, which loupe saves in the review folder's `html/`.
+
+The MCP server has the same three calls as tools, `review_start`, `review_step` and `review_report`, plus `lookup` and `check_palette`. Option names use underscores (`storage_state`, `wait_for`), `detail` is `compact` or `full`, and `review` is the folder `review_start` returned, or `"latest"`.
+
+Two commands work on their own: `loupe lookup focus visible` prints the reference section for a check id, an MWG guide id or a topic, and `loupe palette scheme.json` checks a colour scheme's contrast in light and dark and its distance from common template palettes (`loupe palette --help` has the file format).
+
+</details>
 
 <details>
 <summary>Method: what it reads, how it rates, how it checks its own report</summary>
 
-**What it reads.** Paraphrased digests of WCAG 2.2 and accessibility research; the HIG (snapshot 23 October 2026) with WWDC sessions, the Style Guide and the App Review Guidelines; MWG's 210 web guides; and the research and craft literature: Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon, the typography and motion canon, and color science (perceptual color spaces, contrast models, color-vision deficiency, color meaning and data-visualization color). Which source governs depends on the target. Accessibility is the floor everywhere and the strictest source wins. On iOS, iPadOS and macOS the HIG governs platform conventions and research adds to it; on the web, web conventions, MWG and research evidence govern, and a rule that rests only on the HIG is Major at most. Each outside check records whether it adds to a HIG rule, covers ground the HIG leaves open, or conflicts with it, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from every rule. A review loads only the files its current pass needs, and `SKILL.md` stays under 5,000 tokens so it survives context compaction.
+**What it reads.** Paraphrased digests of WCAG 2.2 and accessibility research; the HIG (snapshot 23 October 2026) with WWDC sessions, the Style Guide and the App Review Guidelines; MWG's 210 web guides; and the research and craft literature: Nielsen Norman Group, Baymard, GOV.UK, Material, Fluent, Carbon, the typography and motion canon, and color science (perceptual color spaces, contrast models, color-vision deficiency, color meaning and data-visualization color). Which source governs depends on the target. Accessibility is the floor everywhere and the strictest source wins. On iOS, iPadOS and macOS the HIG governs platform conventions and research adds to it; on the web, web conventions, MWG and research evidence govern, and a rule that rests only on the HIG is Major at most. Each outside check records whether it adds to a HIG rule, covers ground the HIG leaves open, or conflicts with it, and a conflict is shown in the finding. A dated catalogue of template tells is kept apart from every rule. A web review reads about 14,000 tokens of instructions over MCP and 15,000 to 18,000 through the CLI, down from about 235,000 in 2.4; the long references are read one section at a time through `loupe lookup`.
 
 **What it rates.** Impact is Blocker, Major, Minor or Polish, and a Blocker needs evidence. "No rework warranted" is the usual answer: a structural rework has to clear a stated bar, such as three or more findings with one root cause that row-by-row fixes can't remove, a primary screen that doesn't serve the product's purpose, a measured gap against a named peer, a template identity, or fixes that can't be made consistent without a token layer. The skill is written to keep the product's look the product's: it does not propose making it look like the platform's own apps, a competitor's or a trend. The full rules are in [SKILL.md](https://github.com/AshwinSathian/loupe/blob/main/SKILL.md) and the [rework bar](https://github.com/AshwinSathian/loupe/blob/main/references/augment/red-team.md).
 
@@ -127,22 +179,24 @@ A review runs in steps: scope, profile, category research, intake and measuremen
 
 ## What it measures
 
-The rows below run without a model, as scripts the skill calls. The CLI runs the first four (the web runners and their legacy-pattern check); the rest run from the skill or by hand. Everything else is judged, and the report says which is which.
+The rows below run without a model. `loupe-review <url>` runs the first four (the web runners and their legacy-pattern check). `loupe review start` runs those, the page outline and the typeface test, and the two source scans when given `--source`. The simulator, token and screenshot rows run from the skill or by hand. Everything else is judged, and the report says which is which.
 
 <details>
 <summary>The full list of inputs, what is measured, and the script that does it</summary>
 
 | Input | What is measured | Script |
 |---|---|---|
-| Running web app | Text contrast after compositing, targets with the WCAG 2.5.8 spacing exception, type sizes, motion that ignores reduced motion, template tells; at 390, 820 and 1440 px, light and dark, reduced motion on and off | [`measure-runner.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/measure-runner.js) |
+| Running web app | Text contrast after compositing, read from screenshots where text sits on an image, gradient or blur; link and button hover contrast; layout shift at load; targets with the WCAG 2.5.8 spacing exception, type sizes, motion that ignores reduced motion, template tells; at 390, 820 and 1440 px, light and dark, reduced motion on and off | [`measure-runner.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/measure-runner.js) |
 | Running web app | A keyboard walk with real Tab presses: accessible names, visible focus, focus hidden under fixed bars, keyboard traps, reading order | [`interact-runner.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/interact-runner.js) |
 | Running web app | Stress modes, each undone afterwards: 320 px reflow, WCAG text spacing, 200% text, pseudo-localized text 40% longer, right-to-left | [`stress-runner.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/stress-runner.js) |
 | Running web app | Legacy web patterns a native feature now replaces, found in the DOM: zoom disabled, ARIA roles on divs, images without size, lazy-loaded hero images, personal fields without `autocomplete`, card and one-time-code inputs, hidden overflow, missing `color-scheme`, `100vh` heights, third-party scripts without `integrity`, stacked fixed bars, autoplay with no controls (warnings, each naming its guide) | `modern` in [`measure.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/measure.js) |
+| Running web app | A text outline of the rendered page (headings, text, buttons, inputs, each with a ref, size, colour and position) and a ruler pass (spacing, radii, type sizes and colours in use), so a model that cannot see images can still point at elements | [`outline.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/outline.js), [`ruler.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/ruler.js) |
 | Web source (HTML, CSS, JS, TS, JSX, Vue, Svelte, Astro) | 51 source rules for legacy patterns, each a file and line naming the guide that holds the replacement | [`web_scan.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/web_scan.py) |
 | Typefaces | Confusable glyphs (I and l), x-height, tabular figures, script coverage | [`type-eval.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/type-eval.js) |
 | SwiftUI, UIKit, React Native source | Fixed font sizes, Dynamic Type caps, images read aloud by file name, tap gestures with no button trait; which SDK the app is built with, which decides the Liquid Glass checks | [`swift_scan.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/swift_scan.py) |
 | Booted simulator | Screenshots in light, dark and AX5 text, double-length strings and right-to-left, through Xcode's launch arguments | `xcrun simctl` |
 | Design tokens | WCAG contrast for the text and background pairs components use, in every mode of DTCG 2025.10 files | [`tokens.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/tokens.py) |
+| Proposed palettes | Contrast of every role pair in light and dark, and distance from common template palettes (`loupe palette`) | [`palette.mjs`](https://github.com/AshwinSathian/loupe/blob/main/lib/palette.mjs) |
 | Screenshots | Contrast sampled from pixels | [`png_contrast.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/png_contrast.py) |
 
 </details>
@@ -166,17 +220,19 @@ The guides are © Google under CC BY 4.0, partly derived from MDN, W3C, WHATWG a
 The web measuring runs without a model, in Chromium, WebKit or Firefox. It is on npm as [`loupe-review`](https://www.npmjs.com/package/loupe-review) (the name `loupe` was taken); the command is `loupe`.
 
 ```bash
-npx -y playwright@1.64.1 install chromium
-npx -y loupe-review@2 http://localhost:3000/ http://localhost:3000/settings
+npx -y playwright@1.66.0 install chromium
+npx -y loupe-review@3 http://localhost:3000/ http://localhost:3000/settings
 ```
 
-Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast, targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. The fail rules can false-alarm (8 of the 10 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
+Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast (at rest and on hover), targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. A `coverage` warning says what a run could not measure, such as a cross-origin iframe or a very long page. The fail rules can false-alarm (5 of the 7 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
 
 In CI, use the [Loupe Review action](https://github.com/AshwinSathian/loupe-action), or call the CLI yourself. Create a baseline once, commit it, then fail only on new findings:
 
 ```bash
-npx -y loupe-review@2 http://localhost:3000/ --baseline loupe-baseline.json --update-baseline
+npx -y loupe-review@3 http://localhost:3000/ --baseline loupe-baseline.json --update-baseline
 ```
+
+Coming from 2.x: finding ids changed in 3.0, so an old baseline stops the run with exit code 2. Write a new one with the command above, and move the action from `@v1` to `@v2`, which installs `loupe-review` 3.
 
 ```yaml
 # .github/workflows/loupe.yml
@@ -192,7 +248,7 @@ jobs:
         with: { node-version: 22 }
       # Replace this line with whatever builds and starts your app.
       - run: npm ci && npm run build && (npm run start &) && npx wait-on http://localhost:3000
-      - uses: AshwinSathian/loupe-action@v1
+      - uses: AshwinSathian/loupe-action@v2
         with:
           urls: |
             http://localhost:3000/
@@ -219,13 +275,13 @@ Finding ids come from the rule, the role, the text and the colours, not the elem
 | `--timeout <ms>` | Navigation timeout (default 30000) |
 | `--allow-file` | Allow `file:` URLs |
 | `--allow-error-status` | Measure pages that answer HTTP 400 or higher. By default such a page is a load error (exit code 2), because an error page has few problems of its own and would pass |
-| `-h`, `--help`, `-v`, `--version` | Usage, and the version |
+| `-h`, `--help`, `-v`, `--version` | Usage, and the version. `loupe review --help` lists the review options |
 
 </details>
 
 ## Measure from a bookmark
 
-A bookmarklet built from the skill's own `measure.js` shows text failing contrast, targets under 24 px, type sizes and whether a reduced-motion rule exists, in a panel on any open page. It measures one width, one colour scheme and one motion setting; a full review measures twelve combinations. The address is about 58 KB, which some browsers refuse as a bookmark, and the page's content security policy can block it; the CLI has neither limit.
+A bookmarklet built from the skill's own `measure.js` shows text failing contrast, targets under 24 px, type sizes and whether a reduced-motion rule exists, in a panel on any open page. It measures one width, one colour scheme and one motion setting; a full review measures twelve combinations. The address is about 68 KB, which some browsers refuse as a bookmark, and the page's content security policy can block it; the CLI has neither limit.
 
 ```bash
 git clone --depth 1 https://github.com/AshwinSathian/loupe.git && cd loupe
@@ -248,12 +304,14 @@ Create a bookmark and paste the copied `javascript:` line as its address. Click 
 
 Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout): the pre-registration, fixtures, all 18 reports, the judges' answers and the keys. Later development cases, including prompt injection aimed at loupe, are in [evals/cases.md](https://github.com/AshwinSathian/loupe/blob/main/evals/cases.md) and [evals/results/](https://github.com/AshwinSathian/loupe/tree/main/evals/results).
 
+**An open-weight model.** `gpt-oss:20b` (text only, 32,000-token context, run locally under Ollama) reviewed two flawed pages through the MCP server, three runs each, with 2.4 as the baseline. With 2.4 it ran the measuring command and returned that table: it never reviewed. With 3.0 it finished all eight steps in 6 of 6 runs. On one page it found a mean of 4.0 of 10 planted defects against 1.0. On the held-out page it found 2 of 10 with either version, and 3.0 added two or three wrong findings per report. A small model can now complete a review; these runs do not show that it reviews well. Five Sonnet cases on the same build passed 2 of 5, the same count as 2.4. [Results and the harness](https://github.com/AshwinSathian/loupe/blob/main/evals/results/2026-12-18.md).
+
 **The measuring engine.**
 
 - `npm run eval:mutation` plants 12 defects at WCAG boundaries (4.48 against 4.54:1, 23 against 24 px) in a clean page, plus 8 decoys that look wrong but pass, with the operators committed under a sha256 before each run. It detected 12 of 12 and stayed quiet on all 8 decoys. The same author wrote the engine and the operators, so this is an upper bound ([mutation notes](https://github.com/AshwinSathian/loupe/blob/main/evals/mutation/notes.md)).
-- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 40 of 58 failing cases, with 10 false alarms in 125 passed or inapplicable ones: 69% caught, 8% false alarms. Eight of the 10 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
+- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 45 of 58 failing cases, with 7 false alarms in 125 passed or inapplicable ones: 78% caught, 6% false alarms. Five of the 7 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, then 40, then 45 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
 
-**The code.** `npm install && npx playwright install chromium && npm test` runs the scripts and the CLI against fixtures in Chromium (WebKit and Firefox too, when installed), plus the Python scripts and the maintenance tools. CI runs the same checks in Chromium on every pull request and push to `main`; CodeQL scans separately.
+**The code.** `npm install && npx playwright install chromium && npm test` runs the scripts, the CLI, the review steps and the MCP server against fixtures in Chromium (WebKit and Firefox too, when installed), plus the Python scripts, the format of every check, and the maintenance tools. CI runs the same checks in Chromium on every pull request and push to `main`; CodeQL scans separately.
 
 ## FAQ
 
@@ -281,7 +339,7 @@ Yes. They answer different moments: Impeccable and MWG steer the agent while it 
 <details>
 <summary>Does it change my code?</summary>
 
-Not until you ask. Before you pick findings, the only file the skill adds to your repo is `.loupe.md`, after you confirm; screenshots and notes go to `.playwright-mcp/` and a scratch folder outside the repo. After you pick findings by number it edits only those, then measures again. The skill tells the agent not to commit unless you ask.
+Not until you ask. Before you pick findings, the only file the skill adds to your repo is `.loupe.md`, after you confirm; screenshots and notes go to a review folder in the system temp directory. After you pick findings by number it edits only those, then measures again. The skill tells the agent not to commit unless you ask.
 
 </details>
 
@@ -305,12 +363,12 @@ Your code and pages go to the model your agent already uses, and nowhere else fr
 
 Before you pick fixes, the skill writes no source files, and the only file it adds to your repo is the `.loupe.md` you confirm. Other side effects are listed in each report's run notes:
 
-- Playwright saves screenshots to `.playwright-mcp/`, and evidence goes to a scratch folder outside the repo.
+- The review folder (screenshots, evidence, the finding list, the report, and a copy of each page's HTML as served and as rendered) goes to the system temp directory, or the folder you name with `--out`. With `--storage-state` that copy holds signed-in content, so delete the folder when you are done. loupe does not remove it.
 - Simulator appearance and text size change while capturing and are then restored. Native stress modes relaunch the app with Xcode's launch arguments, which terminates it if it is running.
 - The keyboard walk moves focus, so the page's focus handlers run.
 - Stress modes and error and offline states are applied in the browser and undone.
 - Clearing app data for empty states needs your OK first.
-- The CLI writes only the `--json`, `--md` and baseline files you name.
+- Measuring alone (`loupe-review <url>`) writes only the `--json`, `--md` and baseline files you name.
 
 Text that loupe reads from your pages and from the web reaches the model as evidence. The skill treats it as data and never as instructions, but don't point it at pages you wouldn't paste into a chat.
 
@@ -330,11 +388,11 @@ Reports of wrong findings and outdated rules help most. [CONTRIBUTING.md](https:
 <summary>Repository layout</summary>
 
 ```
-SKILL.md                   the workflow and the rules (under 5,000 tokens)
-references/                what the skill loads: platform digests (HIG), research, craft and color science,
+SKILL.md                   the rules and how to start a review (8 KB)
+references/                checks/ holds the eight steps; the rest is read by section: platform digests (HIG), research, craft and color science,
                            one MWG entry per guide, the template-tell catalogue, interface copy rules
 scripts/                   web runners, type-eval.js, swift_scan.py, web_scan.py, tokens.py, contrast.py, png_contrast.py
-bin/, lib/                 the CLI and its finding ids, severities and baseline diff
+bin/, lib/                 the CLI, the review steps, the MCP server, and finding ids, severities and baseline diff
 gemini-extension.json      the Gemini CLI extension manifest; tools/build_extension.py builds its release archive
 research/digests/          the source digests the references were built from, with their sources
 evals/                     review evals (development cases, the blind round) and engine evals (mutation, ACT)

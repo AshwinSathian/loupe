@@ -1,0 +1,5 @@
+<!doctype html><title>editor</title><body style="font:16px sans-serif"><div id=ed contenteditable>Draft text the user typed</div><textarea id=ta>Textarea default text</textarea>
+<script>
+// An autosave that reads DOM mutations as user input, as rich-text editors do.
+new MutationObserver(() => { document.title = 'saved: ' + document.getElementById('ed').textContent; }).observe(document.getElementById('ed'), { subtree: true, characterData: true, childList: true });
+</script>

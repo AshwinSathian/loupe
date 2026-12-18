@@ -15,6 +15,14 @@ Every miss, read before changing anything:
 
 ## Round 2
 
-Operators and base re-committed in `2acfc67` with a new `operators.sha256` before the run. Result: `result.json`. Base page clean; defects detected 12 of 12; decoys clean 8 of 8.
+Operators and base re-committed in `2acfc67` with a new `operators.sha256` before the run. Result: `result-round2.json` (was `result.json`). Base page clean; defects detected 12 of 12; decoys clean 8 of 8.
 
 Round 2 passing everything is the expected outcome of fixing round 1's operator errors, not evidence of an engine that cannot miss: every operator here was written knowing how the engine works. Heuristic rules (focus-visible, the stress rows) are warnings in the CLI and leads in a review for that reason.
+
+## Round 3, loupe 3.0 engine (2026-12-18)
+
+Operators and base unchanged (same `operators.sha256`). `run.mjs` now calls `measurePage` from `lib/runner.mjs`, the CLI's path, so the isolated world, the quiet wait, pixel checks, the hover pass and the 640 px short-window check all run. Result: `result.json`. Base page clean; defects detected 12 of 12; decoys clean 8 of 8.
+
+The first round 3 run had 7 of 8 decoys clean. `decoy-partly-covered` became a `focus-obscured` fail from the new short-window check. That check resizes the walk's window to 640 px; it does not reload the page. The decoy's bar is sized by a script at load for a 900 px window, so at 640 px it hid other footer links entirely, which a page loaded at 640 px would not do. The operator was not changed. The engine was: the short window now re-checks only stops the walk found uncovered, and what it finds is a warning (`focus-obscured-short`), not a fail, because a resized window is an approximation. Stripe.com showed the same rule on two controls, which is why it stays as a lead and not a gate.
+
+New warnings on clean operators are expected from the new checks (`focus-contrast` on decoy-focus-within, `focus-obscured-short`); the score counts only the absent rule.

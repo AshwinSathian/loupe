@@ -1,7 +1,7 @@
 {
   "name": "loupe-review",
-  "version": "2.4.3",
-  "description": "Design review for coding agents that measures before it judges. This package is the measuring without a model: contrast, targets, keyboard focus and traps, accessible names, reflow, text spacing and localization stress, with baselines for CI. Part of the loupe design-review skill for Claude Code.",
+  "version": "3.0.0",
+  "description": "Design review for coding agents that measures before it judges. Runs a staged UI review from any agent (shell or MCP) with any model, and measures pages without one: contrast, targets, keyboard focus and traps, accessible names, reflow, text spacing and localization stress, with baselines for CI.",
   "keywords": [
     "accessibility",
     "a11y",
@@ -12,6 +12,8 @@
     "ci",
     "playwright",
     "claude-code",
+    "mcp",
+    "mcp-server",
     "agent-skills"
   ],
   "homepage": "https://github.com/AshwinSathian/loupe#readme",

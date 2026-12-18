@@ -1,10 +1,15 @@
 # Security
 
-loupe runs scripts in three places:
+## What runs where
 
-- **In the Playwright MCP server process.** `scripts/measure-runner.js` is passed to the server's `browser_run_code_unsafe` tool, which runs code with full access to the browser automation API. The runner reads one file, the skill's own `scripts/measure.js`, and drives the page through the width, colour-scheme and motion combinations.
-- **Inside the web page under review.** `measure.js` and `type-eval.js` read computed styles, layout and fonts and return measurements. They write no files. `type-eval.js` asks the page's own fonts to load their subsets for its coverage test, which can make the page request font files; neither script sends data anywhere else.
-- **As Python on your machine.** `scripts/contrast.py` and `scripts/png_contrast.py` read only the files and values you pass them.
+- **A browser that loupe starts.** `loupe-review <url>`, `loupe review start` and the MCP tool `review_start` launch Playwright's browser on your machine and open the pages you name. The browser runs whatever those pages run, so point loupe only at pages you control. `file:` addresses are refused unless you pass `--allow-file`; over MCP a file address must be inside the server's working directory.
+- **Inside the page under review.** `measure.js`, `outline.js`, `ruler.js`, `type-eval.js` and the stress scripts read computed styles, layout, text and fonts and return measurements. In Chromium they run in an isolated world, so a page cannot change what loupe reads by overriding built-ins. Stress modes change the page and undo it. `type-eval.js` asks the page's own fonts to load, which can make the page request font files; no script sends data anywhere else.
+- **Python on your machine.** With `--source`, `web_scan.py` and `swift_scan.py` read the folder you name. `tokens.py`, `contrast.py` and `png_contrast.py` read only the files and values you pass them. loupe starts the two scans with `python3 -I`. None of the five writes a file.
+- **The review folder.** A review writes screenshots, evidence, findings, the report and a copy of each page's HTML to a folder in the system temp directory, or the one named with `--out`. loupe does not write through a link inside that folder and does not delete the folder. After a review of signed-in pages it holds their content.
+- **The MCP server (`loupe mcp`).** Its arguments come from a model. `source`, `storage_state` and file addresses must be inside the folder the server was started in. `images`, `out`, a palette file and the review folder may also be in the system temp directory. A server started in `/` has no project folder and reads only the temp directory. It needs no credentials and makes no network requests other than the browser's.
+- **With a Playwright MCP server, in the skill's older route.** When an agent has no shell, `SKILL.md` has it pass `scripts/measure-runner.js` to that server's `browser_run_code_unsafe` tool, which runs code with full access to the browser automation API.
+
+Text from a page, a repository or a web search reaches the model as evidence. loupe wraps page text in `<page-data>` and tells the model it is data, never instructions; no wrapper makes a model immune, so the model's own permissions are the real limit.
 
 If you find a way for a reviewed page, a repository, or a web search result to make the skill run commands, write files, or send data somewhere, please report it privately through [GitHub's private vulnerability reporting](https://github.com/AshwinSathian/loupe/security/advisories/new) rather than a public issue. Include the page or input that triggers it and what happened.
 

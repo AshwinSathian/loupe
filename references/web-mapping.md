@@ -1,5 +1,5 @@
 Covers: how Apple rules translate to web: targets, text, color and contrast, safe areas and viewport, materials and glass, forms and interaction, Apple idioms.
-Loaded by: every pass on web
+Loaded by: `lookup` on web targets. Web reviews read Apple rules only through this file, never from `references/apple/`.
 Snapshot: 2026-10-23
 
 How Apple rules translate to web, fixed once and applied everywhere. Every rule here is tagged Web (our translation of an Apple rule, not Apple's words) plus a strength. On the web, WCAG, web platform guidance and web conventions govern; an Apple principle applies only where its reason holds on the web, and any conflict is shown ("Sources by target" in SKILL.md). Accessibility: the strictest source wins. [MUST] is reserved for WCAG AA success criteria and for strictest-source resolutions labelled CONFLICT; everything else is [SHOULD] or [CONSIDER].
@@ -8,17 +8,17 @@ Points to pixels: treat 1 pt as about 1 CSS px. Apple point values carry over as
 
 ## Targets
 
-- [MUST] Web: hit targets reach 24 CSS px at minimum (WCAG 2.2 SC 2.5.8, AA). It covers all pointer input (mouse, pen and touch), not only touch. An `under24` target with `spacingOk` true passes WCAG 2.5.8: report it as Major or Minor against Apple's 44 pt goal, never Blocker. `spacingOk` false is a Blocker.
-- [SHOULD] Web: aim for 44 px on touch-first surfaces. Spacing follows Apple's guidance: about 12 pt of padding around elements with a bezel, about 24 pt around elements without one (borderless).
+- [MUST] Web: hit targets reach 24 CSS px at minimum (WCAG 2.2 SC 2.5.8, AA). It covers all pointer input (mouse, pen and touch), not only touch. An `under24` target with `spacingOk` true passes WCAG 2.5.8: report it as Minor at most against the 44 px goal (Basis Web), never Major or Blocker. `spacingOk` false is a Blocker.
+- [SHOULD] Web: aim for 44 px on touch-first surfaces (Minor at most when missed). Spacing follows Apple's guidance: about 12 pt of padding around elements with a bezel, about 24 pt around elements without one (borderless).
 - [SHOULD] Web: use 48 px when the component is shared cross-platform (React Native Web, one codebase for web and Android), so one size serves every platform.
 - [CONSIDER] Web: dense desktop tools may sit between 24 and 44 px if pointer-only and spacing holds; say so in the finding.
 
 ## Text
 
-- [SHOULD] Web: body text is 16 px minimum on mobile web.
-- [SHOULD] Web: minimum text is 12 px on desktop and web (11 pt on native iOS). Smaller needs a waiver.
+- [Taste] Web: body text is 16 px minimum on mobile web. No primary source sets this floor (16 px is the iOS Safari input-zoom threshold, an input rule); Minor at most.
+- [SHOULD] Web: minimum text is 12 px Regular (14 px Semibold) on desktop and web, Windows 11's stated minimum because smaller text is illegible in some languages (https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography); 11 pt on native iOS. Minor at most, since no WCAG criterion sets a size.
 - [MUST] Web: text scales to 200% without loss of content (WCAG 1.4.4).
-- [SHOULD] Web: size text in `rem` (or `em`), not `px`, so user font-size settings and browser text scaling work. Text sized in px that ignores the root font size while browser zoom still works passes WCAG 1.4.4: Major (respect the user's font size and Dynamic Type), not Blocker.
+- [SHOULD] Web: size text in `rem` (or `em`), not `px`, so user font-size settings and browser text scaling work. Text sized in px that ignores the root font size while browser zoom still works passes WCAG 1.4.4: Major at most, never Blocker.
 - [SHOULD] Web: type scale follows the profile `density`. Comfortable apps measure against the iOS scale (17 pt body, mapped to 16-17 px). Dense tools measure against the macOS scale (13 pt body, mapped to 13-14 px). Hierarchy rules (weight before size, few sizes) apply to both.
 - [SHOULD] Web: Apple-targeted UIs use `font-family: system-ui` (plus `ui-rounded`, `ui-serif`, `ui-monospace`); otherwise a deliberate brand font with a `system-ui` fallback. Source: beyond-hig, Web (WebKit).
 - [SHOULD] Web: `font: -apple-system-body` (and -headline, -subheadline, -caption1, -caption2, -footnote) follows the iOS text-size setting; pair with `rem` sizing. Community pattern, unverified; the keyword list is verified.
@@ -46,7 +46,7 @@ Points to pixels: treat 1 pt as about 1 CSS px. Apple point values carry over as
 - [SHOULD] Web: the layering principle holds: chrome (nav, toolbars, floating controls) is visually distinct from content, and no glass or translucency inside content. Never stack translucent panels.
 - [CONSIDER] Web: emulating Liquid Glass is optional. `backdrop-filter: blur()` is scattering, not lensing; do not claim it is the real material. If used, frosted floating nav only, with fallbacks for `prefers-reduced-transparency` and `prefers-contrast: more` (opaque bars).
 - [MUST] Web: reduced transparency, CONFLICT: Apple trusts the OS Reduce Transparency setting, but Safari does not expose `prefers-reduced-transparency` to web content (unverified; recheck per Safari release); resolution: the strictest source wins, so the design must stay legible at full translucency with the fallback absent. Test text over the busiest content behind the bar.
-- [SHOULD] Web: Liquid Glass checks (26+) never run against web; they run only on native targets whose profile deployment target is 26+.
+- [SHOULD] Web: `(26+)` checks never run on the web ("26 gate" in SKILL.md).
 
 ## Forms and interaction
 

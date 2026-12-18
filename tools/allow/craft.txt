@@ -25,3 +25,33 @@
 1440px  # moved to slop-catalog
 27  # moved to slop-catalog
 50ms  # moved to slop-catalog
+0.2273  # layout or type recipe removed in 3.0: cannot produce a finding
+0.5em  # layout or type recipe removed in 3.0: cannot produce a finding
+1.0739rem  # layout or type recipe removed in 3.0: cannot produce a finding
+1.125rem  # layout or type recipe removed in 3.0: cannot produce a finding
+1.25  # layout or type recipe removed in 3.0: cannot produce a finding
+1.25rem  # layout or type recipe removed in 3.0: cannot produce a finding
+1.2x  # layout or type recipe removed in 3.0: cannot produce a finding
+1.333  # layout or type recipe removed in 3.0: cannot produce a finding
+1.333x  # layout or type recipe removed in 3.0: cannot produce a finding
+1.8461  # layout or type recipe removed in 3.0: cannot produce a finding
+1240,20  # layout or type recipe removed in 3.0: cannot produce a finding
+1500px  # layout or type recipe removed in 3.0: cannot produce a finding
+1ch  # layout or type recipe removed in 3.0: cannot produce a finding
+2.384rem  # layout or type recipe removed in 3.0: cannot produce a finding
+2.7994rem  # layout or type recipe removed in 3.0: cannot produce a finding
+20rem  # layout or type recipe removed in 3.0: cannot produce a finding
+21  # layout or type recipe removed in 3.0: cannot produce a finding
+3.8147rem  # layout or type recipe removed in 3.0: cannot produce a finding
+30rem  # layout or type recipe removed in 3.0: cannot produce a finding
+320px  # layout or type recipe removed in 3.0: cannot produce a finding
+33em  # layout or type recipe removed in 3.0: cannot produce a finding
+36  # layout or type recipe removed in 3.0: cannot produce a finding
+360,18  # layout or type recipe removed in 3.0: cannot produce a finding
+48  # layout or type recipe removed in 3.0: cannot produce a finding
+60ch  # layout or type recipe removed in 3.0: cannot produce a finding
+66ch  # layout or type recipe removed in 3.0: cannot produce a finding
+72  # layout or type recipe removed in 3.0: cannot produce a finding
+75  # layout or type recipe removed in 3.0: cannot produce a finding
+90characters  # layout or type recipe removed in 3.0: cannot produce a finding
+999  # layout or type recipe removed in 3.0: cannot produce a finding

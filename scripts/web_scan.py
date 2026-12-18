@@ -71,7 +71,7 @@ RULES = [
     ("modal-library", "dialog", "js", R(r"react-modal|ReactModal|\$\([^)]{0,100}\)\.modal\(|focus-trap|ngx-bootstrap/modal|bootstrap[^\n]{0,300}Modal"), "Minor", "modal script and focus trap; <dialog> and showModal() give the focus handling, Escape and inert background", {}),
     ("script-without-integrity", "secure-external-subresources", "html", R(r"""<(script\b[^>]{0,400}\bsrc|link\b[^>]{0,400}rel\s*=\s*["']stylesheet["'][^>]{0,400}\bhref)\s*=\s*["']https?://"""), "Minor", "third-party script or stylesheet with no integrity attribute", dict(skip=R(r"integrity\s*="))),
     ("postmessage-star", "validate-origins", "js", R(r"""postMessage\([^)]*,\s*['"]\*['"]\s*\)|\.origin\.(startsWith|includes|indexOf)\("""), "Major", "postMessage to any origin, or an origin test by prefix or substring (a look-alike domain passes)", {}),
-    ("document-write-eval", "security", "js", R(r"document\.write\(|[^.\w]eval\("), "Major", "document.write or eval", {}),
+    ("document-write-eval", "security", "js", R(r"document\.write\(|(?:^|[^.\w])eval\("), "Major", "document.write or eval", {}),
     ("autoplay-no-controls", "motion", "html", R(r"<(video|audio)\b[^>]{0,400}\bautoplay\b"), "Minor", "autoplay media with no controls attribute: WCAG 2.2.2 wants a pause control past 5 seconds", dict(skip=R(r"\bcontrols\b"))),
     ("filter-recolor-icon", "icons", "css", R(r"filter\s*:\s*invert\([^)]{0,40}\)\s*sepia"), "Minor", "icon recoloured by a filter chain (invert, sepia, hue-rotate); a mask-image icon or inline SVG takes currentColor", {}),
     ("checkbox-restyle", "checkbox", "css", R(r"opacity\s*:\s*0\b"), "Minor", "native checkbox hidden with opacity 0 and redrawn by a sibling label pseudo-element; style the native input (accent-color, or appearance: none on the input itself)", dict(selector=R(r"type\s*=\s*[\"']?checkbox"), need=R(r"checkbox[^{]{0,100}(\+|~)\s{0,5}(label|span)[^{]{0,60}::?(before|after)"))),
@@ -111,35 +111,70 @@ def attr_names(tag):
     return {n.lower() for n in re.findall(r"[\s/]([A-Za-z_:][\w:.-]*)(?=[\s=/>])", bare)}
 
 
-def blank_comments(text):
+OPENER = {"css": re.compile(r"/\*|<!--|['\"]"), "js": re.compile(r"/\*|<!--|(?<!:)//|['\"`]|/")}
+STRING = {q: re.compile(q + r"(?:[^" + q + r"\\\n]|\\.)*" + q) for q in "'\""}
+TEMPLATE = re.compile(r"`(?:[^`\\]|\\.)*`", re.S)
+REGEX = re.compile(r"/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/")
+REGEX_AFTER = set("(,=:[!&|?{};+-*%~^")  # a / after one of these (or return, typeof) starts a regex, not a division
+
+
+def blank_comments(text, ext=".js"):
     """Block comments become spaces (newlines kept), so line numbers hold and a commented-out pattern is not a lead.
-    One linear pass with str.find; an opener with no closer ends the pass, so a file of unterminated openers costs one scan."""
-    out, i = [], 0
-    pairs = {"/*": "*/", "<!--": "-->"}
-    nxt = {o: text.find(o) for o in pairs}  # next position of each opener; searched again only once it is behind i
+    Strings, template literals, regex literals and // line comments are stepped over (not blanked), so the /* in
+    import.meta.glob("./pages/*.tsx") does not blank real code. Strings end at the line: an apostrophe in
+    prose (don't) that never closes is not a string, and later quotes of that kind on the line are ignored, which keeps
+    the pass linear on hostile input. A block opener with no closer ends the pass."""
+    out, i, n = [], 0, len(text)
+    opener = OPENER["css" if ext in CSS else "js"]
+    dead = {}  # quote char -> end of the line on which it failed to close
+    templates, eol = True, -1
     while True:
-        for o in pairs:
-            if nxt[o] != -1 and nxt[o] < i:
-                nxt[o] = text.find(o, i)
-        live = [(p, o) for o, p in nxt.items() if p != -1]
-        if not live:
+        m = opener.search(text, i)
+        if not m:
             break
-        j, o = min(live)
-        k = text.find(pairs[o], j + len(o))
-        if k == -1:
-            break
-        k += len(pairs[o])
-        out.append(text[i:j])
-        out.append(re.sub(r"[^\n]", " ", text[j:k]))
+        j, tok = m.start(), m.group()
+        if j >= eol:  # end of the current line, found once per line so a long line stays linear
+            eol = text.find("\n", j)
+            eol = n if eol == -1 else eol
+        if tok in ("/*", "<!--"):
+            k = text.find("*/" if tok == "/*" else "-->", j + len(tok))
+            if k == -1:
+                break
+            k += 2 if tok == "/*" else 3
+            out.append(text[i:j])
+            out.append(re.sub(r"[^\n]", " ", text[j:k]))
+            i = k
+            continue
+        if tok == "//":
+            out.append(text[i:eol])
+            i = eol
+            continue
+        if tok == "/":
+            p = j - 1
+            while p >= 0 and j - p < 200 and text[p] in " \t\r\n":
+                p -= 1
+            regex_ok = p < 0 or text[p] in REGEX_AFTER or text[max(0, p - 5):p + 1] in ("return", "typeof")
+            s = REGEX.match(text, j) if regex_ok and dead.get("/", -1) < j else None
+            if regex_ok and not s:
+                dead["/"] = eol
+        elif tok == "`":
+            s = TEMPLATE.match(text, j) if templates else None
+            templates = bool(s)  # one unclosed backtick: no template can close after it
+        else:
+            s = STRING[tok].match(text, j) if dead.get(tok, -1) < j else None
+            if not s:
+                dead[tok] = eol
+        k = s.end() if s else j + 1
+        out.append(text[i:k])
         i = k
     out.append(text[i:])
     return "".join(out)
 
 
 def scan_file(rel, text, project, out):
-    text = blank_comments(text)
-    lines = [l if len(l) <= LINE_CAP else "" for l in text.split("\n")]  # minified or hostile lines: skipped, counted by the caller
     ext = os.path.splitext(rel)[1].lower()
+    text = blank_comments(text, ext)
+    lines = [l if len(l) <= LINE_CAP else "" for l in text.split("\n")]  # minified or hostile lines: skipped, counted by the caller
     selector = ""
     for name, guide, lang, pat, hint, detail, opt in RULES:
         if ext not in LANG[lang]:

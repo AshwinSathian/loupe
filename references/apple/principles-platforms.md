@@ -4,10 +4,10 @@ Contents: Design principles overview · Purpose · Agency · Responsibility · F
 
 
 Covers: Apple's eight design principles, per-platform guidance for iOS, iPadOS, macOS and iPhone Duo, and the principles from visionOS, watchOS, tvOS and games that transfer to phone, desktop and web.
-Loaded by: platform fit, distinctiveness
+Loaded by: structure, distinctiveness
 Snapshot: 2026-10-23
 
-Strength tags follow the global rule. Web and Slop tells lines are ours, not Apple text. Liquid Glass checks carry `(26+)` and apply only when the deployment target is iOS, iPadOS or macOS 26 or later. Design principles were reintroduced on June 8, 2026. The iPhone Duo page is new as of Sept 9, 2026, so older model knowledge will not cover either.
+Strength tags follow the global rule. Web and Slop tells lines are ours, not Apple text. Liquid Glass checks carry `(26+)` and are gated by "26 gate" in SKILL.md (build SDK, not deployment target). Design principles were reintroduced on June 8, 2026. The iPhone Duo page is new as of Sept 9, 2026, so older model knowledge will not cover either.
 
 ## Design principles overview
 **Intent**: Eight principles: Purpose, Agency, Responsibility, Familiarity, Flexibility, Simplicity, Craft, Delight. Apple frames them as tools for weighing competing priorities, not rules. There is no one right way. Older framings (clarity, deference, depth; hierarchy, harmony, consistency) are history only.
@@ -251,11 +251,11 @@ Split views expand on the inner display and collapse to one pane on the outer, s
 9. **Every input, every platform, same care.** Touch, keyboard, pointer, voice, Pencil, controller. Mac adds the menu bar as the full command inventory plus keyboard-only operation.
 10. **Labels exist even when hidden.** Toolbar items carry a title plus a symbol; the title shows in overflow and accessibility. "Every icon has a name" is a hard check.
 11. **Delight is the emotional thesis plus craft, not decoration.** Name the target emotion, then check that motion, color and copy express it without slowing the task.
-12. **Stay current.** "Maintain your craft" and the Liquid Glass references on every Apple platform page make outdated idioms a craft defect (26+, gated by deployment target).
+12. **Stay current.** "Maintain your craft" and the Liquid Glass references on every Apple platform page make outdated idioms a craft defect (26+, gated by "26 gate" in SKILL.md).
 
 ## Review setup notes
 - **Platforms**: Infer the platform set from the project profile and code (Xcode project, app.json, package.json); ask only if missing. Checks differ sharply between platforms (44 vs 28 pt targets, menu bar vs tab bar).
-- **Strictness on web**: Do not apply Apple point values literally. Use the web mapping: 44 px goal, 24 px minimum (WCAG 2.2), 16 px body (17 px for comfortable apps measured against the iOS scale), WCAG 2 ratios as the floor. Apple-native feel is not a goal for web.
+- **Strictness on web**: Do not apply Apple point values literally. Use the web mapping: 44 px goal, 24 px minimum (WCAG 2.2), 16 px body (17 px for comfortable apps measured against the iOS scale; the 44 px goal and the 16 px body are Minor at most on web), WCAG 2 ratios as the floor. Apple-native feel is not a goal for web.
 - **Severity**: Apple's wording sets the strength tag. User impact sets the sort, so a SHOULD on reachability, undo, permission timing or missing labels can still be Major; it reaches Blocker only through a WCAG criterion or a Trust-gate item.
 - **Evidence**: Resizing, Dynamic Type, Dark Mode and fold checks need multiple renders or code inspection. List what a single static image could not verify.
 - **Stress content**: Check with long strings, empty, error, loading, RTL and the largest Dynamic Type.

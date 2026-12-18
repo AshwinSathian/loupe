@@ -1,5 +1,5 @@
 Covers: alerts, action sheets, sheets, popovers, panels, windows, page controls, scroll views, pickers and other selection/input controls, text fields, toggles, keyboards, progress/status indicators, widgets, Live Activities, notifications, controls, App Shortcuts, snippets, status bars.
-Loaded by: structure, interaction and motion
+Loaded by: structure, interaction
 Snapshot: 2026-10-23
 
 Strength tags follow the global rule (MUST = must/never/always/don't or App Review; SHOULD = avoid/prefer/use and plain imperatives; CONSIDER = consider/can/may). "Web" lines are our translation; "Slop tells" are ours. Copy rules here (alert titles, button labels, widget descriptions) stay as component rules; the full copy ruleset is in references/writing.md.
@@ -205,7 +205,7 @@ Contents: Presentation & input decision guide · Cross-cutting rules · Action s
 - [CONSIDER] Coarser minute intervals that divide 60 evenly (0/15/30/45).
 - [SHOULD] iOS date picker: styles compact, inline, wheels, automatic; modes date, time, date+time, countdown (max 23h 59m, not in inline or compact). Use compact when space is tight (value shown in accent color, opens a modal editor).
 - macOS: textual (tight space, specific values) vs graphical (browse a calendar, ranges, clock face).
-- **Web (our translation)**: native `<select>` / `<input type="date|time">` first. Custom date pickers allow typed entry and honor locale order.
+- **Web (our translation)**: native `<select>` / `<input type="date|time">` first for picking a near date (booking, scheduling). Dates people already know (birth, document issue) are three text fields, day, month and year, not a picker (product-gov-systems.md, Text inputs). Custom date pickers allow typed entry and honor locale order.
 - **Slop tells (ours)**: a 3-option choice rendered as a wheel or giant dropdown; a full-page route just to pick a date; minute pickers with 60 entries for appointment booking; unordered option lists.
 
 ## Segmented controls

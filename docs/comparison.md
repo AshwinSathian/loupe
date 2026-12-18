@@ -2,11 +2,11 @@
 
 Checked 17 November 2026; Impeccable's command and agent counts and star count re-checked 30 November 2026. What this page says about other tools comes from their own READMEs and documentation, linked at the end, and the star counts are from that day. If something here is out of date, [open an issue](https://github.com/AshwinSathian/loupe/issues/new/choose).
 
-loupe is two things: a design-review skill for coding agents (a full review has only been run in Claude Code; installs for Codex and Gemini CLI were checked by running those tools, Cursor's against its documentation), and `loupe-review`, a CLI that runs the skill's browser measurements without a model. It doesn't replace the tools below. Most of them do the job they were built for better than loupe would.
+loupe is two things: a design review for coding agents, as a skill or an MCP server (full reviews have been run in Claude Code, and over MCP with the open-weight `gpt-oss:20b`; installs for Codex and Gemini CLI were checked by running those tools, Cursor's against its documentation), and `loupe-review`, a CLI that runs the skill's browser measurements without a model. It doesn't replace the tools below. Most of them do the job they were built for better than loupe would.
 
 ## Pick something else when
 
-- **You need a broad WCAG gate across many pages.** Use [axe-core](https://github.com/dequelabs/axe-core) (through `@axe-core/playwright`) or [Pa11y](https://github.com/pa11y/pa11y). axe-core's rule list has a hundred or so rules, about 65 of them mapped to WCAG A and AA criteria, and years of production use; its README says it "returns zero false positives (bugs notwithstanding)". loupe's engine covers 11 ACT rules. On the W3C's own ACT test cases for those rules it caught 40 of 58 failing cases and raised 10 false alarms in 125 passing ones.
+- **You need a broad WCAG gate across many pages.** Use [axe-core](https://github.com/dequelabs/axe-core) (through `@axe-core/playwright`) or [Pa11y](https://github.com/pa11y/pa11y). axe-core's rule list has a hundred or so rules, about 65 of them mapped to WCAG A and AA criteria, and years of production use; its README says it "returns zero false positives (bugs notwithstanding)". loupe's engine covers 11 ACT rules. On the W3C's own ACT test cases for those rules it caught 45 of 58 failing cases and raised 7 false alarms in 125 passing ones.
 - **You want one score for accessibility, performance and SEO in the same run.** Use [Lighthouse](https://github.com/GoogleChrome/lighthouse). Its accessibility score is weighted from axe-core's audits.
 - **You want your agent steered while it builds.** Use [Impeccable](https://github.com/pbakaus/impeccable): 24 commands such as `polish`, `bolder` and `critique`, a live browser mode, a Chrome extension, support for 20 agents, and 62 deterministic rules that need no model. Its README says rules for low contrast and tiny text run on a rendered page when you scan a URL.
 - **You want your agent steered toward native platform features while it writes code.** Use Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) skill: it searches and retrieves guides at the start of a task, and its `legacy-scan` command finds legacy patterns in a repo. loupe folds the same guides into its reviews (from 2.3.0), so a review flags what the guides replace and names the guide, but it does not run that skill's CLI or retrieve guides while you build.
@@ -27,7 +27,7 @@ loupe is two things: a design-review skill for coding agents (a full review has 
 
 | Tool | What it is | Where it checks | Needs a model | Real Tab walk | Judges design | Platforms | Licence | Stars |
 |---|---|---|---|---|---|---|---|---|
-| loupe | Skill and CLI | A real browser; native source scan | Skill: yes. CLI: no | Yes | Yes (skill) | Web, iOS, iPadOS, macOS | MIT | 0 |
+| loupe | Skill, MCP server and CLI | A real browser; native source scan | Review: yes. Measuring: no | Yes | Yes (skill) | Web, iOS, iPadOS, macOS | MIT | 0 |
 | Impeccable | Skill, CLI, Chrome extension | Source files; a rendered page for some rules | Not for its 62 rules | Not in its docs | Yes (`critique`, `audit`) | Web; native from HIG and Material references | Apache-2.0 | 119k |
 | frontend-design | Skill | Nothing | Yes | No | Build guidance | Web | Apache-2.0 | 197k (whole repo) |
 | web-design-guidelines | Skill | Reads your source | Yes | No | Checklist | Web | Not stated on the repo | 34k (whole repo) |
@@ -39,9 +39,9 @@ loupe is two things: a design-review skill for coding agents (a full review has 
 
 - It gives no score, and checks no performance or SEO.
 - Its engine has far fewer rules than axe-core. It is not a WCAG audit, and automated checks find part of what a manual audit finds: in Deque's own (vendor-measured) study, automated tests found 57% of issues by count.
-- Skill reviews are written by a model, so they vary from run to run. Only the CLI is deterministic.
+- Reviews are written by a model, so they vary from run to run. Only the measuring (`loupe-review <url>`) is deterministic.
 - In loupe's blind test, judges preferred its reviews in 6 of 9 pairs, but it did not find more defects than the same models without it, and only Claude models were tested.
-- Through an agent, measuring a web app needs a Playwright MCP server, or the CLI in a shell. Without either, measured checks are listed as unverified.
+- Measuring a web app needs the agent to have a shell or MCP, since loupe starts its own browser. Without either, measured checks are listed as unverified.
 - Native apps get a source scan and simulator screenshots, not live measurement.
 - It is new. It had no stars when this was written, against thousands for every tool above.
 

@@ -1,13 +1,13 @@
 {
-  "date": "2026-11-17",
-  "commit": "493b92c",
+  "date": "2026-12-17",
+  "commit": "97b36bd",
   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json",
   "cases": 183,
   "totals": {
     "failed": 58,
-    "caught": 40,
+    "caught": 45,
     "notFailed": 125,
-    "falseAlarms": 10,
+    "falseAlarms": 7,
     "errors": 0
   },
   "rules": {
@@ -69,9 +69,9 @@
       "name": "Text has minimum contrast",
       "engine": "contrast",
       "failed": 11,
-      "caught": 6,
+      "caught": 11,
       "notFailed": 23,
-      "falseAlarms": 4,
+      "falseAlarms": 1,
       "errors": 0
     },
     "2t702h": {
@@ -138,26 +138,6 @@
       "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e086e5/bd816c3ef10b8982f18411e1623887d2444d7311.html"
     },
     {
-      "rule": "afw4f7",
-      "title": "Failed Example 2",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/e8f3acb1dc814b8b815c69b7150cdea67d5bd98e.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Failed Example 3",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/41afaa9b33287aba9c608c3466e2b164f57a02ed.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Failed Example 6",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/b1a65bd18381a1ea4ad3077fd98c50368947012c.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Failed Example 7",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/bf47c65f2854b6ac100a6f700d354b243b069231.html"
-    },
-    {
       "rule": "2t702h",
       "title": "Failed Example 1",
       "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2t702h/f0f5f9e727e46e257e5d6420a8ab11b760c75617.html"
@@ -171,11 +151,6 @@
       "rule": "2t702h",
       "title": "Failed Example 3",
       "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2t702h/f76f484c92eec764dbd1ee3e5ee3421f230a56d7.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Failed Example 11",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/8c33a0af471cc3c1abbb9f709afa6629b13daf3a.html"
     },
     {
       "rule": "59br37",
@@ -209,24 +184,6 @@
       "title": "Passed Example 4",
       "expected": "passed",
       "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/oj04fd/dd9628d86628e285fe99ce98efdacbe441c20ca5.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Passed Example 7",
-      "expected": "passed",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/2845a8409b1c07caa856d1bfbf42ed244b0de9c2.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Inapplicable Example 6",
-      "expected": "inapplicable",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/328b967c5b544b48f7acd8e42f2f05d355501f2a.html"
-    },
-    {
-      "rule": "afw4f7",
-      "title": "Inapplicable Example 7",
-      "expected": "inapplicable",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/7c7d6412dae7381d90517a6f3c0a30104d63062a.html"
     },
     {
       "rule": "80af7b",

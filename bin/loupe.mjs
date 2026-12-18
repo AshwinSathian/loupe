@@ -1,18 +1,28 @@
 #!/usr/bin/env node
-// loupe CLI: runs loupe's measurement scripts on one or more pages without a model.
+// loupe CLI: runs loupe's measurement scripts on one or more pages without a model. The subcommands that
+// drive a review (review, lookup, palette, mcp) live in lib/cli-review.mjs.
 // Usage: loupe [measure] <url>... [options]; `loupe --help` lists the options.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { platform, arch } from "node:os";
-import { runScript } from "../lib/runner.mjs";
+import { pathToFileURL } from "node:url";
+import { dirname, resolve } from "node:path";
+import { measurePage, watchNetwork } from "../lib/runner.mjs";
 import { createRequire } from "node:module";
-import { toFindings, diff, mdEscape, mdCode } from "../lib/findings.mjs";
+import { toFindings, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const HELP = `loupe ${VERSION}: measure pages the way a loupe review does, without a model.
 
 Usage: loupe [measure] <url>... [options]
 
+  loupe review start <url>...   a design review, step by step, for any agent or model
+  loupe mcp                     the same review as an MCP server on stdio
+  loupe lookup <words>          the reference section for a check, a guide id or a topic
+  loupe palette <file.json>     check a colour scheme: contrast, both appearances, default palettes
+  (loupe review --help lists the options of these four)
+
+Measuring options:
   --only <list>          measure,interact,stress (default: all three)
   --widths <list>        widths for measure and stress (default: measure 390,820,1440; stress 390,1440)
   --browser <name>       chromium (default), webkit or firefox
@@ -24,15 +34,21 @@ Usage: loupe [measure] <url>... [options]
   --baseline <file>      compare with a baseline; report new, fixed and still-present findings
   --update-baseline      write the current findings to --baseline and exit 0
   --fail-on <level>      new (default with --baseline), any (default without), none
-  --allow-file           allow file: URLs (off by default)
+  --allow-file           allow file: URLs and file paths (off by default)
   --allow-error-status   measure pages that answer HTTP 400 or higher (default: such a page is a load error)
   -h, --help, -v, --version
 
 Exit codes: 0 pass, 1 findings at the --fail-on level, 2 usage, load or browser error.
 Only measured, non-exempt problems are "fail"; heuristics are "warn" and never fail a run.
+Coverage warnings say what a run could not measure (sampled, capped, iframes): read them before a pass.
 Run baselines and checks on the same machine image: fonts change text widths and target sizes.`;
 
-const die = (msg) => { process.stderr.write(`loupe: ${msg}\n`); process.exit(2); };
+// Every message is one line with no control characters: page-controlled text reaches it.
+const die = (msg) => { process.stderr.write(`loupe: ${clean(msg)}\n`); process.exit(2); };
+// Anything that escapes (a write that fails, a browser that dies) is exit 2, never 1 ("findings").
+process.on("uncaughtException", (e) => die(e && e.message || String(e)));
+process.on("unhandledRejection", (e) => die(e && e.message || String(e)));
+if (["review", "lookup", "palette", "mcp"].includes(process.argv[2])) process.exit(await (await import("../lib/cli-review.mjs")).main(process.argv.slice(2)));
 let args;
 try {
   args = parseArgs({
@@ -45,15 +61,23 @@ try {
       help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     },
   });
-} catch (e) { die(`${e.message}\n\n${HELP}`); }
+} catch (e) { die(`${e.message} (loupe --help lists the options)`); }
 const o = args.values;
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.version) { console.log(VERSION); process.exit(0); }
 const urls = args.positionals[0] === "measure" ? args.positionals.slice(1) : args.positionals;
-if (!urls.length) die(`no URL given\n\n${HELP}`);
+if (!urls.length) die("no URL given (loupe --help lists the options)");
+// A path to an existing file (relative, absolute, or C:\\...) becomes a file: URL.
+for (const [i, u] of urls.entries()) {
+  if (!/^[a-z][a-z0-9+.-]+:\/\//i.test(u) && !/^(javascript|data|about|blob):/i.test(u) && existsSync(u)) {
+    if (!o["allow-file"]) die(`${u} is a file: add --allow-file to measure it`);
+    urls[i] = pathToFileURL(u).href;
+  }
+}
 for (const u of urls) {
   let p;
-  try { p = new URL(u); } catch { die(`not a URL: ${u}`); }
+  try { p = new URL(u); } catch { die(`not a URL or an existing file: ${u}`); }
+  if (/^[a-z]:$/i.test(p.protocol)) die(`not a URL or an existing file: ${u} (a Windows path needs to exist here, or use file:///${u.replace(/\\/g, "/")} with --allow-file)`);
   if (p.protocol === "file:" && !o["allow-file"]) die(`file: URLs need --allow-file: ${u}`);
   if (!["http:", "https:", "file:"].includes(p.protocol)) die(`only http, https and file URLs: ${u}`);
 }
@@ -65,7 +89,24 @@ if (!["new", "any", "none"].includes(failOn)) die(`unknown --fail-on: ${failOn}`
 if (o["update-baseline"] && !o.baseline) die("--update-baseline needs --baseline <file>");
 if (failOn === "new" && !o.baseline) die("--fail-on new needs --baseline <file>");
 const widths = o.widths ? o.widths.split(",").map(Number) : null;
-if (widths && widths.some((w) => !(w >= 200 && w <= 4000))) die(`--widths must be numbers from 200 to 4000: ${o.widths}`);
+if (widths && widths.some((w) => !Number.isInteger(w) || w < 200 || w > 4000)) die(`--widths must be whole numbers from 200 to 4000: ${o.widths}`);
+const timeout = Number(o.timeout);
+if (!Number.isInteger(timeout) || timeout <= 0) die(`--timeout must be a whole number of milliseconds: ${o.timeout}`);
+if (o["storage-state"] && !existsSync(o["storage-state"])) die(`--storage-state file not found: ${o["storage-state"]}`);
+for (const k of ["json", "md"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
+const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths };
+// The baseline is read before any page loads, so a wrong one costs nothing. Version 2 (loupe 3) keys
+// findings differently from 2.x and records the scope it was made with.
+let base = null;
+if (o.baseline && !o["update-baseline"]) {
+  if (!existsSync(o.baseline)) process.stderr.write(`loupe: baseline ${clean(o.baseline)} not found; every finding counts as new\n`);
+  else {
+    try { base = JSON.parse(readFileSync(o.baseline, "utf8")); } catch (e) { die(`cannot read baseline ${o.baseline}: ${e.message}`); }
+    if (base.version !== 2) die(`baseline ${o.baseline} was written by loupe 2.x; finding ids changed in loupe 3, so re-create it with --update-baseline`);
+    const fmt = (x) => `--only ${x.only.join(",")}${x.widths ? ` --widths ${x.widths.join(",")}` : ""}`;
+    if (fmt(base) !== fmt(scope)) die(`baseline ${o.baseline} was made with ${fmt(base)}; run with the same options, or re-create it with --update-baseline`);
+  }
+}
 
 let pw, pwVersion = "unknown";
 try {
@@ -76,9 +117,6 @@ let browser;
 try { browser = await pw[o.browser].launch(); }
 catch (e) { die(`could not start ${o.browser}. Install the build this Playwright (${pwVersion}) expects: npx -y playwright@${pwVersion} install ${o.browser}\n${e.message.split("\n")[0]}`); }
 
-// Runners run the way the skill runs them through Playwright MCP (lib/runner.mjs).
-const runner = runScript;
-
 const env = { tool: `loupe ${VERSION}`, browser: `${o.browser} ${browser.version()}`, playwright: pwVersion, platform: `${platform()}-${arch()}` };
 const pages = {};
 let loadError = false;
@@ -87,20 +125,17 @@ try {
   for (const url of urls) {
     const page = await context.newPage();
     try {
-      const response = await page.goto(url, { waitUntil: "load", timeout: Number(o.timeout) });
+      const network = watchNetwork(page);
+      const response = await page.goto(url, { waitUntil: "load", timeout });
       // A 404 or 500 page has few problems of its own and would pass: treat it as a load error instead.
       if (response && response.status() >= 400 && !o["allow-error-status"]) throw new Error(`the page answered HTTP ${response.status()} (use --allow-error-status to measure it anyway)`);
-      if (o["wait-for"]) await page.waitForSelector(o["wait-for"], { timeout: Number(o.timeout) });
-      await page.evaluate(() => document.fonts && document.fonts.ready);
-      const raw = {};
-      if (only.has("measure")) raw.measure = await runner("measure-runner.js", page, { full: true, ...(widths ? { widths } : {}) });
-      if (only.has("interact")) raw.interact = await runner("interact-runner.js", page, { width: 1440 });
-      if (only.has("stress")) raw.stress = await runner("stress-runner.js", page, widths ? { widths } : {});
+      if (o["wait-for"]) await page.waitForSelector(o["wait-for"], { timeout });
+      const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network });
       pages[url] = { findings: toFindings(raw), raw };
     } catch (e) {
       loadError = true;
-      pages[url] = { error: e.message.split("\n")[0] };
-      process.stderr.write(`loupe: ${url}: ${pages[url].error}\n`);
+      pages[url] = { error: clean(e.message.split("\n")[0]) };
+      process.stderr.write(`loupe: ${clean(url)}: ${pages[url].error}\n`);
     } finally {
       await page.close();
     }
@@ -109,15 +144,11 @@ try {
   await browser.close();
 }
 
-let base = null;
-if (o.baseline && existsSync(o.baseline) && !o["update-baseline"]) {
-  try { base = JSON.parse(readFileSync(o.baseline, "utf8")); } catch (e) { die(`cannot read baseline ${o.baseline}: ${e.message}`); }
-  for (const k of ["browser", "platform"]) if (base.env && base.env[k] !== env[k]) process.stderr.write(`loupe: baseline ${k} was "${base.env[k]}", now "${env[k]}"; text widths may differ\n`);
-} else if (o.baseline && !o["update-baseline"]) process.stderr.write(`loupe: baseline ${o.baseline} not found; every finding counts as new\n`);
+if (base) for (const k of ["browser", "platform"]) if (base.env && base.env[k] !== env[k]) process.stderr.write(`loupe: baseline ${k} was "${clean(base.env[k])}", now "${env[k]}"; text widths may differ\n`);
 
 if (o["update-baseline"]) {
   if (loadError) die("a page failed to load; baseline not written");
-  const out = { version: 1, created: new Date().toISOString(), env, pages: Object.fromEntries(Object.entries(pages).map(([u, p]) => [u, { findings: p.findings.map(({ id, rule, sc, severity, selector, detail }) => ({ id, rule, sc, severity, selector, detail })) }])) };
+  const out = { version: 2, created: new Date().toISOString(), env, ...scope, pages: Object.fromEntries(Object.entries(pages).map(([u, p]) => [u, { findings: p.findings.map(({ id, rule, sc, severity, selector, detail }) => ({ id, rule, sc, severity, selector, detail })) }])) };
   writeFileSync(o.baseline, JSON.stringify(out, null, 2) + "\n");
   console.log(`loupe: baseline written to ${o.baseline} (${Object.values(out.pages).reduce((n, p) => n + p.findings.length, 0)} findings)`);
   process.exit(0);

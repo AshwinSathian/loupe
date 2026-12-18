@@ -88,6 +88,24 @@ for rule in legacy:
 # Every scan rule names a real guide.
 for g in set(re.findall(r'^    \("[a-z-]+", "([a-z0-9-]+)"', open(SCRIPT).read(), re.M)):
     assert g in ids, g
+
+# C19: an opener inside a string, template or regex is not a comment, and eval( at the start of a line counts.
+d = tempfile.mkdtemp()
+try:
+    open(os.path.join(d, "app.js"), "w").write(
+        'const pages = import.meta.glob("./pages/*.tsx");\n'
+        "const copy = JSON.parse(JSON.stringify(state));\n"
+        "el.innerHTML = userInput;\n"
+        "eval(code);\n"
+        "const re = /\\/*x/; const t = `a /* b`;\n"
+        "el.innerHTML = other;\n"
+        "// don't: a line comment with /* in it\n"
+        "el.innerHTML = third;\n"
+        "/* real comment: el.innerHTML = gone; */\n")
+    f = sorted((x["rule"], x["line"]) for x in json.loads(run(d)[1])["findings"])
+    assert f == [("document-write-eval", 4), ("innerhtml-sink", 3), ("innerhtml-sink", 6), ("innerhtml-sink", 8), ("json-deep-clone", 2)], f
+finally:
+    shutil.rmtree(d)
 # Bad input
 assert run(os.path.join(FIX, "nope"))[0] == 2
 print("web_scan: ok")

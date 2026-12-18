@@ -109,6 +109,6 @@ test("modern: the CLI reports them as warnings and does not fail the run", async
 test("modern: modern warnings list after the other warnings", () => {
   const modern = [{ rule: "vh-height", guide: "css-layout", sc: null, count: 1, examples: [{ selector: ".h", key: "div|h", detail: "height in vh" }] }];
   const targets = [{ selector: "#b", role: "button", width: 30, height: 30, under24: false, under44: true, spacingOk: true, disabled: false, label: "b" }];
-  const f = toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "no-preference", modern, contrast: [], targets }] });
+  const f = toFindings({ measure: [{ width: 390, colorScheme: "light", reducedMotion: "no-preference", modern, contrast: [], targets }] });
   assert.deepEqual(f.map((x) => x.rule), ["target-goal", "modern-vh-height"]);
 });

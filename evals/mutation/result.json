@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-17",
-  "commit": "493b92c",
-  "engine": "chromium 156.0.8078.4",
+  "date": "2026-12-17",
+  "commit": "97b36bd",
+  "engine": "chromium 160.0.8195.19",
   "base_clean": true,
   "defects": {
     "total": 12,
@@ -70,7 +70,9 @@
       "rule": "focus-obscured",
       "pass": true,
       "found": [
-        "focus-obscured:fail"
+        "focus-obscured:fail",
+        "focus-obscured-short:warn",
+        "modern-stacked-bars:warn"
       ]
     },
     {
@@ -167,7 +169,9 @@
       "kind": "decoy",
       "rule": "focus-visible",
       "pass": true,
-      "found": []
+      "found": [
+        "focus-contrast:warn"
+      ]
     },
     {
       "id": "decoy-modal",
@@ -189,6 +193,7 @@
       "rule": "focus-obscured",
       "pass": true,
       "found": [
+        "focus-obscured-short:warn",
         "focus-partly-obscured:warn"
       ]
     }

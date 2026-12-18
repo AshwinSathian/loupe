@@ -4,7 +4,7 @@ Contents: Charting data · Collaboration and sharing · Drag and drop · Enterin
 
 
 Covers: Apple's behavior and flow patterns: charts, sharing, drag and drop, data entry, feedback, files, full screen, launching, live viewing, loading, accounts, notifications, modality, multitasking, help, onboarding, audio, haptics, video, printing, ratings, search, settings, undo, workouts.
-Loaded by: structure, content, interaction and motion
+Loaded by: structure, content, interaction
 Snapshot: 2026-10-23
 
 Note: many checks here concern flows (drag feedback, undo result, state restore, interruptions) that a static screenshot cannot show. When only screenshots exist, list those checks in the report's Unverified list instead of passing or failing them. Web lines are our translation, not Apple's. Slop tells are ours. Empty-state and error-message copy: see references/writing.md.

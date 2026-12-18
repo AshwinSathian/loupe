@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import { STEPS } from "../lib/checks.mjs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const mwg = JSON.parse(read("test/fixtures/mwg-ids.json"));
@@ -40,16 +41,16 @@ test("every Chrome extension guide is covered exactly once", () => {
   assert.deepEqual([...ids].sort(), Object.keys(mwg.extensionIds).sort());
 });
 
-test("each entry carries Pass, Baseline, Legacy, Modern and at least one tagged, tested check", () => {
+test("each entry carries Step, Baseline, Legacy, Modern and at least one tagged, tested check", () => {
   const bad = [];
   for (const f of ALL) for (const e of all[f]) {
     const body = e.lines.join("\n");
-    const pass = /^Pass: (.+?) · Baseline: (.+?) · Guide: (\S+)/m.exec(body);
-    const notReviewed = /^Pass: none\b/m.test(body) && /Not reviewed:/.test(body);
-    if (!pass && !notReviewed) { bad.push(`${e.id}: no Pass · Baseline · Guide line`); continue; }
+    const pass = /^Step: (.+?) · Baseline: (.+?) · Guide: (\S+)/m.exec(body);
+    const notReviewed = /^Step: none\b/m.test(body) && /Not reviewed:/.test(body);
+    if (!pass && !notReviewed) { bad.push(`${e.id}: no Step · Baseline · Guide line`); continue; }
     if (pass) {
-      const nums = pass[1].split(/,\s*/);
-      if (!nums.every((n) => /^[1-9]$/.test(n) || n === "none")) bad.push(`${e.id}: Pass ${pass[1]}`);
+      const steps = pass[1].split(/,\s*/);
+      if (!steps.every((s) => STEPS.includes(s) || s === "none")) bad.push(`${e.id}: Step ${pass[1]}`);
       if (!pass[3].endsWith(`/${e.id}`)) bad.push(`${e.id}: Guide ${pass[3]} does not end in the id`);
       if (!/^Legacy: \S/m.test(body)) bad.push(`${e.id}: no Legacy`);
       if (!/^Modern: \S/m.test(body)) bad.push(`${e.id}: no Modern`);
@@ -93,27 +94,44 @@ test("no entry tells the reader to run the MWG CLI or load an unpinned CDN file"
   }
 });
 
-test("every section of every modern-web file is loaded by a pass, with a valid pass list", () => {
-  const passes = read("references/workflow-passes.md");
-  const table = passes.slice(passes.indexOf("## Modern web loads"));
-  const bad = [];
+// 3.0 has no per-pass load table: a reviewer reaches a guide through `loupe lookup <id>` (a lead or a
+// check names the id), and a section with no guide entries must be named by a check's Source.
+test("every guide entry is reachable through lookup by its id", async () => {
+  const { lookup } = await import("../lib/checks.mjs");
+  const missing = [];
+  for (const f of ALL) for (const e of all[f]) if (!lookup(e.id).split("\n").includes(`## ${e.id} (${f})`)) missing.push(`${f}: ${e.id}`);
+  assert.deepEqual(missing, []);
+});
+
+test("a guide id looked up ranks its own entry first", async () => {
+  const { lookup } = await import("../lib/checks.mjs");
+  const wrong = [];
+  for (const f of WEB) for (const e of all[f]) {
+    const first = lookup(e.id).split("\n")[0];
+    if (!first.startsWith(`## ${e.id} (references/augment/modern-web-`)) wrong.push(`${e.id}: ${first}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("no modern-web section is orphaned: it holds guide entries or a check cites it", async () => {
+  const { loadChecks } = await import("../lib/checks.mjs");
+  const sources = [...loadChecks().byId.values()].map((c) => c.source).join("\n");
+  // Read at fix time from the file a lookup names; never a source of findings on its own.
+  const FIX_TIME = new Set(["Where loupe overrides these guides", "Extension rules from the skill", "What loupe adds for extension surfaces"]);
+  const orphans = [];
   for (const f of ALL) {
     const h2s = read(f).split("\n").filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim());
     for (const h of h2s) {
-      if (h === "Where loupe overrides these guides") continue; // loaded with any other section of its file
-      const row = table.split("\n").find((l) => l.startsWith(`| \`${h}\` |`));
-      if (!row) { bad.push(`${f}: "${h}" is not in the load table`); continue; }
-      const cell = row.split("|")[2].trim();
-      if (!/^[1-9](, [1-9])*$/.test(cell) && !/^none: /.test(cell)) bad.push(`${f}: "${h}" has passes "${cell}"`);
+      if (FIX_TIME.has(h) || all[f].some((e) => e.h2 === h)) continue;
+      if (!sources.includes(`${f} "${h}`)) orphans.push(`${f}: "${h}"`);
     }
+    assert.ok(h2s.includes("Where loupe overrides these guides"), `${f} has no overrides section`);
   }
-  assert.deepEqual(bad, []);
-  assert.ok(passes.includes("Where loupe overrides these guides"));
-  for (const f of ALL) assert.ok(read(f).includes("## Where loupe overrides these guides"), `${f} has no overrides section`);
-  // Every table row names a section that exists (no stale rows).
-  const real = new Set(ALL.flatMap((f) => read(f).split("\n").filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim())));
-  const rows = [...table.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
-  assert.deepEqual(rows.filter((r) => !real.has(r)), []);
+  assert.deepEqual(orphans, []);
+  // And every modern-web section a check cites exists.
+  const real = new Set(ALL.flatMap((f) => read(f).split("\n").filter((l) => /^#{2,3} /.test(l)).map((l) => `${f} "${l.replace(/^#+ /, "").trim()}`)));
+  const cited = [...sources.matchAll(/(references\/augment\/modern-web-[\w-]+\.md) "([^"]+)"/g)].map((m) => `${m[1]} "${m[2]}`);
+  assert.deepEqual(cited.filter((c) => ![...real].some((r) => r.startsWith(c))), []);
 });
 
 test("README and CHANGELOG quote the counts the tests enforce", () => {

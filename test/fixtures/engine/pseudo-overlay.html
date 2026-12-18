@@ -1,0 +1,10 @@
+<!doctype html><style>
+.card{position:relative;background:#fff;padding:20px;width:400px}
+.card::before{content:"";position:absolute;inset:0;background:#222;z-index:0}
+.card p{position:relative;z-index:1;color:#555;font:16px sans-serif}
+.lbl::after{content:"Pseudo label text #eee";color:#eee;font:16px sans-serif}
+.shadowbg{box-shadow:inset 0 0 0 999px #111;color:#444;font:16px sans-serif;padding:10px;width:400px}
+</style><body style="background:#fff">
+<div class=card><p>#555 on a ::before #222 overlay (real ~2.3:1)</p></div>
+<div class=lbl></div>
+<div class=shadowbg>#444 on inset box-shadow #111 (real ~1.9:1)</div>

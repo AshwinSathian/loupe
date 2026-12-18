@@ -1,18 +1,19 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, copyFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toFindings, diff, mdEscape, mdCode } from "../lib/findings.mjs";
+import { toFindings, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
 let server, base;
 before(async () => {
   server = createServer((req, res) => {
     try { res.end(readFileSync(new URL("." + new URL(req.url, "http://x").pathname, fixtures))); }
-    catch { res.statusCode = 404; res.end(); }
+    catch { res.statusCode = 404; res.end("<!doctype html><p>Not found</p>"); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -20,7 +21,7 @@ before(async () => {
 after(() => server.close());
 
 const cli = (...args) => new Promise((resolve) => {
-  execFile(process.execPath, [new URL("../bin/loupe.mjs", import.meta.url).pathname, ...args], { timeout: 120000 }, (err, stdout, stderr) =>
+  execFile(process.execPath, [new URL("../bin/loupe.mjs", import.meta.url).pathname, ...args], { timeout: 120000, cwd: fileURLToPath(new URL("..", import.meta.url)) }, (err, stdout, stderr) =>
     resolve({ code: err ? err.code : 0, stdout, stderr }));
 });
 
@@ -29,8 +30,9 @@ test("cli: fails on measured problems, escapes page text, writes JSON", async ()
   const r = await cli(`${base}/cli.html`, "--only", "measure,interact", "--widths", "1440", "--json", join(dir, "out.json"));
   assert.equal(r.code, 1, r.stderr);
   assert.match(r.stdout, /\| fail \| 1\.4\.3 \|/);
-  // A lone 16 px button passes 2.5.8 by the spacing exception: warn against Apple's goal, not fail.
-  assert.match(r.stdout, /\| warn \| Apple 44 pt \| 16x16 button/);
+  // A lone 16 px button passes 2.5.8 by the spacing exception. Apple's 44 pt goal is a touch goal:
+  // never reported at a desktop width.
+  assert.doesNotMatch(r.stdout, /44 pt/);
   assert.match(r.stdout, /\| fail \| 4\.1\.2 \|/);
   assert.match(r.stdout, /\| fail \| 2\.4\.11 \|/);
   assert.doesNotMatch(r.stdout, /\n## Fake/);
@@ -45,6 +47,8 @@ test("cli: baseline then --fail-on new passes; a new problem fails", async () =>
   const bl = join(dir, "baseline.json");
   const w = await cli(`${base}/cli.html`, "--only", "measure", "--widths", "1440", "--baseline", bl, "--update-baseline");
   assert.equal(w.code, 0, w.stderr);
+  const saved = JSON.parse(readFileSync(bl, "utf8"));
+  assert.deepEqual([saved.version, saved.only, saved.widths], [2, ["measure"], [1440]]);
   const again = await cli(`${base}/cli.html`, "--only", "measure", "--widths", "1440", "--baseline", bl);
   assert.equal(again.code, 0, again.stdout + again.stderr);
   assert.match(again.stdout, /0 new, 0 fixed/);
@@ -100,6 +104,14 @@ test("findings: disabled, unmeasurable and spacing-exempt rows are not failures"
     contrast: [{ selector: "a", text: "x", status: "fail", disabled: true }, { selector: "b", text: "y", status: "unmeasurable" }],
     targets: [{ selector: "c", role: "button", label: "", under24: true, under44: true, spacingOk: true }] }] });
   assert.deepEqual(f.map((x) => [x.rule, x.severity]), [["target-goal", "warn"]]);
+  const h = toFindings({ measure: [{ width: 1280, colorScheme: "light", reducedMotion: "reduce",
+    contrast: [{ selector: "p", text: "decor", status: "fail", ariaHidden: true, ratio: 1.2, fg: "#eee", bg: "#fff", size: 16 }] }] });
+  assert.deepEqual(h.map((x) => [x.rule, x.severity]), [["contrast-hidden", "warn"]]);
+  assert.match(h[0].detail, /aria-hidden, exempt only if decoration/);
+});
+
+test("findings: error text for a terminal loses control characters and bidi overrides", () => {
+  assert.equal(clean("page.evaluate: Error: \x1b]0;PWNED\x07\x1b[31mRED\x1b[0m \u202eevil\u2066"), "page.evaluate: Error: RED evil");
 });
 
 test("findings: markdown escaping neutralises headings, links, autolinks, images, HTML and new lines", () => {
@@ -108,6 +120,44 @@ test("findings: markdown escaping neutralises headings, links, autolinks, images
   assert.equal(mdEscape("a\n# b\u2028c"), "a \\# b c");
   assert.equal(mdEscape("x".repeat(400)).length, 300);
   assert.equal(mdCode("a`b|c\n## d"), "`a'b\\|c ## d`");
+});
+
+test("cli: a touch-goal warning only at widths under 600 px", async () => {
+  const r = await cli(`${base}/cli.html`, "--only", "measure", "--widths", "390");
+  assert.match(r.stdout, /\| warn \| Apple 44 pt \| 16x16 button\\, under the 44 px touch goal/);
+});
+
+test("cli: fixing one unnamed button and adding another reads as one fixed, one new", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const page = join(dir, "page.html"), bl = join(dir, "b.json");
+  copyFileSync(new URL("./fixtures/engine/base-v1.html", import.meta.url), page);
+  assert.equal((await cli(page, "--allow-file", "--only", "interact", "--baseline", bl, "--update-baseline")).code, 0);
+  copyFileSync(new URL("./fixtures/engine/base-v2.html", import.meta.url), page);
+  const r = await cli(page, "--allow-file", "--only", "interact", "--baseline", bl);
+  assert.equal(r.code, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /1 new, 1 fixed, 1 still present/);
+  // A baseline from another scope, or from loupe 2.x, stops with one line.
+  const scope = await cli(page, "--allow-file", "--only", "measure", "--baseline", bl);
+  assert.equal(scope.code, 2);
+  assert.match(scope.stderr, /--only interact/);
+  writeFileSync(bl, JSON.stringify({ version: 1, pages: {} }));
+  const old = await cli(page, "--allow-file", "--only", "interact", "--baseline", bl);
+  assert.equal(old.code, 2);
+  assert.equal(old.stderr.trim().split("\n").length, 1, old.stderr);
+  assert.match(old.stderr, /--update-baseline/);
+});
+
+test("cli: crashes and bad arguments exit 2 with one clean line; relative paths work with --allow-file", async () => {
+  const one = (r) => { assert.equal(r.code, 2, r.stdout + r.stderr); assert.equal(r.stderr.trim().split("\n").length, 1, r.stderr); assert.doesNotMatch(r.stderr, /\bat .*:\d+:\d+|\x1b/); };
+  one(await cli(`${base}/focus-clean.html`, "--only", "measure", "--widths", "1440", "--json", "/nonexistent-dir/x.json"));
+  one(await cli(`${base}/focus-clean.html`, "--storage-state", "/nonexistent.json"));
+  one(await cli(`${base}/focus-clean.html`, "--timeout", "abc"));
+  one(await cli(`${base}/focus-clean.html`, "--widths", "390.5"));
+  one(await cli("C:\\Users\\me\\page.html"));
+  one(await cli(`${base}/engine/blank.html`, "--only", "measure"));
+  const rel = await cli("test/fixtures/focus-clean.html", "--allow-file", "--only", "measure", "--widths", "1440");
+  assert.equal(rel.code, 0, rel.stderr);
+  assert.equal((await cli("test/fixtures/focus-clean.html", "--only", "measure")).code, 2);
 });
 
 // WebKit and Firefox run when installed (npx playwright install webkit firefox); CI installs Chromium only.

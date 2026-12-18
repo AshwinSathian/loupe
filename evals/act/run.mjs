@@ -1,13 +1,14 @@
 // Outside check for loupe's measurement engine: the W3C ACT Rules test cases, written by the ACT Rules
 // Community Group, not by loupe. Run: npm run eval:act  (needs network; nothing is saved but the result)
 // For each ACT rule that maps to an engine rule, loads every approved test case from w3.org in Chromium,
-// runs the runner that rule needs, and scores: a "failed" case counts as caught when the engine reports the
+// runs the runner that rule needs the way the CLI does (lib/runner.mjs measurePage: isolated world,
+// quiet wait, pixel checks), and scores: a "failed" case counts as caught when the engine reports the
 // mapped rule (any severity); a "passed" or "inapplicable" case counts as a false alarm when it does.
 // Writes evals/act/result.json. The test cases are fetched at run time and not vendored (W3C licence).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { runScript } from "../../lib/runner.mjs";
+import { measurePage, watchNetwork } from "../../lib/runner.mjs";
 import { chromium } from "playwright";
 import { toFindings } from "../../lib/findings.mjs";
 
@@ -31,7 +32,6 @@ if (!res.ok) { console.error(`cannot fetch ${INDEX}: ${res.status}`); process.ex
 const index = await res.json();
 const cases = index.testcases.filter((t) => RULES[t.ruleId] && t.approved !== false && /^https:\/\/www\.w3\.org\//.test(t.url));
 
-const runner = (name, page, opts) => runScript(name, page, opts);
 const browser = await chromium.launch();
 const rows = [];
 try {
@@ -40,11 +40,11 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     let found = null, error = null;
     try {
+      const network = watchNetwork(page);
       await page.goto(t.url, { waitUntil: "load", timeout: 30000 });
-      const raw = {};
-      if (rule.run === "measure") raw.measure = await runner("measure-runner.js", page, { full: true, widths: [1280] });
-      if (rule.run === "interact") raw.interact = await runner("interact-runner.js", page, { maxStops: 40, timeMs: 8000 });
-      if (rule.run === "stress") raw.stress = await runner("stress-runner.js", page, { modes: ["text200"], widths: [1280] });
+      // requireText off: an inapplicable case with no text is a pass here, not a load error.
+      const raw = await measurePage(page, { only: [rule.run], widths: [1280], network, requireText: false,
+        interact: { maxStops: 40, timeMs: 8000 }, stress: { modes: ["text200"] } });
       found = toFindings(raw).some((f) => f.rule === rule.engine || (rule.engine === "name" && f.rule === "name-unreached"));
     } catch (e) { error = e.message.split("\n")[0]; }
     finally { await page.close(); }

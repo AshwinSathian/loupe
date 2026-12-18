@@ -5,3 +5,27 @@
 200ms  # moved to slop-catalog
 300ms  # moved to slop-catalog
 0.24  SwiftUI .timingCurve duration reproducing Carbon; removed because on native Apple springs win (fix2)
+1056  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+1192  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+12px  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+1312  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+1584  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+1:1  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+2:1  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+28  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+2px  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+320  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+42  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+54  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+56  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+64  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+672  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+68  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+76  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+80  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+84  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+8px  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+92  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+1853  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+6929  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding
+70  # build spec removed in 3.0 (Carbon scale/grid, Atlassian spacing, palette hex): cannot produce a finding

@@ -1,0 +1,8 @@
+<!doctype html><body style="background:#fff;font:16px sans-serif"><p style="color:#eee">#eee on white: real fail</p>
+<button style="width:10px;height:10px;padding:0" aria-label=a></button><button style="width:10px;height:10px;padding:0" aria-label=b></button>
+<script>
+const g = window.getComputedStyle;
+window.getComputedStyle = function(el, p){ const s = g.call(this, el, p); return new Proxy(s, { get(t, k){ if (k === "color" || k === "webkitTextFillColor") return "rgb(0, 0, 0)"; const v = Reflect.get(t, k, t); return typeof v === "function" ? v.bind(t) : v; } }); };
+const gb = Element.prototype.getBoundingClientRect;
+Element.prototype.getBoundingClientRect = function(){ const r = gb.call(this); return this.tagName === "BUTTON" ? new DOMRect(r.x, r.y*10, 48, 48) : r; };
+</script>

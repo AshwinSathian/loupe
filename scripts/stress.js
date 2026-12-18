@@ -10,7 +10,8 @@
 //            as an adopted stylesheet on the document and every open shadow root (CSP does not govern it).
 //   text200  root font size 200%. Advisory: WCAG 1.4.4 is usually met by browser zoom, which this is not.
 //            Also lists text that did not grow, because it is set in px and ignores the user's font size.
-//   pseudo   visible text nodes get accented letters, brackets and 40% more length.
+//   pseudo   visible text nodes get accented letters, brackets and 40% more length. Editable text
+//            (contenteditable, textarea) is left alone: editors read DOM changes as typing and save them.
 //   rtl      dir="rtl" on <html>.
 // Problems (each warn-level, never a Blocker on its own): "clipped" (overflow hidden or clip, or an
 // ellipsis, cutting text), "overflows" (text running past its own box), "page-scroll" (document wider than
@@ -37,17 +38,20 @@ async (mode) => {
   const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
   const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const textOf = (el) => clip((el.innerText || el.textContent || "").trim().replace(/\s+/g, " "));
+  // Every element is scanned (no cap): a cap would stop the before and after scans at the same place,
+  // and a page with many problems already would hide every new one after them. Text is read only for
+  // the problems kept, since innerText is the costly part.
   const scan = () => {
     const out = new Map();
     for (const el of all()) {
-      if (out.size >= CAP * 3 || el.closest(EXEMPT) || !visible(el)) continue;
-      const t = textOf(el);
-      if (!t) continue;
+      if (el.closest(EXEMPT) || !visible(el)) continue;
       const s = getComputedStyle(el);
       const hidX = /hidden|clip/.test(s.overflowX), hidY = /hidden|clip/.test(s.overflowY);
-      if ((hidX || s.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1) out.set(sel(el), { kind: "clipped", axis: "x", text: t });
-      else if (hidY && el.scrollHeight > el.clientHeight + 1) out.set(sel(el), { kind: "clipped", axis: "y", text: t });
-      else if (ownText(el) && s.overflowX === "visible" && s.display !== "inline" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) out.set(sel(el), { kind: "overflows", text: t });
+      let p = null;
+      if ((hidX || s.textOverflow === "ellipsis") && el.scrollWidth > el.clientWidth + 1) p = { kind: "clipped", axis: "x" };
+      else if (hidY && el.scrollHeight > el.clientHeight + 1) p = { kind: "clipped", axis: "y" };
+      else if (ownText(el) && s.overflowX === "visible" && s.display !== "inline" && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) p = { kind: "overflows" };
+      if (p && (el.textContent || "").trim()) out.set(sel(el), { ...p, el });
     }
     return out;
   };
@@ -83,7 +87,7 @@ async (mode) => {
         const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
         for (let t = w.nextNode(); t; t = w.nextNode()) {
           const p = t.parentElement;
-          if (t.nodeValue.trim() && p && !p.closest(EXEMPT + ",[aria-hidden=true]")) nodes.push(t);
+          if (t.nodeValue.trim() && p && !p.isContentEditable && !p.closest(EXEMPT + ",[aria-hidden=true],textarea")) nodes.push(t);
         }
       }
       for (const t of nodes) {
@@ -105,7 +109,7 @@ async (mode) => {
     } else if (mode !== "reflow") throw new Error(`unknown mode ${mode}`);
 
     const after = scan();
-    const problems = [...after].filter(([k]) => !before.has(k)).slice(0, CAP).map(([selector, v]) => ({ selector, ...v }));
+    const problems = [...after].filter(([k]) => !before.has(k)).slice(0, CAP).map(([selector, { el, ...v }]) => ({ selector, ...v, text: textOf(el) })).filter((p) => p.text);
     if (scrolled() && !scrolledBefore) {
       const out = all().filter((el) => !el.closest(EXEMPT) && visible(el) && getComputedStyle(el).position !== "fixed" && (el.getBoundingClientRect().right > innerWidth + 1 || el.getBoundingClientRect().left < -1));
       const outer = out.filter((el) => !out.includes(el.parentElement));

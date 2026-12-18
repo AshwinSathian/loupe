@@ -4,7 +4,7 @@ Contents: Generative AI · Machine learning · Keyboards · Pointing devices · 
 
 
 Covers: generative AI, machine learning, keyboards (with the standard macOS shortcut table), pointing devices, gestures, focus and selection, Pencil and Scribble, hardware controls, sign-in, purchases and paywalls, Apple Pay, Mac Catalyst, sync, Siri, maps, media and collaboration features, plus skim-only technologies.
-Loaded by: interaction and motion, platform fit, content
+Loaded by: interaction, structure, content
 Snapshot: 2026-10-23
 
 Tags: MUST = Apple says must/never/always/don't, or App Review enforces it. SHOULD = avoid/prefer/use and plain imperatives. CONSIDER = consider/can/may. "Web" lines are our translation, not Apple's, unless marked Apple-stated. "Slop tells" are ours.

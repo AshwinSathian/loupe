@@ -157,14 +157,21 @@ def flatten(tree, prefix="", inherited=None, out=None):
     return out
 
 
-def resolve(tokens, path, seen=()):
-    if path not in tokens:
-        fail(f"unknown token {path}")
-    if path in seen:
-        fail(f"alias cycle: {' -> '.join(seen + (path,))}")
-    v = tokens[path]["value"]
-    m = re.fullmatch(r"\{([^{}]+)\}", v) if isinstance(v, str) else None
-    return resolve(tokens, m.group(1), seen + (path,)) if m else v
+def resolve(tokens, path):
+    # A loop, not recursion: a chain deeper than Python's recursion limit raised RecursionError,
+    # which exits 1, the code for "a pair failed".
+    seen = []
+    while True:
+        if path not in tokens:
+            fail(f"unknown token {path}")
+        if path in seen:
+            fail(f"alias cycle: {' -> '.join(seen + [path])}")
+        seen.append(path)
+        v = tokens[path]["value"]
+        m = re.fullmatch(r"\{([^{}]+)\}", v) if isinstance(v, str) else None
+        if not m:
+            return v
+        path = m.group(1)
 
 
 def load(files):
