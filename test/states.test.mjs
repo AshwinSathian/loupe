@@ -274,3 +274,16 @@ test("states: forms, then one control of each kind, then the rest; a cap names w
   assert.ok(lines.some((l) => /and \d+ more of the same kind, not activated$/.test(l)), lines.join("\n"));
   assert.ok(lines.some((l) => l.startsWith("Driving stopped early (the 9 s cap for a page was reached); not reached: ") && l.endsWith(`${more} more control${more > 1 ? "s" : ""} of kinds already driven`)), lines.join("\n"));
 });
+
+test("states: no 5 s wait after a blocked request when nothing was shown and the control is usable", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Quiet</title><main><h1>Log</h1><button onclick="fetch('/api/ping', { method: 'POST' }).catch(() => {})">Ping</button></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const [it] = s.items;
+  assert.deepEqual(it.requests, ["POST /api/ping"]);
+  assert.equal(it.after5, undefined);
+  assert.ok(s.ms < 4500, `${s.ms} ms`);
+});
