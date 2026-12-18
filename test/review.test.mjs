@@ -766,7 +766,7 @@ test("saved HTML: a quote from it is source evidence for a Blocker; a selector m
     { check: "accessibility.name", where: "#conditions", problem: 'The conditions panel has no name: `<div id="conditions" class="panel">` carries no label or heading', fix: "Add aria-label=\"Tide conditions\"", impact: "Blocker" }] }).text;
   assert.match(b, /accessibility\.name at B4, Blocker/);
   assert.match(b, /#conditions<\/page-data>, Blocker/); // a quote in the problem counts too
-  assert.match(b, /accessibility\.name at B1, Major \(lowered from Blocker to Major: .*saved page HTML.*html\/p1-served\.html/);
+  assert.match(b, /accessibility\.name at B1, Major \(lowered from Blocker to Major: .*saved page HTML \(the html folder\)/);
 });
 
 test("checks: an earlier step's check is accepted, a later one refused; a moved id gets did-you-mean; \"Not a defect\" is refused; a non-text contrast claim is not contradicted by a text ratio", () => {
