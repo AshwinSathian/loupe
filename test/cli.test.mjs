@@ -84,6 +84,30 @@ test("cli: --sitemap reads an index one level deep, keeps the same origin, caps 
   assert.equal((await cli(`${base}/cli.html`, "--max-pages", "3")).code, 2);
 });
 
+test("cli: --sitemap skips a child sitemap that fails, and reads no more children once --max-pages pages are found", async (t) => {
+  const page = readFileSync(new URL("./fixtures/focus-clean.html", import.meta.url));
+  const xml = (tag, locs) => `<?xml version="1.0"?><${tag}>${locs.map((l) => `<${tag === "urlset" ? "url" : "sitemap"}><loc>${l}</loc></${tag === "urlset" ? "url" : "sitemap"}>`).join("")}</${tag}>`;
+  let origin;
+  const asked = [];
+  const srv = createServer((req, res) => {
+    asked.push(req.url);
+    if (req.url === "/sitemap.xml") return res.end(xml("sitemapindex", [`${origin}/broken.xml`, `${origin}/pages.xml`, `${origin}/more.xml`]));
+    if (req.url === "/broken.xml") { res.statusCode = 500; return res.end(); }
+    if (req.url === "/pages.xml") return res.end(xml("urlset", [`${origin}/a`, `${origin}/b`]));
+    if (req.url === "/more.xml") return res.end(xml("urlset", [`${origin}/c`]));
+    res.setHeader("content-type", "text/html"); res.end(page);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  origin = `http://127.0.0.1:${srv.address().port}`;
+  const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const r = await cli("--sitemap", `${origin}/sitemap.xml`, "--max-pages", "2", "--only", "measure", "--widths", "1440", "--json", join(dir, "out.json"));
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stderr, /sitemap http:\/\/127\.0\.0\.1:\d+\/broken\.xml skipped: HTTP 500/);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).pages), [`${origin}/a`, `${origin}/b`]);
+  assert.ok(!asked.includes("/more.xml"), asked.join(" "));
+});
+
 test("cli: --axe merges axe-core from the working directory, drops duplicates, keeps loupe ids", async (t) => {
   // A stand-in for axe-core with its shape: a module exposing `source`, which defines axe.run and axe.version.
   const proj = mkdtempSync(join(tmpdir(), "loupe-axe-")), out = mkdtempSync(join(tmpdir(), "loupe-cli-"));

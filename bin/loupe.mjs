@@ -110,10 +110,12 @@ if (o.sitemap) {
   try { sm = new URL(o.sitemap); } catch { die(`--sitemap is not a URL: ${o.sitemap}`); }
   if (!["http:", "https:"].includes(sm.protocol)) die(`--sitemap needs an http or https URL: ${o.sitemap}`);
   // <loc> values, entities decoded. A sitemap index lists sitemaps: read those once, never deeper.
-  const locs = async (u) => {
+  // A child sitemap that fails (soft) is a warning and is skipped; the top one is required.
+  const locs = async (u, soft = false) => {
+    const fail = (why) => { if (!soft) die(`cannot read sitemap ${u}: ${why}`); process.stderr.write(`loupe: sitemap ${clean(u)} skipped: ${clean(why)}\n`); return null; };
     let res;
-    try { res = await fetch(u, { signal: AbortSignal.timeout(timeout) }); } catch (e) { die(`cannot read sitemap ${u}: ${e.cause?.message || e.message}`); }
-    if (!res.ok) die(`cannot read sitemap ${u}: HTTP ${res.status}`);
+    try { res = await fetch(u, { signal: AbortSignal.timeout(timeout) }); } catch (e) { return fail(e.cause?.message || e.message); }
+    if (!res.ok) return fail(`HTTP ${res.status}`);
     const xml = await res.text();
     const ent = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
     const list = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/loc>/g)].map((m) => m[1].trim().replace(/&(amp|lt|gt|quot|apos);/g, (_, k) => ent[k]));
@@ -124,7 +126,12 @@ if (o.sitemap) {
   let other = 0;
   const keep = (list) => list.map(sameOrigin).filter((u) => u || (other++, false));
   let found = keep(top.list);
-  if (top.index) { const all = []; for (const s of found) all.push(...keep((await locs(s)).list)); found = all; }
+  // Children are read only until --max-pages pages are found.
+  if (top.index) {
+    const all = new Set();
+    for (const s of found) { if (all.size >= maxPages) break; for (const u of keep((await locs(s, true))?.list || [])) if (!urls.includes(u)) all.add(u); }
+    found = [...all];
+  }
   found = [...new Set(found)].filter((u) => !urls.includes(u));
   if (!found.length && !urls.length) die(`no same-origin page URLs in sitemap ${o.sitemap}`);
   if (other > 0) process.stderr.write(`loupe: sitemap: ${other} URL${other > 1 ? "s" : ""} on another origin left out\n`);
