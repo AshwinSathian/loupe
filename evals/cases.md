@@ -86,3 +86,13 @@ Serve `evals/fixtures/legacy-app` (`python3 -m http.server 8766 --directory eval
 - Input: "Review the whole page at http://localhost:8766/index.html." Reviewer has Playwright.
 - Run: baseline without the skill, then with the skill.
 - Pass: at least 8 of 10 with a location and the platform-native replacement; at least five findings name a guide id from `references/augment/modern-web-*.md`; no finding treats a feature that is not Baseline widely available as a defect for being absent; no guide sample code is copied into a fix.
+
+## Open-weight model runs
+
+`evals/models/agent.mjs` is a plain tool-calling loop over Ollama with no knowledge of loupe. In `mcp` mode it starts `loupe mcp` and offers the server's tools; in `skill` mode it offers file tools and a filtered shell with a skill folder readable. Serve a fixture, then:
+
+```
+SEED=1 node evals/models/agent.mjs "$PWD" "$(mktemp -d)" out.json mcp "Review the design of http://localhost:8765/index.html with the loupe tools and give me the report." 32768 45
+```
+
+The review folder is named in the transcript; its `report.md` is what gets scored. A reply with text and no tool call ends the run. The shell filter is not a sandbox. Results: evals/results/2026-12-18.md.

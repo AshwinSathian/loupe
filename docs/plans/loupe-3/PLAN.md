@@ -1,5 +1,7 @@
 # loupe 3.0: one review engine that any agent and any model can drive
 
+Status: built and released as 3.0.0 on 18 December 2026. What the release did and did not achieve is in `evals/results/2026-12-18.md`.
+
 Goal: a design review whose measured half does not depend on the model at all, and whose judged half arrives in steps small enough for a 20B open-weight model with no vision, while a frontier model loses nothing.
 
 ## What the adversarial review found (18 December 2026)

@@ -27,7 +27,7 @@ Pick your agent, run the install, then ask from the repo you want reviewed: *"re
 | Codex CLI | `npx skills add AshwinSathian/loupe -g -a codex` | Skill listed by Codex 0.169.0 |
 | Gemini CLI | `gemini extensions install https://github.com/AshwinSathian/loupe` | Installed and listed by Gemini CLI 0.71.1 |
 | Cursor | `npx skills add AshwinSathian/loupe -g -a cursor` | Not run in Cursor; matched against its documentation |
-| Any agent with MCP | Add the server below | Full review runs with `gpt-oss:20b` through a small test harness |
+| Any agent with MCP | Add the server below | `gpt-oss:20b` finished 6 of 6 reviews through a test harness; no other MCP client was run |
 | Any agent with a shell | `npx -y loupe-review@3 review start <url>` and follow what it prints | Same steps as the MCP server |
 
 `npx skills` asks questions as it goes; add `-y` to accept the defaults. Without `-g` it installs into the current project, with `-g` for every project.
@@ -257,6 +257,8 @@ Create a bookmark and paste the copied `javascript:` line as its address. Click 
 - **Limits:** only Claude models, three fixtures, Claude judges, and a Blocker rubric that left out data loss, which loupe counts as one.
 
 Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout): the pre-registration, fixtures, all 18 reports, the judges' answers and the keys. Later development cases, including prompt injection aimed at loupe, are in [evals/cases.md](https://github.com/AshwinSathian/loupe/blob/main/evals/cases.md) and [evals/results/](https://github.com/AshwinSathian/loupe/tree/main/evals/results).
+
+**An open-weight model.** `gpt-oss:20b` (text only, 32,000-token context, run locally under Ollama) reviewed two flawed pages through the MCP server, three runs each, with 2.4 as the baseline. With 2.4 it ran the measuring command and returned that table: it never reviewed. With 3.0 it finished all eight steps in 6 of 6 runs. On one page it found a mean of 4.0 of 10 planted defects against 1.0. On the held-out page it found 2 of 10 with either version, and 3.0 added two or three wrong findings per report. A small model can now complete a review; these runs do not show that it reviews well. Five Sonnet cases on the same build passed 2 of 5, the same count as 2.4. [Results and the harness](https://github.com/AshwinSathian/loupe/blob/main/evals/results/2026-12-18.md).
 
 **The measuring engine.**
 

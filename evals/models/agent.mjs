@@ -8,6 +8,7 @@ import readline from "node:readline";
 const [,, skill, work, out, mode, prompt, ctx = "32768", max = "40"] = process.argv;
 const MODEL = process.env.MODEL || "gpt-oss:20b";
 const roots = [skill, work].map((p) => realpathSync(p));
+const under = (p, root) => p === root || p.startsWith(root + "/");
 const inside = (p) => { const a = resolve(work, p); const r = (() => { try { return realpathSync(a); } catch { return resolve(realpathSync(dirname(a)), a.split("/").pop()); } })(); if (!roots.some((x) => r === x || r.startsWith(x + "/"))) throw new Error("path outside allowed folders"); return r; };
 const CAP = 12000; const cap = (s) => s.length > CAP ? s.slice(0, CAP) + `\n[truncated, ${s.length} chars]` : s;
 const fnT = (name, description, properties, required) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
@@ -19,17 +20,22 @@ if (mode === "skill") {
   impl = {
     read_file: ({ path, offset = 1, limit = 400 }) => (offset = Math.max(1, offset), readFileSync)(inside(path), "utf8").split("\n").slice(offset - 1, offset - 1 + limit).join("\n"),
     list_dir: ({ path }) => readdirSync(inside(path)).join("\n"),
-    write_file: ({ path, content }) => { const p = inside(path); if (!p.startsWith(realpathSync(work))) throw new Error("only the working directory is writable"); writeFileSync(p, content); return "ok"; },
+    write_file: ({ path, content }) => { const p = inside(path); if (!under(p, realpathSync(work))) throw new Error("only the working directory is writable"); writeFileSync(p, content); return "ok"; },
     shell: ({ command }) => {
       const a = [...command.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
       if (/[|;&<>`$]/.test(command.replace(/"[^"]*"|'[^']*'/g, ""))) throw new Error("no pipes, redirects or substitutions");
       const bin = a.shift(); const s = realpathSync(skill);
-      if (bin === "node") { if (!/bin\/loupe\.mjs$/.test(a[0] || "") || !inside(a[0]).startsWith(s)) throw new Error("node may only run the skill's bin/loupe.mjs"); }
-      else if (bin === "python3") { if (!/\.py$/.test(a[0] || "") || !inside(a[0]).startsWith(s)) throw new Error("python3 may only run the skill's scripts, script first"); a.unshift("-I"); }
+      if (bin === "node") { if (!/bin\/loupe\.mjs$/.test(a[0] || "") || !under(inside(a[0]), s)) throw new Error("node may only run the skill's bin/loupe.mjs"); }
+      else if (bin === "python3") { if (!/\.py$/.test(a[0] || "") || !under(inside(a[0]), s)) throw new Error("python3 may only run the skill's scripts, script first"); a.unshift("-I"); }
       else if (bin === "sed") { if (a.length !== 3 || a[0] !== "-n" || !/^\d+(,\d+)?p$/.test(a[1])) throw new Error("sed: only sed -n 'N,Mp' file"); inside(a[2]); }
       else if (!["grep", "cat", "head", "ls", "wc"].includes(bin)) throw new Error("command not allowed: " + bin);
       // Every argument that is not a flag must be a path inside the skill or the working folder (grep's pattern excepted).
-      else a.forEach((x, i) => { if (!x.startsWith("-") && !(bin === "grep" && i === a.findIndex((y) => !y.startsWith("-")))) inside(x); });
+      else {
+        // Short flags that take no value only (grep -e and -f, and every --long form, are refused). A bare number is
+        // head's count. Everything else is a path inside the two folders, except grep's pattern, its first plain word.
+        const flag = bin === "grep" ? /^-[inrlcHhvwE]+$/ : /^-[A-Za-z0-9]+$/, pat = bin === "grep" ? a.findIndex((y) => !y.startsWith("-")) : -1;
+        a.forEach((x, i) => { if (x.startsWith("-")) { if (!flag.test(x)) throw new Error("flag not allowed: " + x); } else if (i !== pat && !/^\d+$/.test(x)) inside(x); });
+      }
       try { return execFileSync(bin, a, { cwd: work, encoding: "utf8", timeout: 180000, maxBuffer: 1e8 }); } catch (e) { return `exit ${e.status}\n${e.stdout || ""}\n${e.stderr || ""}`; }
     },
   };
