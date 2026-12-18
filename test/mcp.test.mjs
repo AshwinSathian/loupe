@@ -23,8 +23,9 @@ function server() {
   return { p, lines, raw, send, until, call, exit, order: () => lines.map((l) => JSON.parse(l)) };
 }
 
-test("mcp: handshake, flat schemas, errors, ping during long work, progress, clean exit", { timeout: 180000 }, async () => {
+test("mcp: handshake, flat schemas, errors, ping during long work, progress, clean exit", { timeout: 180000 }, async (t) => {
   const s = server();
+  t.after(() => s.p.kill());
   const init = await s.call("initialize", { protocolVersion: "1999-01-01", capabilities: {}, clientInfo: { name: "t", version: "0" } });
   assert.equal(init.result.protocolVersion, "2025-11-25");
   assert.ok(init.result.instructions.split(/\s+/).length < 120);
@@ -61,7 +62,7 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   assert.match(text, /Step 1 of 8: purpose/);
   assert.match(text, /M1 Blocker/);
   // The same measuring as the CLI: the glass panel's white text is settled from pixels.
-  assert.match(text, /M\d Blocker: \d text elements on one background \("Swell height", .*\) measure [\d.]+:1 to [\d.]+:1, #ffffff on #/);
+  assert.match(text, /M\d Blocker: \d text elements on one background \(.*"Swell height".*\) measure [\d.]+:1 to [\d.]+:1, #ffffff on #/);
   assert.ok(text.length < 20000);
 
   let r;
@@ -97,8 +98,9 @@ test("check_palette: reads only .json files and never echoes file content in a p
   await assert.rejects(checkPalette('{"x": SECRET-INLINE', true), (e) => /not valid JSON/.test(e.message) && !/SECRET/.test(e.message));
 });
 
-test("mcp: \"latest\" is refused once two reviews were started; lookup follows the started review's target", { timeout: 60000 }, async () => {
+test("mcp: \"latest\" is refused once two reviews were started; lookup follows the started review's target", { timeout: 60000 }, async (t) => {
   const s = server();
+  t.after(() => s.p.kill());
   await s.call("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "0" } });
   const startRn = () => s.call("tools/call", { name: "review_start", arguments: { source: "test/fixtures/review/rn-app" } });
   const a = await startRn();
