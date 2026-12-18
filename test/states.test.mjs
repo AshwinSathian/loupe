@@ -134,8 +134,8 @@ test("states: a reload that fails between controls keeps what was collected and 
   const r = await start({ urls: [url], out: out(), timeout: 2000 });
   const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
   assert.equal(s.items.filter((i) => i.kind === "after click").length, 1);
-  assert.match(s.stopped, /^the page could not be loaded again after 1 of 2 controls: /);
-  assert.ok(r.state.unverified.some((u) => /states were driven only in part: the page could not be loaded again/.test(u)), r.state.unverified.join("\n"));
+  assert.match(s.stopped, /^the page could not be loaded again: /);
+  assert.ok(r.state.unverified.some((u) => /: Driving stopped early \(the page could not be loaded again: .*\); not reached: "Stay"\.$/.test(u)), r.state.unverified.join("\n"));
 });
 
 test("states: one time budget for every page; pages it does not reach are listed in Unverified", async () => {
@@ -251,4 +251,79 @@ test("states: controls with one outcome share a line, states behind a lead come 
   assert.deepEqual(lines.map((l) => l.split(":")[0]), ["S5 after button \"Save\" was clicked", "S2-S4", "S1 after button \"About\" was clicked", "Not activated"]);
   assert.match(lines[1], /^S2-S4: 3 buttons named "Edit": each showed dialog "Edit station" \(dialog\); focus stayed on the control$/);
   assert.equal(lines[3], 'Not activated: "Sign out" (sign out, log out and payment names are never clicked); 3 more controls past the limit of 12 (and 4 deletes) a page; form "search" was not submitted: it sends a GET to another address, "/search"');
+});
+
+test("states: forms, then one control of each kind, then the rest; a cap names what was not reached", { timeout: 120000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates, stateLines } = await import("../lib/states.mjs");
+  const rows = ["Harbour", "Pier", "River"].map((n) => `<li>${n} <button onclick="this.textContent = 'Editing ${n}'">Edit ${n}</button> <button onclick="this.parentElement.remove()">Remove ${n}</button></li>`).join("");
+  const url = await serve(t, html(`<!doctype html><title>Kinds</title><main><h1>Stations</h1><ul>${rows}</ul>
+    <form onsubmit="event.preventDefault()"><label>Name <input name="n" required></label><button>Add station</button></form><p id="tick"></p></main>
+    <script>setInterval(() => { document.getElementById("tick").dataset.t = Date.now(); }, 100)</script>`)); // never quiet: every settle takes its full time
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  // A cap short enough that not every instance is reached.
+  const s = await driveStates(browser, url, { capMs: 12000 });
+  const order = s.items.map((i) => i.form ? "form" : i.control.name);
+  assert.ok(order.length >= 2, JSON.stringify(order));
+  // The empty submit, then the same form with valid values, then one of each kind.
+  assert.deepEqual(order, ["form", "form", "Edit Harbour", "Remove Harbour", "Edit Pier", "Remove Pier", "Edit River"].slice(0, order.length));
+  assert.match(s.stopped, /^the 12 s cap for a page was reached$/);
+  const more = s.more.reduce((a, m) => a + m.n, 0);
+  assert.ok(more >= 1 && order.length + more + s.missed.length === 8, JSON.stringify([order, s.more, s.missed]));
+  const lines = stateLines(s, () => null, (x, n) => `"${String(x).slice(0, n)}"`);
+  assert.ok(lines.some((l) => /and \d+ more of the same kind, not activated$/.test(l)), lines.join("\n"));
+  assert.ok(lines.some((l) => l.startsWith("Driving stopped early (the 12 s cap for a page was reached); not reached: ") && l.endsWith(`${more} more control${more > 1 ? "s" : ""} of kinds already driven`)), lines.join("\n"));
+});
+
+test("states: no 5 s wait after a blocked request when nothing was shown and the control is usable", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Quiet</title><main><h1>Log</h1><button onclick="fetch('/api/ping', { method: 'POST' }).catch(() => {})">Ping</button></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const [it] = s.items;
+  assert.deepEqual(it.requests, ["POST /api/ping"]);
+  assert.equal(it.after5, undefined);
+  assert.ok(s.ms < 4500, `${s.ms} ms`);
+});
+
+test("states: style-only state names the value that changed; a class change with no visible change is not one", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Style</title><style>button{color:#222;background:#fff;border:2px solid #ccc}.on{border-color:#0645ad}</style>
+    <main><h1>View</h1><button onclick="this.classList.toggle('on')">Map</button><button onclick="this.classList.toggle('noop')">List</button></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const by = (n) => s.items.find((i) => i.control?.name === n);
+  assert.deepEqual([by("Map").styleOnly.from, by("Map").styleOnly.to], ["rgb(34, 34, 34) on rgb(255, 255, 255), border rgb(204, 204, 204)", "rgb(34, 34, 34) on rgb(255, 255, 255), border rgb(6, 69, 173)"]);
+  assert.equal(by("List").styleOnly, undefined);
+});
+
+test("states: each form is also submitted filled with valid values; its message, lifetime, focus and cleared fields are recorded", { timeout: 120000 }, async (t) => {
+  let posts = 0;
+  const url = await serve(t, (req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") posts++;
+    html(`<!doctype html><title>Stations</title><main><h1>Add a station</h1>
+      <form onsubmit="event.preventDefault(); fetch('/api/stations', { method: 'POST' }).catch(() => {}); const m = document.getElementById('m'); m.textContent = 'Station added'; setTimeout(() => { m.textContent = ''; }, 1000); this.reset()">
+        <label>Name <input name="n" required></label><label>Email <input type="email" name="e" required></label>
+        <label>Depth <input type="number" name="d" min="3" max="9"></label><select name="s"><option value="">Pick</option><option value="a">A</option></select><button>Add</button></form>
+      <p id="m" role="status"></p>
+      <form><label>Password <input type="password" name="p"></label><button>Log in</button></form></main>`)(req, res);
+  });
+  const r = await start({ urls: [url], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  assert.equal(posts, 0);
+  assert.deepEqual(s.items.slice(0, 3).map((i) => i.kind), ["form submitted empty", "form submitted empty", "form submitted with valid values"]);
+  const v = s.items[2];
+  assert.equal(v.shown[0].text, "Station added");
+  assert.equal(v.shown[0].live, "status");
+  assert.ok(v.shown[0].stayed < 2500, JSON.stringify(v.shown[0]));
+  assert.equal(v.fieldsCleared, true);
+  assert.deepEqual(v.requests, ["POST /api/stations"]);
+  assert.equal(s.items.filter((i) => i.kind === "form submitted with valid values").length, 1); // the password form is not filled
+  assert.ok(s.skippedForms.some((f) => f.reason === "has-password"));
+  assert.ok(r.state.leads.some((l) => l.rule === "state-brief" && l.where === v.ref), JSON.stringify(r.state.leads));
 });
