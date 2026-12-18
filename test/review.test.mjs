@@ -958,3 +958,25 @@ test("verify: measures the pages again and says which measured findings are fixe
   assert.match(v.text, /Not re-checked \(1 judged finding; look at each again\):\n- F1 at page: The page lists tides/);
   assert.equal(readFileSync(join(r.dir, "verify.md"), "utf8"), v.text);
 });
+
+test("verify: a review folder changed after start cannot make it load a file or a page it was not started with", { timeout: 60000 }, async (t) => {
+  const http = await import("node:http");
+  const { main } = await import("../lib/cli-review.mjs");
+  let hits = 0;
+  const srv = http.createServer((req, res) => { hits++; res.end("<h1>x</h1>"); });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  for (const url of ["file:///etc/hosts", `http://127.0.0.1:${srv.address().port}/other`]) {
+    const { dir } = fresh();
+    const p = join(dir, "evidence.json"), ev = JSON.parse(readFileSync(p, "utf8"));
+    ev.pages[0].url = url;
+    writeFileSync(p, JSON.stringify(ev));
+    const errs = [], write = process.stderr.write;
+    process.stderr.write = (s) => { errs.push(String(s)); return true; };
+    let code;
+    try { code = await main(["review", "verify", dir, "--allow-file"]); } finally { process.stderr.write = write; }
+    assert.equal(code, 2);
+    assert.match(errs.join(""), /file: URL must be inside the working directory|not started with/);
+  }
+  assert.equal(hits, 0);
+});
