@@ -711,8 +711,8 @@ test("detail: the CLI gets full packets, MCP compact; full accessibility lists r
   ev.pages[0].measure[0].contrast.push({ selector: "#q", text: "Search", what: "placeholder", fg: "#aaaaaa", bg: "#ffffff", ratio: 2.32, size: 14, large: false, status: "fail", disabled: false });
   const full = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   assert.equal(create(full, ev, { ran, input, door: "cli" }).state.detail, "full");
-  for (let i = 0; i < 4; i++) step(full, { findings: [] }, "cli");
-  const a = step(full, { findings: [] }, "cli").text; // the accessibility packet
+  for (let i = 0; i < 4; i++) step(full, { findings: [], clear: [] }, "cli");
+  const a = step(full, { findings: [], clear: [] }, "cli").text; // the accessibility packet
   assert.match(a, /Step 6 of 8: accessibility/);
   assert.match(a, /T1 contrast of its text: 18\.88:1/); assert.match(a, /B2 target 20x20 px, under 24 px but passes WCAG 2\.5\.8 by spacing/);
   assert.match(a, /contrast of its placeholder text: 2\.32:1.*FAIL/);
@@ -805,7 +805,7 @@ test("resend: a finding still refused says so on its own line; leads are numbere
 test("red team: assumptions, directions checked by the palette engine, landscape and skips are reported", () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, evidence(), { ran, input, detail: "full" });
-  for (let i = 0; i < 7; i++) step(dir, { findings: [] });
+  for (let i = 0; i < 7; i++) step(dir, { findings: [], clear: [] });
   const harbour = { name: "Harbour", idea: "Tide charts printed on harbour notice boards, navy ink on weathered paper", roles: {
     base: { light: "#f4f6f8", dark: "#0b1620" }, surface: { light: "#ffffff", dark: "#13212d" }, text: { light: "#0b1620", dark: "#e8eef2" }, accent: { light: "#a3126a", dark: "#ff7ac0" },
     onAccent: { light: "#ffffff", dark: "#0b1620" }, focus: { light: "#0b1620", dark: "#ffd166" }, selected: { light: "#4b6a82", dark: "#6f93ad" }, error: { light: "#b3261e", dark: "#ff9a8f" }, disabled: { light: "#5b6b73", dark: "#8fa1a8" } },
@@ -832,11 +832,11 @@ test("type verdict: the rendered face per role and type-eval's lines reach the v
     eval: { families: [{ family: "Inter", loaded: false, xHeightRatio: 0.71, figures: { tabularByDefault: false, tabularAvailable: false }, confusables: { 14: { "Il1": { d: 0, px: 0 } } } }] } };
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, ev, { ran, input, door: "cli" });
-  step(dir, { findings: [] }, "cli");
-  const v = step(dir, { findings: [] }, "cli").text;
+  step(dir, { findings: [], clear: [] }, "cli");
+  const v = step(dir, { findings: [], clear: [] }, "cli").text;
   assert.match(v, /Step 3 of 8: visual[\s\S]*text \(16px\): asks for Inter, sans-serif; rendered with Helvetica/);
   assert.match(v, /Inter: did not load, so its fallback rendered/);
-  for (let i = 0; i < 4; i++) step(dir, { findings: [] }, "cli");
+  for (let i = 0; i < 4; i++) step(dir, { findings: [], clear: [] }, "cli");
   step(dir, { findings: [], summary: "s", distinctiveness: "authored: x" }, "cli");
   assert.match(report(dir).text, /What rendered:[\s\S]*rendered with Helvetica/);
 });
@@ -844,7 +844,7 @@ test("type verdict: the rendered face per role and type-eval's lines reach the v
 test("red team: directions refused twice are left out and the step moves on; with compact packets at once", () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, evidence(), { ran, input, detail: "full" });
-  for (let i = 0; i < 7; i++) step(dir, { findings: [] });
+  for (let i = 0; i < 7; i++) step(dir, { findings: [], clear: [] });
   const bad = { name: "Vague", idea: "Use the brand green consistently across the page" };
   const a = step(dir, { findings: [], summary: "Generic.", distinctiveness: "default-assembled: stock look", directions: [bad], landscape_skipped: "no web access" }).text;
   assert.match(a, /direction "Vague"/); assert.equal(loadReview(dir).state.cursor, 7);
@@ -1153,4 +1153,18 @@ test("full packets: each driven control's handler from the saved source, and sho
   assert.match(full, /The page's own scripts, whole \(they are short\):\ndocument\.getElementById\('go'\)/);
   const compact = make("mcp");
   assert.doesNotMatch(compact, /Handler of each control|scripts, whole/);
+});
+
+test("full packets: an answer with no finding and no clear prints the step once more asking for one; compact moves on", () => {
+  const full = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  create(full, evidence(), { ran, input, door: "cli" });
+  const again = step(full, { findings: [] }, "cli").text;
+  assert.match(again, /^Not finished: an answer with no finding and no "clear" cannot tell/m);
+  assert.match(again, /The step again:\n\nStep 1 of 8: purpose/);
+  assert.equal(loadReview(full).state.cursor, 0);
+  assert.match(step(full, { findings: [] }, "cli").text, /Step 2 of 8: structure/); // once per step
+  assert.match(step(full, { findings: [], clear: ["structure.landmarks"] }, "cli").text, /Step 3 of 8: visual/);
+  const { dir } = fresh(); // compact
+  assert.doesNotMatch(step(dir, { findings: [] }).text, /Not finished/);
+  assert.equal(loadReview(dir).state.cursor, 1);
 });
