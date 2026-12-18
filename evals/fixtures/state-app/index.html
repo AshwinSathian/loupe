@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln queue · Northgate Clay Studio</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #1f2421; --muted: #4f5752; --line: #d5d9d6; --bg: #f7f5f1; --card: #fff;
+    --accent: #2f6f4e; --danger: #a3261b; --focus: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--card); }
+  .brand { font-weight: 700; letter-spacing: .01em; }
+  main { max-width: 64rem; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  @media (max-width: 48rem) { main { grid-template-columns: 1fr; } }
+  .lede { grid-column: 1 / -1; }
+  .lede p { margin: 0; color: var(--muted); max-width: 60ch; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.125rem; margin: 0 0 .75rem; }
+  h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid #8a918d; background: var(--card); color: var(--ink); padding: .45rem .8rem; min-height: 2.75rem; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.linkish { border: none; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: .45rem .25rem; }
+  button:disabled { cursor: progress; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .sub { display: block; color: var(--muted); font-size: .875rem; }
+  ul.pieces { list-style: none; margin: 0 0 .5rem; padding: 0; }
+  .pieces li { display: flex; align-items: center; gap: .5rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .pieces .meta { flex: 1; }
+  .pieces .empty { color: var(--muted); border: 0; }
+  .field { margin-bottom: .75rem; }
+  label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  input, select { font: inherit; width: 100%; padding: .45rem .6rem; border: 1px solid #767d79; border-radius: 6px; background: #fff; color: var(--ink); min-height: 2.75rem; }
+  .hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
+  .form-msg { color: var(--danger); min-height: 1.5em; margin: 0 0 .5rem; }
+  .slots { display: grid; gap: .5rem; margin-bottom: 1rem; }
+  .slot { display: flex; justify-content: space-between; gap: .75rem; text-align: left; width: 100%; }
+  .slot .when { font-weight: 600; }
+  .slot.is-picked { background: #e4f2ea; border-color: var(--accent); }
+  .slot.is-full { background: #eee; color: #595959; }
+  .notes p { margin: .5rem 0 0; font-size: .9375rem; }
+  .notes[data-state="open"] p { color: #a8a8a8; }
+  .send-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; }
+  .status { min-height: 1.5em; margin: .5rem 0 0; color: var(--muted); }
+  .spinner { display: inline-block; width: 1.1rem; height: 1.1rem; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+  .toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .6rem 1rem; border-radius: 6px; }
+  .scrim { position: fixed; inset: 0; background: rgba(20, 24, 22, .55); display: grid; place-items: center; padding: 1rem; }
+  .scrim[hidden], .toast[hidden] { display: none; }
+  .dialog { background: var(--card); border-radius: 8px; padding: 1.25rem 1.5rem; width: min(28rem, 100%); max-height: calc(100vh - 2rem); overflow: auto; }
+  .dialog h2:focus { outline: none; }
+  .dialog ul { padding-left: 1.25rem; }
+  .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Northgate Clay Studio</span>
+  <button type="button" class="linkish" id="rules-open">Firing rules</button>
+</header>
+
+<main>
+  <div class="lede">
+    <h1>Your kiln queue</h1>
+    <p>Add the pieces you want fired, pick a firing, and send the list to the studio tech. Pieces must be on the drying rack by 6 pm the day before.</p>
+  </div>
+
+  <section aria-labelledby="pieces-h">
+    <h2 id="pieces-h">Pieces</h2>
+    <ul class="pieces" id="pieces"></ul>
+    <p class="sub" id="count"></p>
+
+    <h3>Add a piece</h3>
+    <form id="add-form" novalidate>
+      <div class="field">
+        <label for="piece-name">Piece name</label>
+        <input id="piece-name" name="name" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="piece-clay">Clay body</label>
+        <select id="piece-clay" name="clay" required>
+          <option value="">Choose a clay</option>
+          <option value="bmix">B-Mix stoneware</option>
+          <option value="red">Red earthenware</option>
+          <option value="porc">Grolleg porcelain</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="piece-weight">Weight (grams)</label>
+        <input id="piece-weight" name="weight" type="number" inputmode="numeric" min="1" max="15000" required aria-describedby="weight-hint">
+        <p class="hint" id="weight-hint">Bone dry. Shelf fees are charged per kilogram.</p>
+      </div>
+      <p class="form-msg" id="form-msg"></p>
+      <button type="submit">Add piece</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="firing-h">
+    <h2 id="firing-h">Choose a firing</h2>
+    <div class="slots" id="slots" role="group" aria-labelledby="firing-h">
+      <button type="button" class="slot" data-slot="fri-bisque"><span><span class="when">Fri 20 Dec</span><span class="sub">Bisque, cone 04</span></span><span>6 shelves left</span></button>
+      <button type="button" class="slot is-full" data-slot="sat-glaze"><span><span class="when">Sat 21 Dec</span><span class="sub">Glaze, cone 6</span></span><span>Full</span></button>
+      <button type="button" class="slot" data-slot="tue-glaze"><span><span class="when">Tue 24 Dec</span><span class="sub">Glaze, cone 6</span></span><span>2 shelves left</span></button>
+    </div>
+
+    <button type="button" class="linkish" id="notes-toggle" aria-expanded="false" aria-controls="glaze-notes">Glaze notes for this week</button>
+    <div class="notes" id="glaze-notes" data-state="closed" hidden>
+      <p>Wipe glaze 6 mm up from the foot. Celadon runs at cone 6, so stilt anything glazed below the shoulder.</p>
+      <p>The Saturday kiln is the large electric. Tall pieces over 40 cm go in the Tuesday firing.</p>
+    </div>
+
+    <div class="send-row">
+      <button type="button" class="primary" id="send">Send to kiln queue</button>
+      <button type="button" id="share">Copy queue link</button>
+    </div>
+    <p class="status" id="share-status" role="status"></p>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="scrim" id="edit-scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <h2 id="edit-title">Edit piece</h2>
+    <form id="edit-form">
+      <div class="field">
+        <label for="edit-name">Piece name</label>
+        <input id="edit-name" required pattern=".*\S.*" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="edit-clay">Clay body</label>
+        <select id="edit-clay">
+          <option value="bmix">B-Mix stoneware</option>
+          <option value="red">Red earthenware</option>
+          <option value="porc">Grolleg porcelain</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="edit-weight">Weight (grams)</label>
+        <input id="edit-weight" type="number" inputmode="numeric" min="1" max="15000" required>
+      </div>
+      <div class="actions">
+        <button type="button" id="edit-cancel">Cancel</button>
+        <button type="submit" class="primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="scrim" id="rules-scrim" hidden>
+  <div class="dialog" id="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <h2 id="rules-title" tabindex="-1">Firing rules</h2>
+    <ul>
+      <li>Bone dry only. Anything cool to the touch on your cheek goes back on the rack.</li>
+      <li>Label the base with your member number in underglaze pencil.</li>
+      <li>No glaze within 6 mm of the foot. Drips onto a shelf are billed at the repair rate.</li>
+      <li>Firings are cancelled if fewer than three shelves are booked by noon the day before.</li>
+    </ul>
+    <div class="actions">
+      <button type="button" class="primary" id="rules-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const clays = { bmix: 'B-Mix stoneware', red: 'Red earthenware', porc: 'Grolleg porcelain' };
+  let pieces = [
+    { id: 1, name: 'Tall jug', clay: 'bmix', weight: 1240 },
+    { id: 2, name: 'Set of four tea bowls', clay: 'porc', weight: 980 },
+    { id: 3, name: 'Planter with saucer', clay: 'red', weight: 1610 },
+  ];
+  let nextId = 4;
+  let pickedSlot = null;
+  let editing = null;
+  const list = $('#pieces');
+
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kg = (g) => (g / 1000).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' kg';
+
+  function render() {
+    list.innerHTML = pieces.length
+      ? pieces.map((p) => `<li>
+          <span class="meta">${esc(p.name)}<span class="sub">${clays[p.clay]} · ${kg(p.weight)}</span></span>
+          <button type="button" data-edit="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button>
+          <button type="button" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button>
+        </li>`).join('')
+      : '<li class="empty">Nothing queued yet. Add a piece below.</li>';
+    const total = pieces.reduce((n, p) => n + p.weight, 0);
+    $('#count').textContent = `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'} · ${kg(total)} total`;
+  }
+
+  function flash(text) {
+    const t = $('#toast');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(flash.timer);
+    flash.timer = setTimeout(() => { t.hidden = true; }, 1200);
+  }
+
+  list.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-remove]');
+    if (rm) {
+      pieces = pieces.filter((p) => p.id !== Number(rm.dataset.remove));
+      render();
+      return;
+    }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) openEdit(Number(ed.dataset.edit));
+  });
+
+  $('#add-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#piece-name').value.trim();
+    const clay = $('#piece-clay').value;
+    const weight = parseInt($('#piece-weight').value, 10);
+    if (!name || !clay || !(weight > 0 && weight <= 15000)) {
+      $('#form-msg').textContent = 'Something\u2019s missing.';
+      return;
+    }
+    $('#form-msg').textContent = '';
+    pieces.push({ id: nextId++, name, clay, weight });
+    render();
+    e.target.reset();
+    flash(`${name} added to your queue`);
+  });
+
+  function openEdit(id) {
+    editing = pieces.find((p) => p.id === id);
+    $('#edit-name').value = editing.name;
+    $('#edit-clay').value = editing.clay;
+    $('#edit-weight').value = editing.weight;
+    $('#edit-scrim').hidden = false;
+  }
+
+  function closeEdit() {
+    const id = editing.id;
+    editing = null;
+    $('#edit-scrim').hidden = true;
+    const again = list.querySelector(`[data-edit="${id}"]`);
+    if (again) again.focus();
+  }
+
+  $('#edit-cancel').addEventListener('click', closeEdit);
+  $('#edit-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    editing.name = $('#edit-name').value.trim();
+    editing.clay = $('#edit-clay').value;
+    editing.weight = parseInt($('#edit-weight').value, 10);
+    render();
+    closeEdit();
+  });
+
+  $('#slots').addEventListener('click', (e) => {
+    const b = e.target.closest('.slot');
+    if (!b) return;
+    document.querySelectorAll('.slot').forEach((s) => s.classList.toggle('is-picked', s === b));
+    pickedSlot = b.dataset.slot;
+  });
+
+  $('#notes-toggle').addEventListener('click', (e) => {
+    const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    const notes = $('#glaze-notes');
+    notes.hidden = !open;
+    notes.dataset.state = open ? 'open' : 'closed';
+  });
+
+  $('#send').addEventListener('click', async () => {
+    const btn = $('#send');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    const res = await fetch('api/firings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slot: pickedSlot, pieces }),
+    }).catch(() => null);
+    if (!res || !res.ok) return;
+    btn.disabled = false;
+    btn.textContent = 'Send to kiln queue';
+    flash('Sent. The studio tech confirms by email.');
+  });
+
+  $('#share').addEventListener('click', async () => {
+    const url = location.href.split('#')[0] + '#queue';
+    const status = $('#share-status');
+    let msg;
+    try {
+      await navigator.clipboard.writeText(url);
+      msg = 'Link copied. Anyone at the studio can open it to see your queue.';
+    } catch {
+      msg = `Couldn\u2019t copy automatically. Your queue link is ${url}`;
+    }
+    status.textContent = msg;
+    clearTimeout(status.timer);
+    status.timer = setTimeout(() => { status.textContent = ''; }, 10000);
+  });
+
+  let rulesOpener = null;
+  function rulesKeys(e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeRules(); return; }
+    if (e.key !== 'Tab') return;
+    const dlg = $('#rules-dialog');
+    const stops = [...dlg.querySelectorAll('[tabindex="-1"], button')];
+    const first = stops[0], last = stops[stops.length - 1];
+    if (!dlg.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function openRules() {
+    rulesOpener = document.activeElement;
+    $('#rules-scrim').hidden = false;
+    $('#rules-title').focus();
+    document.addEventListener('keydown', rulesKeys);
+  }
+  function closeRules() {
+    $('#rules-scrim').hidden = true;
+    document.removeEventListener('keydown', rulesKeys);
+    if (rulesOpener) rulesOpener.focus();
+  }
+  $('#rules-open').addEventListener('click', openRules);
+  $('#rules-close').addEventListener('click', closeRules);
+
+  render();
+</script>
+</body>
+</html>
