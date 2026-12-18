@@ -136,3 +136,12 @@ test("states: a reload that fails between controls keeps what was collected and 
   assert.match(s.stopped, /^the page could not be loaded again after 1 of 2 controls: /);
   assert.ok(r.state.unverified.some((u) => /states were driven only in part: the page could not be loaded again/.test(u)), r.state.unverified.join("\n"));
 });
+
+test("states: one time budget for every page; pages it does not reach are listed in Unverified", async () => {
+  const { drivePages } = await import("../lib/states.mjs");
+  const pages = [{ url: "http://127.0.0.1:9/a" }, { url: "http://127.0.0.1:9/b" }];
+  // Budget spent before the first page: no browser is needed, and no page is driven.
+  const r = await drivePages(null, pages, { budget: 0 });
+  assert.equal(r.ran.pages, 0);
+  assert.deepEqual(r.unverified, ["States were not driven on 2 pages: the 0 s budget for driving was spent before them: http://127.0.0.1:9/a, http://127.0.0.1:9/b."]);
+});
