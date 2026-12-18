@@ -134,8 +134,8 @@ test("states: a reload that fails between controls keeps what was collected and 
   const r = await start({ urls: [url], out: out(), timeout: 2000 });
   const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
   assert.equal(s.items.filter((i) => i.kind === "after click").length, 1);
-  assert.match(s.stopped, /^the page could not be loaded again after 1 of 2 controls: /);
-  assert.ok(r.state.unverified.some((u) => /states were driven only in part: the page could not be loaded again/.test(u)), r.state.unverified.join("\n"));
+  assert.match(s.stopped, /^the page could not be loaded again: /);
+  assert.ok(r.state.unverified.some((u) => /: Driving stopped early \(the page could not be loaded again: .*\); not reached: "Stay"\.$/.test(u)), r.state.unverified.join("\n"));
 });
 
 test("states: one time budget for every page; pages it does not reach are listed in Unverified", async () => {
@@ -251,4 +251,26 @@ test("states: controls with one outcome share a line, states behind a lead come 
   assert.deepEqual(lines.map((l) => l.split(":")[0]), ["S5 after button \"Save\" was clicked", "S2-S4", "S1 after button \"About\" was clicked", "Not activated"]);
   assert.match(lines[1], /^S2-S4: 3 buttons named "Edit": each showed dialog "Edit station" \(dialog\); focus stayed on the control$/);
   assert.equal(lines[3], 'Not activated: "Sign out" (sign out, log out and payment names are never clicked); 3 more controls past the limit of 12 (and 4 deletes) a page; form "search" was not submitted: it sends a GET to another address, "/search"');
+});
+
+test("states: forms, then one control of each kind, then the rest; a cap names what was not reached", { timeout: 120000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates, stateLines } = await import("../lib/states.mjs");
+  const rows = ["Harbour", "Pier", "River"].map((n) => `<li>${n} <button onclick="this.textContent = 'Editing ${n}'">Edit ${n}</button> <button onclick="this.parentElement.remove()">Remove ${n}</button></li>`).join("");
+  const url = await serve(t, html(`<!doctype html><title>Kinds</title><main><h1>Stations</h1><ul>${rows}</ul>
+    <form onsubmit="event.preventDefault()"><label>Name <input name="n" required></label><button>Add station</button></form><p id="tick"></p></main>
+    <script>setInterval(() => { document.getElementById("tick").dataset.t = Date.now(); }, 100)</script>`)); // never quiet: every settle takes its full time
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  // A cap short enough that not every instance is reached.
+  const s = await driveStates(browser, url, { capMs: 9000 });
+  const order = s.items.map((i) => i.form ? "form" : i.control.name);
+  assert.ok(order.length >= 2, JSON.stringify(order));
+  assert.deepEqual(order, ["form", "Edit Harbour", "Remove Harbour", "Edit Pier", "Remove Pier", "Edit River"].slice(0, order.length));
+  assert.match(s.stopped, /^the 9 s cap for a page was reached$/);
+  const more = s.more.reduce((a, m) => a + m.n, 0);
+  assert.ok(more >= 1 && order.length + more === 7, JSON.stringify([order, s.more]));
+  const lines = stateLines(s, () => null, (x, n) => `"${String(x).slice(0, n)}"`);
+  assert.ok(lines.some((l) => /and \d+ more of the same kind, not activated$/.test(l)), lines.join("\n"));
+  assert.ok(lines.some((l) => l.startsWith("Driving stopped early (the 9 s cap for a page was reached); not reached: ") && l.endsWith(`${more} more control${more > 1 ? "s" : ""} of kinds already driven`)), lines.join("\n"));
 });
