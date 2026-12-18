@@ -38,7 +38,7 @@ If you can open image files, add `--vision` (MCP: `vision: true`); a text-only m
 
 ## The loop
 
-1. `loupe review start <url>` measures the page, records measured findings and prints step 1 of 8 (add `--compact` if your context is under about 64k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`. Each packet holds its checks, their evidence and the command for your answer.
+1. `loupe review start <url>` measures the page, records measured findings and prints step 1 of 8 (add `--compact` if your context is under about 100k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`. Each packet holds its checks, their evidence and the command for your answer.
 2. Test every check against the evidence, write the findings as JSON (`[]` when nothing breaks) and send them: `loupe review step <dir> --findings <file.json>`. A refused finding says what to change: fix it and resend. Read each packet whole. Confirm or reject each lead a packet lists; dispute a measured finding with a reason, never by leaving it out.
 3. When a check is unclear, and before proposing a fix, run `loupe lookup <check id, guide id or words>`.
 4. `loupe review report <dir>` writes `report.md` and prints its summary and findings table: show the user that text unchanged and give the full `report.md` path (a host that reads files may show it whole); an agent that drove states, opened screenshots or researched peers may add the parts `references/report-template.md` says are written by hand.

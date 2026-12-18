@@ -10,6 +10,10 @@ The `redteam` packet accepts these fields beside `findings`. The engine checks t
 - **distinctiveness**: `authored`, `partly authored` or `default-assembled`, then the reason: which of the nine channels (type, colour, shape, motion, icons, imagery, sound and haptics, layout, voice) are authored and which are platform, library or trend defaults, and the tells counted. Two authored channels are needed for `authored`; the slop-cluster check forces `default-assembled`. With vision, add the logo-off and competitor-swap results ("The procedure" in `references/augment/distinctiveness.md`).
 - **landscape**: one row per product studied, `{product, url, date, point}`, only for pages opened in this review. The point is what that product does that bears on this one.
 - **reworks**: at most three, each `{what, bar, findings, cost, unlocks, experiment}`. `bar` is one of cluster, premise, peer gap, identity, system ("The rework bar" in `references/augment/red-team.md`). A cluster needs one stated root cause shared by every cited finding; a missing feature is not a premise failure; a rework that adds a feature and costs one screen or less is an enhancement. Send none when nothing clears the bar.
+- **directions**: two or three, when the look is not the product's own and the profile has no `direction`; see "Directions" below. The engine checks each palette and renders the section. Send **directions_skipped** with the reason when you propose none.
+- **assumptions**: what you assumed where nobody could answer.
+- **landscape_skipped**: why there is no landscape (no web access, say).
+- **rejected** and **rejected_leads**: measured findings or leads you dispute, as `"M2: reason"`.
 - **enhancements**: at most 8, fewer when the evidence is thin. Each names something only this product has (its subject, core object, users or a gap among peers) and the mechanism, never "add dark mode" or "add micro-interactions". Check each against `references/slop-catalog.md`: one that matches a tell or would fit any product is rewritten or cut.
 
 ## Added after the report
@@ -17,7 +21,6 @@ The `redteam` packet accepts these fields beside `findings`. The engine checks t
 Edit `report.md` in the review folder after `review report` has written it; the engine does not re-render these sections. Only an agent that did this extra work adds them; a text-only or small model passes the report on unchanged.
 
 - **Type**, under the engine's Type facts: one verdict block per face the product ships, in the format at the end of `references/augment/typography.md`, from `scripts/type-eval.js` and magnified specimens. Skip it when type-eval did not run and say so in Unverified. Type defects also go in the findings.
-- **Directions**, after Distinctiveness, when the profile has no `direction`.
 - **Profile**: when `.loupe.md` is missing, the drafted file and the offer to write it.
 
 ## Directions
@@ -26,7 +29,7 @@ Two or three directions derived from the product's subject, audience and landsca
 
 1. One line of idea and one line per studied peer saying how it differs.
 2. The theming sketch, following "Theming and identity proposals" in `references/augment/distinctiveness.md`: every value traced to a brand asset, the subject, the audience or a gap among peers.
-3. The colour table, pasted from the palette checker, never computed by hand. Write the roles as JSON inside a `roles` object, `{"name": "Direction 1", "roles": {"base": {"light": "#fbfaf7", "dark": "#14130f"}, ...}}`, with `base`, `surface`, `text`, `accent`, `onAccent`, `focus`, `selected`, `error` and `disabled`, each `{light, dark}` in hex, `rgb()` or `oklch()`, or `"none"` for a state the product lacks (the header of `lib/palette.mjs` has the full shape) and run `loupe palette <file.json>` (MCP: `check_palette`). Paste its whole output, including the "Nearest catalog combination" line. A pair marked **fail** or a catalog **match** means the palette is not ready: change it and run again.
+3. The colour roles, which the engine checks when the direction is sent and refuses on a contrast failure or a catalog match. To test a palette first, write the roles as JSON inside a `roles` object, `{"name": "Direction 1", "roles": {"base": {"light": "#fbfaf7", "dark": "#14130f"}, ...}}`, with `base`, `surface`, `text`, `accent`, `onAccent`, `focus`, `selected`, `error` and `disabled`, each `{light, dark}` in hex, `rgb()` or `oklch()`, or `"none"` for a state the product lacks (the header of `lib/palette.mjs` has the full shape) and run `loupe palette <file.json>` (MCP: `check_palette`). A pair marked **fail** or a catalog **match** means the palette is not ready: change it and run again. In a review by hand, paste its whole output, including the "Nearest catalog combination" line.
 4. Type candidates (open-licensed unless the profile lists licensed faces) with their role, shape (radii, hairlines), motion tokens (name, duration, easing, reduced-motion behaviour), iconography, one signature element, and three voice samples.
 
 ## By hand

@@ -27,7 +27,7 @@ loupe is two things: a design review for coding agents, as a skill or an MCP ser
 
 | Tool | What it is | Where it checks | Needs a model | Real Tab walk | Judges design | Platforms | Licence | Stars |
 |---|---|---|---|---|---|---|---|---|
-| loupe | Skill and CLI | A real browser; native source scan | Skill: yes. CLI: no | Yes | Yes (skill) | Web, iOS, iPadOS, macOS | MIT | 0 |
+| loupe | Skill, MCP server and CLI | A real browser; native source scan | Review: yes. Measuring: no | Yes | Yes (skill) | Web, iOS, iPadOS, macOS | MIT | 0 |
 | Impeccable | Skill, CLI, Chrome extension | Source files; a rendered page for some rules | Not for its 62 rules | Not in its docs | Yes (`critique`, `audit`) | Web; native from HIG and Material references | Apache-2.0 | 119k |
 | frontend-design | Skill | Nothing | Yes | No | Build guidance | Web | Apache-2.0 | 197k (whole repo) |
 | web-design-guidelines | Skill | Reads your source | Yes | No | Checklist | Web | Not stated on the repo | 34k (whole repo) |
@@ -39,9 +39,9 @@ loupe is two things: a design review for coding agents, as a skill or an MCP ser
 
 - It gives no score, and checks no performance or SEO.
 - Its engine has far fewer rules than axe-core. It is not a WCAG audit, and automated checks find part of what a manual audit finds: in Deque's own (vendor-measured) study, automated tests found 57% of issues by count.
-- Skill reviews are written by a model, so they vary from run to run. Only the CLI is deterministic.
+- Reviews are written by a model, so they vary from run to run. Only the measuring (`loupe-review <url>`) is deterministic.
 - In loupe's blind test, judges preferred its reviews in 6 of 9 pairs, but it did not find more defects than the same models without it, and only Claude models were tested.
-- Through an agent, measuring a web app needs a Playwright MCP server, or the CLI in a shell. Without either, measured checks are listed as unverified.
+- Measuring a web app needs the agent to have a shell or MCP, since loupe starts its own browser. Without either, measured checks are listed as unverified.
 - Native apps get a source scan and simulator screenshots, not live measurement.
 - It is new. It had no stars when this was written, against thousands for every tool above.
 

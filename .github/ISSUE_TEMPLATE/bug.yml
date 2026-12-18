@@ -1,5 +1,5 @@
-name: Script or install problem
-description: A bundled script crashed or gave a wrong number, or the skill didn't install or load
+name: CLI, MCP server, script or install problem
+description: A command or MCP tool failed, a script gave a wrong number, or the skill didn't install or load
 labels: [bug]
 body:
   - type: textarea
@@ -13,17 +13,17 @@ body:
     id: repro
     attributes:
       label: How to reproduce
-      description: A URL, a small HTML file, or the values passed to the script.
+      description: A URL, a small HTML file, or the values passed to the script. For a review, the step it stopped at and the message it printed.
   - type: input
     id: version
     attributes:
       label: loupe version
-      description: From .claude-plugin/plugin.json, or the commit if you cloned.
-      placeholder: "1.1.0"
+      description: From `loupe --version` (or `npx loupe-review --version`), .claude-plugin/plugin.json, or the commit if you cloned.
+      placeholder: "3.0.0"
     validations:
       required: true
   - type: input
     id: env
     attributes:
       label: Environment
-      description: Claude Code version, OS, Python and Node versions, browser if a measurement was wrong.
+      description: How you ran it (skill, `loupe review`, `loupe mcp`, or measuring alone), the agent and its version, OS, Python and Node versions, browser if a measurement was wrong.

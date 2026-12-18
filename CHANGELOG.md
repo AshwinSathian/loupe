@@ -16,12 +16,13 @@ A review is now a program that any agent can drive. In 2.x the skill was a long 
 - **`loupe mcp`.** The same review as an MCP server on stdio, with five tools and no added dependency.
 - **Models without vision can review.** A text outline describes the page (headings, controls, images, repeated blocks, spacing and type in use), and checks that need eyes go to Unverified unless the caller says it can see.
 - **`loupe lookup`** prints the reference section behind a check, a guide or a topic, so the references are no longer read whole. Instructions for one web review fall to about 14,000 tokens over MCP and 15,000 to 18,000 through the CLI.
-- **Two packet sizes.** The MCP server sends compact steps, sized for a 32,000-token context window. The CLI sends full steps, with every measurement and the whole red-team brief. `--compact` and `--full` (MCP: `detail`) switch them.
+- **Two packet sizes.** The MCP server sends compact steps, sized for a 32,000-token context window. The CLI sends full steps, with every measurement and the whole red-team brief. `--compact` and `--full` (MCP: `detail`) switch them. Use compact when the model's context window is under about 100,000 tokens.
 - **The page's HTML is saved** in the review folder, as served and after load. A finding that quotes it counts as source evidence, so a review of a URL alone can confirm a Blocker.
 - **Directions are checked.** When the look is not the product's own, the red-team step asks for two or three directions. loupe runs each palette through the palette check and refuses one that fails contrast in light or dark, or that matches a catalogued default.
 - **The report says which typeface rendered** for each role, beside the one the CSS asked for.
 - **`loupe palette`** checks a proposed palette: contrast for every role pair in light and dark, and distance from common template palettes.
 - `SKILL.md` is 8 KB, down from 19 KB.
+- `loupe review --help` describes every review option and the findings format, and the README lists the review commands and the MCP tools.
 
 **Checks and sources**
 

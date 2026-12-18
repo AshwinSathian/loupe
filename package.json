@@ -12,6 +12,8 @@
     "ci",
     "playwright",
     "claude-code",
+    "mcp",
+    "mcp-server",
     "agent-skills"
   ],
   "homepage": "https://github.com/AshwinSathian/loupe#readme",

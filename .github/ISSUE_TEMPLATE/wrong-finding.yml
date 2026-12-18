@@ -25,4 +25,4 @@ body:
     id: model
     attributes:
       label: Model and loupe version
-      description: For example "Claude Opus 5.5, loupe 1.0.0".
+      description: For example "Claude Opus 5.5, loupe 3.0.0, over MCP, vision off". The finding's id (M3, F7) and its check id help.
