@@ -1066,3 +1066,29 @@ test("page strings: escape sequences and control characters never reach a packet
   for (const t of [text, src]) assert.doesNotMatch(t, /[\x00-\x08\x0b-\x1f\x7f\u202e]/);
   assert.match(src, /<div role=status>Saved now/);
 });
+
+test("report: a Measured table per WCAG criterion under Coverage, none for a folder without runner output; --sarif holds measured and judged findings", async () => {
+  const { main } = await import("../lib/cli-review.mjs");
+  const { dir } = fresh();
+  step(dir, { findings: [{ check: "purpose.core-object", where: "page", problem: "The page lists tides but never names the [station](http://evil) they are for", fix: "Add the station name under the heading", impact: "Major" }] });
+  toEnd(dir);
+  const sarif = join(dir, "out.sarif"), write = process.stdout.write;
+  process.stdout.write = (s, cb) => { cb?.(); return true; };
+  let code;
+  try { code = await main(["review", "report", dir, "--sarif", sarif]); } finally { process.stdout.write = write; }
+  assert.equal(code, 0);
+  const md = readFileSync(join(dir, "report.md"), "utf8");
+  assert.match(md, /## Coverage[\s\S]*### Measured[\s\S]*\| Criterion \| Checked \| Failed \| Warned \| Not measurable \|\n\|---\|---\|---\|---\|---\|\n\| 1\.4\.3 \| 2 \| 1 \| 0 \| 0 \|/);
+  const res = JSON.parse(readFileSync(sarif, "utf8")).runs[0].results;
+  const ev = evidence();
+  assert.deepEqual(res.filter((r) => r.ruleId !== "purpose.core-object").map((r) => r.partialFingerprints["loupeFindingId/v1"]), ev.pages[0].findings.map((f) => f.id));
+  const judged = res.find((r) => r.ruleId === "purpose.core-object");
+  assert.equal(judged.level, "error");
+  assert.doesNotMatch(judged.message.text, /\]\(/);
+  // A review folder whose pages hold no runner output (a 3.0 folder, a source review) prints no table.
+  const old = evidence();
+  for (const p of old.pages) { delete p.measure; delete p.interact; delete p.stress; }
+  const o = fresh(old);
+  toEnd(o.dir);
+  assert.doesNotMatch(report(o.dir).text, /### Measured/);
+});
