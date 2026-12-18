@@ -30,11 +30,11 @@ loupe reviews an interface and reports what is wrong, generic or missing, each f
 Use the first that works.
 
 1. **loupe's MCP tools** (`review_start`, `review_step`, `review_report`, `lookup`, `check_palette`), if your host lists them.
-2. **A shell.** `node <skill dir>/bin/loupe.mjs review start <url>`. If Playwright is not installed there, run `npx -y loupe-review@3 review start <url>`. If it says the browser is missing, run the install command it prints (`npx -y playwright@<version> install chromium`) and start again. Add `--source <repo>` to scan code, `--image <png>` for screenshots, `--target apple` for a native app.
+2. **A shell.** `node <skill dir>/bin/loupe.mjs review start <url>`. If Playwright is not installed there, run `npx -y loupe-review@3 review start <url>`. If the browser is missing, run the install command it prints and start again. Add `--source <repo>` to scan code, `--image <png>` for screenshots, `--target apple` for a native app.
 3. **Only a browser tool that runs Playwright code** (such as `browser_run_code_unsafe`): run `measure-runner.js`, `interact-runner.js` and `stress-runner.js` through `scripts/run.js` (its first lines show the call), apply `references/checks/<step>.md` in the step order below, and write the report per "By hand" in `references/report-template.md`.
 4. **No tools.** Apply the checks files to what the user pasted or attached; measured checks go to Unverified.
 
-Add `--vision` (MCP: `vision: true`) only if you can see images; otherwise image checks go to Unverified. Below, `loupe` means whichever command started the review.
+If you can open image files, add `--vision` (MCP: `vision: true`); a text-only model leaves it out and image checks go to Unverified. Below, `loupe` means whichever command started the review.
 
 ## The loop
 

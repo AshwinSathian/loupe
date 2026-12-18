@@ -762,8 +762,10 @@ test("saved HTML: a quote from it is source evidence for a Blocker; a selector m
   assert.match(c, /visual\.type-scale at page, Minor/); // an earlier step's check is accepted
   step(dir, { findings: [] });
   const b = step(dir, { done: false, findings: [{ check: "accessibility.name", where: "B4", problem: "The footer link's name does not say where it goes", evidence: 'The served page has `<a href="/f">Submit feedback</a>`', fix: "Add aria-label=\"Send feedback about tides\"", impact: "Blocker" },
-    { check: "accessibility.name", where: "B1", problem: "The Submit button's accessible name is an icon file name", evidence: 'It reads "a made-up quote here"', fix: "Add aria-label=\"Save tide alert\"", impact: "Blocker" }] }).text;
+    { check: "accessibility.name", where: "B1", problem: "The Submit button's accessible name is an icon file name", evidence: 'It reads "a made-up quote here"', fix: "Add aria-label=\"Save tide alert\"", impact: "Blocker" },
+    { check: "accessibility.name", where: "#conditions", problem: 'The conditions panel has no name: `<div id="conditions" class="panel">` carries no label or heading', fix: "Add aria-label=\"Tide conditions\"", impact: "Blocker" }] }).text;
   assert.match(b, /accessibility\.name at B4, Blocker/);
+  assert.match(b, /#conditions<\/page-data>, Blocker/); // a quote in the problem counts too
   assert.match(b, /accessibility\.name at B1, Major \(lowered from Blocker to Major: .*saved page HTML.*html\/p1-served\.html/);
 });
 
