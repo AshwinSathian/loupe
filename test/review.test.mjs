@@ -933,3 +933,28 @@ test("cause groups: findings on one element print together in report.md and as o
   assert.doesNotMatch(r.short, /^\| F[12] \|/m);
   assert.doesNotMatch(JSON.stringify(ledger(dir)), /also_|cause_/);
 });
+
+test("verify: measures the pages again and says which measured findings are fixed, still present or new; judged ones are listed, not re-judged", { timeout: 120000 }, async (t) => {
+  const http = await import("node:http");
+  const { verify } = await import("../lib/review.mjs");
+  let fixed = false;
+  const srv = http.createServer((req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(`<!doctype html><title>Tides</title><main><h1>Tide table</h1><p style="color:${fixed ? "#333" : "#aaa"}">High tide at eleven in the morning</p><p style="color:#bbb">Low tide in the late afternoon</p>${fixed ? `<button style="width:60px;height:40px"></button>` : ""}</main>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  const r = await start({ urls: [`http://127.0.0.1:${srv.address().port}/`], states: false, out: join(mkdtempSync(join(tmpdir(), "loupe-review-test-")), "rv") });
+  const m = r.state.ledger.filter((f) => f.origin === "measured").map((f) => [f.id, f.label]);
+  assert.equal(m.length, 2, JSON.stringify(m));
+  step(r.dir, { findings: [{ check: "purpose.core-object", where: "page", problem: "The page lists tides but never names the station they are for", fix: "Add the station name under the heading" }] });
+  fixed = true;
+  const v = await verify(r.dir);
+  assert.equal(v.ok, false);
+  const high = m.find(([, l]) => /High tide/.test(l))[0], low = m.find(([, l]) => /Low tide/.test(l))[0];
+  assert.match(v.text, new RegExp(`Fixed \\(1\\):\\n- ${high}: `));
+  assert.match(v.text, new RegExp(`Still present \\(1\\):\\n- ${low}: `));
+  assert.match(v.text, /New \(1\):\n- name \(WCAG 4\.1\.2\): focusable button with no accessible name/);
+  assert.match(v.text, /Not re-checked \(1 judged finding; look at each again\):\n- F1 at page: The page lists tides/);
+  assert.equal(readFileSync(join(r.dir, "verify.md"), "utf8"), v.text);
+});
