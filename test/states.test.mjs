@@ -327,3 +327,17 @@ test("states: each form is also submitted filled with valid values; its message,
   assert.ok(s.skippedForms.some((f) => f.reason === "has-password"));
   assert.ok(r.state.leads.some((l) => l.rule === "state-brief" && l.where === v.ref), JSON.stringify(r.state.leads));
 });
+
+test("states: only forms a person can see at rest are submitted; one in a closed dialog or details is not", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Forms</title><main><h1>Notes</h1>
+    <dialog><form aria-label="in dialog"><input name="a"><button>Save</button></form></dialog>
+    <details><summary>More</summary><form aria-label="in details"><input name="b"><button>Go</button></form></details>
+    <form aria-label="hidden" hidden><input name="c"><button>Send</button></form>
+    <form aria-label="seen"><input name="d"><button>Add</button></form></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  assert.deepEqual([...new Set(s.items.filter((i) => i.form).map((i) => i.form.name))], ["seen"]);
+});
