@@ -1,0 +1,71 @@
+// State driving (lib/states.mjs) through review start, on pages served from 127.0.0.1.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { readFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { start, step } from "../lib/review.mjs";
+
+const SLOPPY = readFileSync(fileURLToPath(new URL("../evals/fixtures/sloppy-app/index.html", import.meta.url)), "utf8");
+async function serve(t, handler) {
+  const srv = http.createServer(handler);
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => { srv.closeAllConnections(); srv.close(); });
+  return `http://127.0.0.1:${srv.address().port}/`;
+}
+const html = (body) => (req, res) => { res.setHeader("content-type", "text/html"); res.end(body); };
+const out = () => join(mkdtempSync(join(tmpdir(), "loupe-states-test-")), "rv");
+const measured = (state) => state.ledger.filter((f) => f.origin === "measured").map((f) => [f.id, f.rule, f.count, f.where]);
+
+test("states: sloppy-app's toast and skeleton reach the interaction packet; measuring is the same with and without driving", { timeout: 180000 }, async (t) => {
+  const url = await serve(t, html(SLOPPY));
+  const [on, off] = await Promise.all([start({ urls: [url], out: out() }), start({ urls: [url], out: out(), states: false })]);
+  const ev = (r) => JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
+  assert.deepEqual(measured(on.state), measured(off.state));
+  assert.deepEqual(ev(on).pages[0].findings.map((f) => f.id), ev(off).pages[0].findings.map((f) => f.id));
+  assert.equal(ev(off).pages[0].states, undefined);
+  assert.match(off.state.ran.states.off, /no-states/);
+  let text = "";
+  for (let i = 0; i < 3; i++) text = step(on.dir, { findings: [] }, "cli").text;
+  assert.match(text, /Step 4 of 8: interaction/);
+  assert.match(text, /^S\d+ after B\d+ button \(no name\) was clicked: showed \S+ status "Saved!" \(live region status, fixed at [\d,]+\), gone by itself after [\d.]+ s/m);
+  assert.match(text, /^S1 page load: div "#tide-skel" \(no text, aria-hidden\) shown for [\d.]+ s, then removed/m);
+  // The short-lived toast is a lead, citing every state that showed it; a model can cite an S ref.
+  assert.match(text, /L\d+ \[Minor by default\] at S\d+, S\d+: The message "Saved!" .* disappears by itself after/);
+  const r = step(on.dir, { findings: [{ check: "interaction.feedback", where: "S2", problem: "Pressing Generate changes nothing on screen for over a second", fix: "Show the generated forecast in place, with a busy state while it loads" }] }, "cli");
+  assert.match(r.text, /F1 interaction\.feedback at S2/);
+  assert.match(on.state.ran.states.controls + "", /^7$/);
+});
+
+test("states: other origins and writes are blocked, destructive names are not clicked, focus lost is a lead", { timeout: 120000 }, async (t) => {
+  let writes = 0;
+  const url = await serve(t, (req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") writes++;
+    res.setHeader("content-type", "text/html");
+    res.end(`<!doctype html><title>Drive</title><main><h1>Orders</h1>
+      <button id="save" onclick="fetch('/api/save', { method: 'POST' }); this.remove()">Save order</button>
+      <button id="away" onclick="location.href = 'https://example.com/'">Visit partner</button>
+      <button id="del" onclick="document.body.dataset.deleted = 1">Delete account</button>
+      <a href="https://example.com/real">Real link</a>
+      <p id="msg"></p></main>`);
+  });
+  const r = await start({ urls: [url], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  assert.equal(writes, 0);
+  assert.deepEqual(s.items.filter((i) => i.kind === "after click").map((i) => i.control.name), ["Save order", "Visit partner"]);
+  assert.equal(s.skipped, 1);
+  assert.deepEqual(s.blocked, ["POST /api/save", "GET https://example.com/ (another site)"]);
+  assert.ok(r.state.leads.some((l) => l.rule === "state-focus-lost" && l.where === "S1"), JSON.stringify(r.state.leads));
+  assert.ok(r.state.unverified.some((u) => /1 control with a destructive name .* was not clicked/.test(u)));
+});
+
+test("states: a page that cannot be driven leaves the review going, and Unverified says why", { timeout: 60000 }, async (t) => {
+  let n = 0;
+  // The first load is measured; every later request hangs, so the driver's load times out.
+  const url = await serve(t, (req, res) => { if (req.url !== "/") { res.statusCode = 404; return res.end(); } if (n++ < 1) html("<!doctype html><title>Once</title><main><h1>Hello there</h1><button>Go</button></main>")(req, res); });
+  const r = await start({ urls: [url], out: out(), timeout: 2000 });
+  assert.match(r.text, /Step 1 of 8/);
+  assert.ok(r.state.unverified.some((u) => /^States were not driven on http:\/\/127\.0\.0\.1:\d+\/: /.test(u)), r.state.unverified.join("\n"));
+});
