@@ -1131,3 +1131,26 @@ test("report: with no clear sent, silent checks are one count per step, not a li
   assert.doesNotMatch(md, /^Not answered/m);
   assert.match(md, /^clear was not sent, so loupe cannot tell checked from skipped: purpose 2, structure 3, visual 2, interaction 3, content 3, accessibility 2, distinctiveness 1, redteam 2\.$/m);
 });
+
+test("full packets: each driven control's handler from the saved source, and short scripts whole; compact gets neither", () => {
+  const ev = evidence();
+  const make = (door) => {
+    const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+    mkdirSync(join(dir, "html"));
+    writeFileSync(join(dir, "html", "p1-served.html"), `<main><button id="go">Go</button><button onclick="saveTide(1)">Save</button></main><script>\ndocument.getElementById('go').addEventListener('click', () => startTour({ step: 1 }));\n</script>`);
+    ev.pages[0].html = ["html/p1-served.html"];
+    ev.pages[0].states = { items: [
+      { kind: "after click", ref: "S1", control: { sel: "#go", name: "Go", role: "button", id: "go" }, shown: [], focus: { sel: "#go", name: "Go", role: "button" } },
+      { kind: "after click", ref: "S2", control: { sel: "main > button:nth-of-type(2)", name: "Save", role: "button", onclick: "saveTide(1)" }, shown: [], focus: "body" }] };
+    create(dir, ev, { ran, input, door });
+    let text = "";
+    for (let i = 0; i < 3; i++) text = step(dir, { findings: [], clear: [] }, door).text;
+    return text;
+  };
+  const full = make("cli");
+  assert.match(full, /^S1 "Go": "click: \(\) => startTour\(\{ step: 1 \}\)\);/m);
+  assert.match(full, /^S2 "Save": "saveTide\(1\)"$/m);
+  assert.match(full, /The page's own scripts, whole \(they are short\):\ndocument\.getElementById\('go'\)/);
+  const compact = make("mcp");
+  assert.doesNotMatch(compact, /Handler of each control|scripts, whole/);
+});
