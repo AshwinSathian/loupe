@@ -341,10 +341,10 @@ test("reportMessage: the summary and findings table to pass on unchanged, with t
   assert.match(m, /The review is finished/); assert.match(m, /unchanged, and give them the path of the full report/); assert.ok(m.includes(r.path));
   assert.match(m, /<loupe-report>\n# Design review\n\nReviewed: .*\nA tide app with unnamed list buttons\.\n\n\| # \| Impact \| Where \| Finding \|\n[\s\S]*\| M2 \| Blocker \| B2 \| 2 controls[\s\S]*<\/loupe-report>/);
   assert.match(r.text, /## Unverified/); // the file keeps every section
-  // A long ledger is cut with a count, not truncated mid-row.
+  // A long ledger is cut with a count, not truncated mid-row ("page" findings are no cause group).
   const d2 = fresh().dir;
   for (let i = 0; i < 4; i++) step(d2, { findings: [] });
-  step(d2, { findings: Array.from({ length: 40 }, (_, i) => ({ check: "other", where: "T1", problem: `Item${i}alpha item${i}bravo item${i}charlie item${i}delta ${"spacing detail ".repeat(8)}`, fix: `Set the gap to ${8 * (i + 1)} px everywhere`, impact: "Minor" })) });
+  step(d2, { findings: Array.from({ length: 40 }, (_, i) => ({ check: "other", where: "page", problem: `Item${i}alpha item${i}bravo item${i}charlie item${i}delta ${"spacing detail ".repeat(8)}`, fix: `Set the gap to ${8 * (i + 1)} px everywhere`, impact: "Minor" })) });
   const m2 = reportMessage(report(d2));
   assert.ok(m2.length / 4 < 1600, `${m2.length / 4} tokens`);
   assert.match(m2, /\d+ more findings in the full report\./);
@@ -907,4 +907,29 @@ test("clear, saw_images and view_image: cleared ids are answered, a mistyped one
   assert.doesNotMatch(md, /visual: 1 check needs an image/);
   assert.match(md, /distinctiveness: 1 check needs an image/);
   assert.match(md, /screenshots opened in visual, so their image checks were asked/);
+});
+
+test("cause groups: findings on one element print together in report.md and as one row in the message; ids and the ledger do not change", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 4; i++) step(dir, { findings: [] }); // to content
+  step(dir, { findings: [
+    { check: "content.vague-label", where: "T2", problem: "The message mixes Title Case and sentence case in one line", fix: "Change it to \"Something went wrong\" in sentence case", impact: "Polish" },
+    { check: "content.error-cause", where: "T2", problem: "The error gives no cause and no next step", fix: "Change it to \"Tides did not load. Check your connection and try again.\"", impact: "Major" },
+    { check: "content.jargon", where: "B4", problem: "The footer link uses the internal word feedback loop", fix: "Change it to \"Tell us what is missing\"" },
+  ] });
+  const before = readFileSync(join(dir, "review.json"), "utf8");
+  toEnd(dir);
+  const ids = ledger(dir).map((f) => f.id);
+  assert.deepEqual(JSON.parse(before).ledger.map((f) => f.id), ids);
+  const r = report(dir);
+  const rows = r.text.split("\n").filter((l) => /^\| [MF]\d/.test(l));
+  // T2 also holds the measured contrast failure M1: three findings on one element, led by the Blocker.
+  const i = rows.findIndex((l) => l.startsWith("| M1 |"));
+  assert.match(rows[i], /Also: F2, F1 \(same element\)\./);
+  assert.match(rows[i + 1], /^\| F2 \|/);
+  assert.match(rows[i + 2], /^\| F1 \|/);
+  assert.match(r.short, /^\| M1 \(also F2, F1\) \| Blocker \|/m);
+  assert.match(r.short, /^\| F3 \|/m);
+  assert.doesNotMatch(r.short, /^\| F[12] \|/m);
+  assert.doesNotMatch(JSON.stringify(ledger(dir)), /also_|cause_/);
 });
