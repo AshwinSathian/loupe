@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -60,19 +61,22 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   assert.match(text, /Step 1 of 8: purpose/);
   assert.match(text, /M1 Blocker/);
   // The same measuring as the CLI: the glass panel's white text is settled from pixels.
-  assert.match(text, /M\d Blocker: Text "Swell height" measure [\d.]+:1 .*\(measured from pixels\)/);
+  assert.match(text, /M\d Blocker: \d text elements on one background \("Swell height", .*\) measure [\d.]+:1 to [\d.]+:1, #ffffff on #/);
   assert.ok(text.length < 20000);
 
   let r;
   for (let i = 0; i < 8; i++) {
-    r = await s.call("tools/call", { name: "review_step", arguments: { review: "latest", findings: [] } });
+    // The red team ends with its summary and verdict.
+    const rt = i === 7 ? { summary: "A surf forecast whose conditions panel fails contrast.", distinctiveness: "default-assembled: a template hero and cards" } : {};
+    r = await s.call("tools/call", { name: "review_step", arguments: { review: "latest", findings: [], ...rt } });
     assert.equal(r.result.isError, false);
     assert.ok(r.result.content[0].text.length < 20000);
   }
   assert.match(r.result.content[0].text, /All 8 steps are done/);
   const rep = await s.call("tools/call", { name: "review_report", arguments: { review: "latest" } });
-  assert.match(rep.result.content[0].text, /^## Coverage$/m);
-  assert.match(rep.result.content[0].text, /\| Text contrast \(1\.4\.3\) \| Measured \|/);
+  // The message is short; the full report, Coverage included, is in the file it names.
+  const path = /saved to (\S+report\.md)\./.exec(rep.result.content[0].text)[1];
+  assert.match(readFileSync(path, "utf8"), /\| Text contrast \(1\.4\.3\) \| Measured \|/);
 
   // stdout held nothing but JSON-RPC, and closing stdin ends the server cleanly.
   for (const l of s.lines) assert.equal(JSON.parse(l).jsonrpc, "2.0");
@@ -109,6 +113,14 @@ test("mcp: \"latest\" is refused once two reviews were started; lookup follows t
   for (const d of dirs) assert.ok(latest.result.content[0].text.includes(d));
   const named = await s.call("tools/call", { name: "review_step", arguments: { review: dirs[0], findings: [] } });
   assert.equal(named.result.isError, false, named.result.content[0].text);
+  // A temp folder re-rooted under the working directory: the started review with that name is used, and said.
+  const base = dirs[1].split("/").pop();
+  const rerooted = await s.call("tools/call", { name: "review_step", arguments: { review: `${process.cwd()}/${base}`, findings: [] } });
+  assert.equal(rerooted.result.isError, false, rerooted.result.content[0].text);
+  assert.ok(rerooted.result.content[0].text.startsWith(`No review at ${process.cwd()}/${base}; used ${dirs[1]}`));
+  const wrong = await s.call("tools/call", { name: "review_report", arguments: { review: "loupe-review-nothing" } });
+  assert.equal(wrong.result.isError, true);
+  assert.match(wrong.result.content[0].text, /Reviews started in this session: .*review="latest"/);
   s.p.stdin.end();
   assert.equal(await s.exit, 0);
 });

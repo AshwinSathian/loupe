@@ -487,10 +487,14 @@
   }
   const seen = [...seenStr].map(parseColor).filter((c) => c && c.a === 1);
   const near = (a, b) => Math.abs(a.r - b.r) <= 2 && Math.abs(a.g - b.g) <= 2 && Math.abs(a.b - b.b) <= 2;
+  // v3 and v4 ramps of one family are near each other: a page matching both is one tell.
+  const rampHits = {};
   for (const [name, ramp] of Object.entries(RAMPS)) {
     const hit = ramp.map((v, i) => [(i + 5) * 100, parseColor(v)]).filter(([, c]) => seen.some((x) => near(x, c)));
-    if (hit.length >= 3) defaults.push({ tell: `Tailwind default ${name} ramp`, evidence: hit.map(([k]) => k).join(", ") });
+    const [family, ver] = name.split(" ");
+    if (hit.length >= 3) (rampHits[family] ||= []).push(`${ver.replace(/[()]/g, "")} ${hit.map(([k]) => k).join(", ")}`);
   }
+  for (const [family, hits] of Object.entries(rampHits)) defaults.push({ tell: `Tailwind default ${family} ramp`, evidence: hits.join("; ") });
 
   const timing = all.flatMap((el) => [cs(el).transitionTimingFunction, cs(el).animationTimingFunction]);
   if (timing.some((t) => t.includes("cubic-bezier(0.32, 0.72, 0, 1)"))) {

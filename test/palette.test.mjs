@@ -124,3 +124,22 @@ test("calibration: invented non-default brand palettes do not match", () => {
   const matched = Object.entries(brands).filter(([, v]) => pal(...v).verdict === "match").map(([k]) => k);
   assert.deepEqual(matched, []);
 });
+
+test("nearestDefault: a cool off-white is not cream; a real cream with terracotta still matches", () => {
+  // Reviewers' navy-and-orange draft: base #f4f6f8 / #061b2b, accent #c2410c / #fb923c.
+  const navy = pal("#f4f6f8", "#c2410c", "#061b2b", "#fb923c");
+  assert.doesNotMatch(navy.palette, /^warm cream/, JSON.stringify(navy));
+  assert.doesNotMatch(nearestDefault({ light: parseColor("#e9f0f5") }, { light: parseColor("#e8743b") }).palette, /^warm cream/);
+  const cream = nearestDefault({ light: parseColor("#f5efe2") }, { light: parseColor("#c2410c") });
+  assert.equal(cream.verdict, "match"); assert.match(cream.palette, /^warm cream/);
+});
+
+test("cli: loupe palette with no file or --help prints the roles shape", async () => {
+  const { main } = await import("../lib/cli-review.mjs");
+  const write = process.stdout.write, err = process.stderr.write; let out = "";
+  process.stdout.write = process.stderr.write = (s, cb) => { out += s; if (typeof cb === "function") cb(); return true; };
+  try { assert.equal(await main(["palette"]), 2); assert.equal(await main(["palette", "--help"]), 0); }
+  finally { process.stdout.write = write; process.stderr.write = err; }
+  assert.equal(out.match(/"roles": \{/g).length, 2);
+  assert.match(out, /"base": \{"light": "#f4f6f8", "dark": "#0b1620"\}/);
+});

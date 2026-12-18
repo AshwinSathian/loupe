@@ -19,6 +19,8 @@ function fresh(ev = evidence()) {
   return { dir, ...create(dir, ev, { ran, input }) };
 }
 const ledger = (dir) => loadReview(dir).state.ledger;
+// Every step with nothing to report, then the red team's two required fields.
+const toEnd = (dir) => { for (let i = 0; i < 7; i++) step(dir, { findings: [] }); return step(dir, { findings: [], summary: "A tide app with unnamed list buttons.", distinctiveness: "authored: the tide list is the product's own" }); };
 
 test("start: measured fails become grouped Blocker findings with concrete fixes; warns become leads", () => {
   const { state, text } = fresh();
@@ -64,7 +66,7 @@ test("step: each finding is validated alone; good ones are kept, bad ones get on
     { check: "purpose.core-object", where: "the Cancel button", problem: "The navigation is named after features, not tides", fix: "Rename the tabs after tides and stations" },
   ] });
   assert.equal(r.ok, false);
-  assert.match(r.text, /Recorded: F1 purpose\.first-screen-job at B1, Major \(where "the Submit button" read as B1\)/);
+  assert.match(r.text, /^Recorded for step 1: purpose: F1 purpose\.first-screen-job at B1, Major \(where "the Submit button" read as B1\)/);
   assert.match(r.text, /finding 2 .*unknown check "purpose\.foo"\. Nearest: purpose\./);
   assert.match(r.text, /finding 3 .*problem hedges with "You may"/);
   assert.match(r.text, /finding 4 .*matches nothing in the evidence/);
@@ -84,7 +86,7 @@ test("step: near-miss JSON is accepted; impact is capped with a note; copy fixes
   const d2 = fresh().dir;
   for (let i = 0; i < 5; i++) step(d2, { findings: [] }); // to accessibility
   const r2 = step(d2, { findings: { check: "accessibility.contrast", where: "#err", problem: "The error text is only 3.9:1 on white", fix: "Darken the error text to #6b6b6b", impact: "Blocker" } });
-  assert.match(r2.text, /measures T2 at 2\.85:1, not 3\.9:1/);
+  assert.match(r2.text, /no element in the evidence measures 3\.9:1, and T2 measures 2\.85:1/);
 });
 
 test("step: duplicates of measured findings merge; a lead id confirms the lead; two failed tries move on", () => {
@@ -95,7 +97,7 @@ test("step: duplicates of measured findings merge; a lead id confirms the lead; 
   assert.equal(loadReview(dir).state.leads[0].done, "confirmed");
   step(dir, { findings: [] }); // content
   const dup = step(dir, { findings: [{ check: "accessibility.name", where: "B2", problem: "The first list button has no accessible name", fix: "Add aria-label=\"Delete station\" to it", impact: "Blocker" }] });
-  assert.match(dup.text, /merged into M2/);
+  assert.match(dup.text, /1 duplicate of M2 not added \(already recorded\)/);
   const bad = { check: "content.jargon", where: "nowhere at all", problem: "The label uses an internal term here", fix: "Use the audience's word for it" };
   step(dir, { findings: [bad] });
   const r3 = step(dir, { findings: [bad] });
@@ -118,7 +120,7 @@ test("redteam and report: reworks need a bar and finding ids; disputes go to Unv
   assert.match(r.text, /cluster bar needs three or more/);
   const md = report(dir).text;
   for (const h of ["Summary", "Findings", "Trust", "Landscape", "Distinctiveness", "Type", "Reworks", "Enhancements", "Coverage", "Unverified", "Offer"]) assert.match(md, new RegExp(`^## ${h}$`, "m"));
-  assert.match(md, /No rework warranted/);
+  assert.match(md, /No rework proposed\./);
   assert.match(md, /M1 disputed by the reviewer: the error text is hidden/);
   assert.match(md, /^\| M2 \| 2 controls/m);
   assert.match(md, /Default-assembled: Inter and stock buttons/);
@@ -132,10 +134,13 @@ test("report: sorted by impact, Polish beyond the cap grouped into one row", () 
   const many = Array.from({ length: 16 }, (_, i) => ({ check: "other", where: "T1", problem: `Spacing item${i}alpha item${i}bravo item${i}charlie looks uneven`, fix: `Set the gap to ${8 * (i + 1)} px everywhere`, impact: "Polish" }));
   step(dir, { findings: many });
   const md = report(dir).text;
-  const rows = md.split("\n").filter((l) => /^\| (M|F)\d/.test(l));
+  const rows = md.split("\n").filter((l) => /^\| (M|F)\d+ \|/.test(l));
   assert.equal(rows.length, 15);
   assert.match(rows[0], /Blocker/);
-  assert.match(md, /^\| \+3 \| 3 polish: /m);
+  // The roll-up row has the table's six columns: ids, problems, where, impact, basis, fixes.
+  const roll = md.split("\n").find((l) => /^\| F\d+, F\d+, F\d+ \|/.test(l));
+  assert.equal(roll.split(/(?<!\\)\|/).length - 2, 6, roll);
+  assert.match(roll, /\| T1 \| Polish \| [^|]+ \| Set the gap/);
 });
 
 test("esc: page text cannot open links or HTML, ordinary words stay readable", () => {
@@ -176,8 +181,8 @@ test("small-model shortcuts: a lead id alone confirms the lead; an unquoted rewr
   assert.match(text, /B2 button "" \[already M2\]/);
   for (let i = 0; i < 3; i++) step(dir, { findings: [] }); // to interaction
   const r = step(dir, { findings: [{ lead: "L1" }, { check: "interaction.dead-control", where: "B3", problem: "Button has no visible text or accessible name", fix: "Add an aria-label to the button", impact: "Major" }] });
-  assert.match(r.text, /F1 interaction\.focus-visible at B1, Minor/);
-  assert.match(r.text, /merged into M2/);
+  assert.match(r.text, /F1 interaction\.focus-visible at B1, Major/);
+  assert.match(r.text, /1 duplicate of M2 not added/);
   const f1 = ledger(dir).find((f) => f.id === "F1");
   assert.match(f1.fix, /focus-visible/);
   const c = step(dir, { findings: [{ check: "content.error-cause", where: "T2", problem: "The error gives no cause and no next step", fix: "Could not load tides. Check your connection and try again.", impact: "Major" }] });
@@ -211,7 +216,7 @@ test("cli: review step reads a findings file, exits 1 on refused findings and 0 
   const early = await cli("review", "report", dir);
   assert.equal(early.code, 1); assert.match(early.stdout, /are not done/);
   const rep = await cli("review", "report", dir);
-  assert.equal(rep.code, 0); assert.match(rep.stdout, /Saved to .*report\.md/);
+  assert.equal(rep.code, 0); assert.match(rep.stdout, /saved to .*report\.md/);
   assert.equal((await cli("review", "step")).code, 2);
 });
 
@@ -320,19 +325,27 @@ test("step: two findings on one element with one cause under sibling checks beco
     { check: "content.jargon", where: "T2", problem: "The error message gives no cause for the failure", fix: "Change it to \"Load failed\"", impact: "Minor" },
     { check: "content.error-cause", where: "T2", problem: "The error message names no cause and no next step", fix: "Change it to \"We could not load tides. Check your connection and try again.\"", impact: "Major" },
   ] });
-  assert.match(r.text, /merged into F1/);
+  assert.match(r.text, /1 duplicate of F1 not added/);
   const judged = ledger(dir).filter((f) => f.origin === "judged");
   assert.equal(judged.length, 1);
   assert.equal(judged[0].impact, "Major"); assert.equal(judged[0].check, "content.error-cause");
   assert.match(judged[0].fix, /We could not load tides/);
 });
 
-test("reportMessage: says the text is the finished report to pass on unchanged, with the path", () => {
+test("reportMessage: the summary and findings table to pass on unchanged, with the full report's path, in about 1,500 tokens", () => {
   const { dir } = fresh();
-  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  toEnd(dir);
   const r = report(dir, "mcp"), m = reportMessage(r);
-  assert.match(m, /finished report/); assert.match(m, /unchanged/); assert.ok(m.includes(r.path));
-  assert.match(m, /<loupe-report>\n# Design review[\s\S]*## Unverified[\s\S]*<\/loupe-report>/);
+  assert.match(m, /The review is finished/); assert.match(m, /unchanged, and that path/); assert.ok(m.includes(r.path));
+  assert.match(m, /<loupe-report>\n# Design review\n\nReviewed: .*\nA tide app with unnamed list buttons\.\n\n\| # \| Impact \| Where \| Finding \|\n[\s\S]*\| M2 \| Blocker \| B2 \| 2 controls[\s\S]*<\/loupe-report>/);
+  assert.match(r.text, /## Unverified/); // the file keeps every section
+  // A long ledger is cut with a count, not truncated mid-row.
+  const d2 = fresh().dir;
+  for (let i = 0; i < 4; i++) step(d2, { findings: [] });
+  step(d2, { findings: Array.from({ length: 40 }, (_, i) => ({ check: "other", where: "T1", problem: `Item${i}alpha item${i}bravo item${i}charlie item${i}delta ${"spacing detail ".repeat(8)}`, fix: `Set the gap to ${8 * (i + 1)} px everywhere`, impact: "Minor" })) });
+  const m2 = reportMessage(report(d2));
+  assert.ok(m2.length / 4 < 1600, `${m2.length / 4} tokens`);
+  assert.match(m2, /\d+ more findings in the full report\./);
 });
 
 test("start: a file: page cannot load files from outside the working directory", { timeout: 120000 }, async () => {
@@ -383,7 +396,7 @@ test("start: a signed-in, slow page is measured after its cookie is loaded and t
 
 test("report: a report.md edited by hand is kept; the new report goes to report-2.md and says so", () => {
   const { dir } = fresh();
-  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  toEnd(dir);
   assert.ok(report(dir).path.endsWith("report.md"));
   assert.ok(report(dir).path.endsWith("report.md")); // unchanged since written: overwritten
   writeFileSync(join(dir, "report.md"), readFileSync(join(dir, "report.md"), "utf8") + "\nReviewer note: ship after M1.\n");
@@ -398,7 +411,7 @@ test("coverage: text left unmeasurable after the pixel pass is in Unverified and
   const ev = evidence();
   ev.pages[0].measure[0].contrast.push({ selector: "h1.hero", text: "Glass", fg: "#ffffff", bg: null, ratio: null, size: 32, large: true, status: "unmeasurable", disabled: false });
   const { dir } = fresh(ev);
-  for (let i = 0; i < 8; i++) step(dir, { findings: [] });
+  toEnd(dir);
   const md = report(dir).text;
   assert.match(md, /^\| Text contrast \(1\.4\.3\) \| Partly measured \| .*1 text element unmeasurable: see Unverified \|$/m);
   assert.match(md, /contrast of 1 text element could not be measured, even from pixels \(such as h1\.hero\)/);
@@ -406,7 +419,7 @@ test("coverage: text left unmeasurable after the pixel pass is in Unverified and
   blank.pages[0].measure.forEach((r) => { r.contrast = []; });
   const b = fresh(blank);
   assert.match(b.text, /No text to measure on http:\/\/127\.0\.0\.1:9\/app\.html: the page is blank, still rendering, or draws its text in canvas/);
-  for (let i = 0; i < 8; i++) step(b.dir, { findings: [] });
+  toEnd(b.dir);
   const md2 = report(b.dir).text;
   assert.match(md2, /^\| Text contrast \(1\.4\.3\) \| Not checked \| no text on the page to measure/m);
   assert.match(md2, /^- .*no text to measure: the page is blank/m);
@@ -416,25 +429,30 @@ test("leads: every lead can be confirmed as the packet says; a measured target l
   const ev = evidence();
   ev.pages[0].findings.push({ rule: "target-goal", sc: "Apple 44 pt", severity: "warn", selector: "ul > li:nth-of-type(1) > button", detail: "20x20 button, under the 44 px touch goal" },
     { rule: "modern-dialog", sc: "MWG dialog", severity: "warn", selector: "#save", detail: "a modal built from divs (replacement: guide dialog)" },
+    { rule: "modern-autoplay", sc: "MWG", severity: "warn", selector: "footer > a", detail: "a carousel that advances on its own" },
     { rule: "text-fixed-px", sc: "1.4.4", severity: "warn", selector: "(page)", detail: "2 of 2 text elements did not grow at 200% root size" });
   ev.pages[0].ruler = { color: { background: [["#ffffff", 40]] }, buttons: { variants: [{ primary: true, fill: "#4f46e5" }] } };
   const { dir, state } = fresh(ev);
   const by = (rule) => state.leads.find((l) => l.rule === rule).id;
   const [tg, dlg, pal] = [by("target-goal"), by("modern-dialog"), by("palette-default")];
   assert.equal(state.leads.find((l) => l.rule === "text-fixed-px").where, "page");
-  const s2 = step(dir, { findings: [] }).text; // to structure, where the dialog lead is listed
-  assert.match(s2, new RegExp(`- ${dlg} \\[send fix\\] `));
-  const noFix = step(dir, { findings: [{ lead: dlg }] });
-  assert.match(noFix.text, new RegExp(`lead ${dlg} has no default fix: add "fix"`));
-  assert.match(step(dir, { findings: [{ lead: dlg, fix: "Rebuild the modal on the dialog element with showModal()" }] }).text, /Recorded: F1 other at B1/);
+  const auto = by("modern-autoplay");
+  const s2 = step(dir, { findings: [] }).text; // to structure, where the legacy-pattern leads are listed
+  assert.match(s2, new RegExp(`- ${dlg} \\[Minor by default\\] at B1: "Submit": a modal built from divs, a legacy pattern`));
+  assert.match(s2, new RegExp(`- ${auto} \\[Minor by default; send fix\\] at B4`));
+  const noFix = step(dir, { done: false, findings: [{ lead: auto }] });
+  assert.match(noFix.text, new RegExp(`lead ${auto} has no default fix: add "fix"`));
+  const dl = step(dir, { findings: [{ lead: dlg }, { lead: auto, fix: "Stop the carousel until the user presses its next button" }] }).text;
+  assert.match(dl, /Recorded for step 2: structure: F1 other at B1, Minor; F2 other at B4/);
+  assert.match(ledger(dir).find((f) => f.id === "F1").fix, /Replace it with the platform feature guide dialog describes/);
   for (let i = 0; i < 3; i++) step(dir, { findings: [] }); // to accessibility
   const a = step(dir, { findings: [{ lead: tg }] });
   assert.equal(a.ok, true, a.text);
-  assert.match(a.text, /Recorded: F2 accessibility\.target-size at B2/);
-  const d = step(dir, { findings: [{ lead: pal }] });
+  assert.match(a.text, /Recorded for step 6: accessibility: F3 accessibility\.target-size at B2, Minor/);
+  const d = step(dir, { findings: [{ lead: pal }] }); // distinctiveness
   assert.equal(d.ok, true, d.text);
-  assert.match(d.text, /Recorded: F3 other at page colours/);
-  assert.deepEqual(loadReview(dir).state.leads.filter((l) => [tg, dlg, pal].includes(l.id)).map((l) => l.done), ["confirmed", "confirmed", "confirmed"]);
+  assert.match(d.text, /Recorded for step 7: distinctiveness: F4 other at page colours, Major/);
+  assert.deepEqual(loadReview(dir).state.leads.filter((l) => [tg, dlg, auto, pal].includes(l.id)).map((l) => l.done), ["confirmed", "confirmed", "confirmed", "confirmed"]);
 });
 
 test("step: two checks on one element stay two findings with their own text; ids are not reused after a dispute", () => {
@@ -443,7 +461,7 @@ test("step: two checks on one element stay two findings with their own text; ids
   const r = step(dir, { findings: [
     { check: "content.vague-label", where: "T2", problem: "The message mixes Title Case and sentence case in one line", fix: "Change it to \"Something went wrong\" in sentence case", impact: "Polish" },
     { check: "content.error-cause", where: "T2", problem: "The error gives no cause and no next step", fix: "Change it to \"Tides did not load. Check your connection and try again.\"", impact: "Major" },
-  ] });
+  ], done: false });
   assert.match(r.text, /F1 content\.vague-label at T2.*F2 content\.error-cause at T2/);
   const [f1, f2] = ledger(dir).filter((f) => f.origin === "judged");
   assert.match(f1.fix, /sentence case/); assert.match(f2.fix, /Tides did not load/);
@@ -463,14 +481,14 @@ test("refs: a measured finding takes a ref only from its own page", () => {
   assert.deepEqual(contrast.map((f) => [f.page, f.where]), [["http://127.0.0.1:9/app.html", "#err"], ["http://127.0.0.1:9/two.html", "P2:T2"]]);
 });
 
-test("confine: a server started in / allows the home folder and temp, not the whole disk, and says what to do", () => {
+test("confine: a server started in / allows only temp, never the home folder, and says what to do", () => {
   const here = process.cwd();
   process.chdir("/");
   try {
-    assert.ok(confine(join(homedir(), "project", "review"), "out"));
     assert.ok(confine(join(tmpdir(), "r"), "out"));
-    assert.throws(() => confine("/etc/loupe", "out"), /out must be inside your home folder .*start the server in the project folder/);
-    assert.throws(() => confine("/etc", "source", { tmpOk: false }), /source must be inside your home folder/);
+    assert.throws(() => confine(join(homedir(), ".ssh", "id_rsa"), "storage_state", { tmpOk: false }), /no project folder\. Start it in the project folder/);
+    assert.throws(() => confine(join(homedir(), "project"), "source"), /no project folder/);
+    assert.throws(() => confine("/etc/loupe", "out"), /no project folder/);
   } finally { process.chdir(here); }
 });
 
@@ -532,9 +550,156 @@ test("cli: a findings file holding one finding object records it, as MCP does; \
   writeFileSync(f, JSON.stringify({ check: "purpose.core-object", where: "T1", problem: "The heading names tides but no station is listed below it", fix: "Add the station list under the heading, nearest first", impact: "Major" }));
   const r = await cli("review", "step", dir, "--findings", f);
   assert.equal(r.code, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /Recorded: F1 purpose\.core-object at T1/);
+  assert.match(r.stdout, /Recorded for step 1: purpose: F1 purpose\.core-object at T1/);
   writeFileSync(f, "no finding");
   const n = await cli("review", "step", dir, "--findings", f);
   assert.equal(n.code, 0, n.stdout);
   assert.match(n.stdout, /Step 3 of 8: visual/);
+});
+
+test("numbers: a value measured on any element, a CSS value and a range of measured values pass; a wrong one is refused twice with its reason, then shown in Unverified until resent", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 5; i++) step(dir, { findings: [] }); // to accessibility
+  const ok = step(dir, { done: false, findings: [
+    { check: "accessibility.contrast", where: "T2", problem: "The error text is 2.85:1 while the heading beside it is 18.88:1, so the error reads as the quieter line", fix: "Darken the error text to #6b6b6b", impact: "Major" },
+    { check: "other", where: "T2", problem: "The error box is fixed by `width: 600px` and font-size:9px in the stylesheet, so it cannot wrap at 14px to 32px text sizes", fix: "Set max-width: 100% on the error box", impact: "Minor" },
+  ] });
+  assert.equal(ok.ok, true, ok.text);
+  const bad = { check: "accessibility.contrast", where: "T2", problem: "The error text is only 7:1 against the page", fix: "Darken the error text to #6b6b6b", impact: "Major" };
+  const r1 = step(dir, { findings: [bad] });
+  assert.match(r1.text, /no element in the evidence measures 7:1/);
+  const r2 = step(dir, { findings: [bad] });
+  assert.match(r2.text, /second try, moved to Unverified with these reasons\):\n- finding 1 .*no element in the evidence measures 7:1/);
+  const md = report(dir).text;
+  assert.match(md, /accessibility: not recorded after two tries \(accessibility\.contrast at T2\): "The error text is only 7:1.*" Reason: no element in the evidence measures 7:1/);
+  // The same check and element recorded later (the red team may cite any check) clears the entry.
+  step(dir, { findings: [] }); // to the red team
+  step(dir, { findings: [{ check: "accessibility.contrast", where: "T2", problem: "The error text is too faint to read", fix: "Darken the error text to #6b6b6b", impact: "Major" }] });
+  assert.doesNotMatch(report(dir).text, /not recorded after two tries/);
+});
+
+test("steps: a finding for another step's check is refused with the step named; a removal is a copy fix; leads named by a refusal are printed", () => {
+  const ev = evidence();
+  ev.pages[0].findings.push({ rule: "target-goal", sc: "Apple 44 pt", severity: "warn", selector: "ul > li:nth-of-type(1) > button", detail: "20x20 button, under the 44 px touch goal" });
+  const { dir } = fresh(ev);
+  for (let i = 0; i < 4; i++) step(dir, { findings: [] }); // to content
+  const wrong = step(dir, { done: false, findings: [{ check: "accessibility.name", where: "B4", problem: "The link has a vague name for screen readers", fix: "Rename the link to \"Send feedback\"" }] });
+  assert.match(wrong.text, /^Recorded for step 5: content: nothing new\./);
+  assert.match(wrong.text, /this is step 5: content; this finding cites a accessibility check \(accessibility\.name\)\. Send it in the accessibility step/);
+  const rm = step(dir, { done: false, findings: [{ check: "content.vague-label", where: "B4", problem: "The link repeats Submit, the form button's label, for a different action", fix: "Remove the word Submit from the link" }] });
+  assert.match(rm.text, /F1 content\.vague-label at B4/);
+  step(dir, { findings: [] }); // to accessibility
+  const guard = step(dir, { findings: [{ check: "accessibility.target-size", where: "B2", problem: "The list button is too small to hit", fix: "Grow it to 44 px with padding" }] });
+  assert.match(guard.text, /passes WCAG 2\.5\.8\. Its hint L2 covers this element; send \{"lead": "L2"\}[\s\S]*- L2 at B2: This control is 20x20 px/);
+});
+
+test("leads: defaults per kind, no lead id or stress string in the report, merge and keep-apart are said", () => {
+  const ev = evidence();
+  ev.pages[0].findings.push({ rule: "pseudo-clipped", sc: "i18n", severity: "warn", selector: "#save", detail: "text clipped (x)", text: "[Śüƀɱîţ ~~~]" },
+    { rule: "modern-viewport-zoom", sc: "1.4.4", severity: "warn", selector: "(page)", detail: "viewport meta blocks zoom (replacement: guide viewport)" });
+  const { dir, state } = fresh(ev);
+  const ps = state.leads.find((l) => l.rule === "pseudo-clipped"), vz = state.leads.find((l) => l.rule === "modern-viewport-zoom");
+  assert.equal(ps.impact, "Minor"); assert.equal(ps.problem, '"Submit" gets clipped sideways when its text is about 40% longer (pseudo-localization)');
+  assert.equal(vz.check, undefined); assert.equal(vz.impact, "Major"); assert.doesNotMatch(vz.problem, /replacement:/);
+  for (let i = 0; i < 2; i++) step(dir, { findings: [] }); // to visual
+  const v = step(dir, { findings: [{ lead: ps.id, impact: "Polish", problem: "The Submit label clips when translated text runs longer" }] });
+  assert.match(v.text, /F1 other at B1, Polish/);
+  const r = step(dir, { findings: [{ check: "interaction.focus-visible", where: "B1", problem: "Submit shows no focus change when tabbed to", fix: "Add a 2 px :focus-visible outline", impact: "Major" }] });
+  assert.match(r.text, /F2 interaction\.focus-visible at B1, Major \(same element as F1, different check: kept apart\)/);
+  for (let i = 0; i < 3; i++) step(dir, { findings: [] }); // to the red team
+  const asked = step(dir, { findings: [] });
+  assert.match(asked.text, /Not finished: the red-team step ends with "summary" and "distinctiveness"/);
+  step(dir, { findings: [] });
+  const md = report(dir).text;
+  assert.doesNotMatch(md, /\bL\d+\b|Śüƀ|replacement:/);
+  assert.match(md, /Engine hint neither confirmed nor rejected \(at B1\): "Submit" shows no visible change/);
+  assert.match(md, /No verdict given\./); assert.match(md, /No rework proposed\./); assert.doesNotMatch(md, /No rework warranted/);
+  assert.match(md, /Vision off: 2 checks/);
+});
+
+test("trust and coverage: a fee finding is listed under Trust; the all-clear needs structure and content answered; Unverified never says nothing is left while Coverage has gaps", () => {
+  const { dir } = fresh();
+  step(dir, { findings: [] }); // purpose
+  step(dir, { skip: "no time" }); // structure skipped
+  step(dir, { findings: [] }); step(dir, { findings: [] }); // visual, interaction
+  step(dir, { findings: [{ check: "content.vague-label", where: "B1", problem: "Submit hides the booking fee that is added on the next screen", fix: "Change the label to \"Pay $12 with the $2 fee\"" }] });
+  const md = report(dir).text;
+  assert.match(md, /## Trust\n\n- F1: Submit hides the booking fee/);
+  const b = fresh(); toEnd(b.dir);
+  const md2 = report(b.dir).text;
+  assert.match(md2, /No trust check was failed in what was seen\./);
+  const c = fresh(); step(c.dir, { findings: [] }); step(c.dir, { skip: "no time" }); for (let i = 0; i < 6; i++) step(c.dir, { findings: [], summary: "s", distinctiveness: "authored: x" });
+  assert.match(report(c.dir).text, /Not judged: the structure or content step/);
+  assert.doesNotMatch(md2, /Nothing left unverified/);
+  assert.doesNotMatch(md2, /shared component/);
+});
+
+test("contrast: light text on a darker panel gets a darker background; pixel rows on one panel are one finding", () => {
+  const c = fixColor("#ffffff", "#8b8bf5", 4.5);
+  assert.equal(c.part, "background"); assert.ok(c.ratio >= 4.5);
+  const ev = evidence();
+  ev.pages[0].findings.push(
+    { rule: "contrast", sc: "1.4.3", severity: "fail", selector: "main > h1", detail: "2.52:1 #ffffff on #8b8bf5, 32px large, needs 3:1 (measured from pixels)", text: "Your tides" },
+    { rule: "contrast", sc: "1.4.3", severity: "fail", selector: "footer > a", detail: "3.02:1 #ffffff on #7f86f0, 14px, needs 4.5:1 (measured from pixels)", text: "Submit feedback" });
+  const { state } = fresh(ev);
+  const panel = state.ledger.find((m) => m.count === 2 && m.rule === "contrast");
+  assert.ok(panel, JSON.stringify(state.ledger.map((m) => m.problem)));
+  assert.match(panel.problem, /2 text elements on one background \("Your tides", "Submit feedback"\) measure 2\.52:1 to 3\.02:1/);
+  assert.match(panel.fix, /^Darken the background behind the text to #[0-9a-f]{6}/);
+});
+
+test("blocker: kept on a measured element or a source path:line for a WCAG check, else lowered with the evidence it needs", () => {
+  const src = fileURLToPath(new URL("./fixtures/", import.meta.url));
+  const ev = evidence(); ev.source = { dir: src, files: ["legacy-web.html"] };
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  create(dir, ev, { ran, input: { ...input, source: src } });
+  for (let i = 0; i < 5; i++) step(dir, { findings: [] }); // to accessibility
+  const r = step(dir, { done: false, findings: [
+    { check: "accessibility.name", where: "B4", problem: "The footer link's name does not say where it goes", fix: "Add aria-label=\"Send feedback about tides\"", impact: "Blocker" },
+    { check: "accessibility.name", where: "B1", problem: "The Submit button's accessible name is the icon file name", evidence: "legacy-web.html:3", fix: "Add aria-label=\"Save tide alert\"", impact: "Blocker" },
+  ] });
+  assert.match(r.text, /F1 accessibility\.name at B4, Major \(lowered from Blocker to Major: a Blocker needs a measured failure on this element .*or evidence with a path:line in the source folder/);
+  assert.match(r.text, /F2 accessibility\.name at B1, Blocker/);
+});
+
+test("reworks: the reviewer's \"No rework warranted\" is reported with its reason; nothing sent reads \"No rework proposed\"", () => {
+  const { dir } = fresh();
+  for (let i = 0; i < 7; i++) step(dir, { findings: [] });
+  const r = step(dir, { findings: [], summary: "s", distinctiveness: "authored: x", reworks: ["No rework warranted: the findings are local fixes"] });
+  assert.match(r.text, /no rework warranted/);
+  assert.match(report(dir).text, /^No rework warranted: the findings are local fixes$/m);
+});
+
+test("budget: a whole review over MCP (start, eight steps, report message) fits a 32k-context model", () => {
+  // A long page and many leads: every packet is at its cap. 22k tokens (characters / 4) leaves about 10k
+  // for the model's own calls and the client's prompt.
+  const ev = evidence();
+  ev.pages[0].outline.items = Array.from({ length: 3000 }, (_, i) => ({ ref: `T${i + 10}`, kind: i % 5 ? "text" : "button", text: `A long line of page copy number ${i} `.repeat(3), selector: `p:nth-of-type(${i})` }));
+  for (let i = 0; i < 40; i++) ev.pages[0].findings.push({ rule: "focus-visible", sc: "2.4.7", severity: "warn", selector: `p:nth-of-type(${i * 7})`, detail: `no visible style change on focus ${i}` });
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  const texts = [create(dir, ev, { ran, input, door: "mcp" }).text];
+  for (let i = 0; i < 8; i++) texts.push(step(dir, i === 7 ? { findings: [], summary: "s", distinctiveness: "authored: x" } : { findings: [] }, "mcp").text);
+  texts.push(reportMessage(report(dir, "mcp")));
+  const tokens = Math.round(texts.join("").length / 4);
+  assert.ok(tokens <= 22000, `${tokens} tokens: ${texts.map((x) => Math.round(x.length / 4)).join(", ")}`);
+  // No element's line is shown twice in one review.
+  const refLines = texts.join("\n").split("\n").filter((l) => /^T\d+ (text|button) "A long line/.test(l));
+  assert.equal(new Set(refLines).size, refLines.length);
+});
+
+test("small-model habits: red-team fields sent early wait for step 8; a goal hint sent as Blocker says why it is lowered; a measured failure re-sent merges", () => {
+  const ev = evidence();
+  ev.pages[0].findings.push({ rule: "target-goal", sc: "Apple 44 pt", severity: "warn", selector: "ul > li:nth-of-type(1) > button", detail: "20x20 button, under the 44 px touch goal" });
+  const { dir } = fresh(ev);
+  const p = step(dir, { findings: [], distinctiveness: "default-assembled", summary: "Early verdict." });
+  assert.match(p.text, /^Recorded for step 1: purpose: no finding\./);
+  assert.doesNotMatch(p.text, /distinctiveness: default/);
+  for (let i = 0; i < 4; i++) step(dir, { findings: [] }); // to accessibility
+  const a = step(dir, { findings: [{ lead: "L2", impact: "Blocker" }, { check: "accessibility.name", where: "B3", problem: "The second list button has no accessible name", fix: "Add aria-label=\"Delete spot\"", impact: "Blocker" }] });
+  assert.match(a.text, /F1 accessibility\.target-size at B2, Major \(lowered from Blocker to Major: hint L2 is a goal or a pattern, not a measured WCAG failure\)/);
+  assert.match(a.text, /1 duplicate of M2 not added/);
+  step(dir, { findings: [] }); // distinctiveness
+  const rt = step(dir, { findings: [] }); // the early summary and verdict are used: no second ask
+  assert.match(rt.text, /All 8 steps are done/);
+  assert.equal(loadReview(dir).state.redteam.distinctiveness.verdict, "default-assembled");
 });

@@ -119,8 +119,11 @@ test("defaults: the same glow on a light page and a plain heading are not flagge
 });
 
 test("defaults: Tailwind v3 and v4 ramps", async () => {
-  assert.match(tells(await measure("ramp-v3")), /slate \(v3\) ramp/);
-  assert.match(tells(await measure("ramp-v4")), /gray \(v4\) ramp/);
+  // One tell per family; the evidence names the version (sloppy-app matched v3 and v4 gray as two tells).
+  const v3 = await measure("ramp-v3"), v4 = await measure("ramp-v4");
+  assert.match(tells(v3), /Tailwind default slate ramp/); assert.match(JSON.stringify(v3.defaults), /v3 \d00/);
+  assert.match(tells(v4), /Tailwind default gray ramp/); assert.match(JSON.stringify(v4.defaults), /v4 \d00/);
+  for (const m of [v3, v4]) assert.equal(m.defaults.filter((d) => /ramp/.test(d.tell)).length, 1);
   assert.doesNotMatch(tells(await measure("contrast")), /ramp/);
 });
 
