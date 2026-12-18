@@ -79,7 +79,7 @@ test("quoted eval numbers match their source files", () => {
   // ACT: the share caught and the false-alarm rate in the README match the totals.
   assert.equal(Math.round((100 * act.caught) / act.failed), 91);
   assert.equal(Math.round((100 * act.falseAlarms) / act.notFailed), 6);
-  assert.match(readme, /78% caught, 6% false alarms/);
+  assert.match(readme, /91% caught, 6% false alarms/);
 });
 
 test("the lead sentence stays short, and the counts it leans on match their sources", () => {
