@@ -711,8 +711,8 @@ test("detail: the CLI gets full packets, MCP compact; full accessibility lists r
   ev.pages[0].measure[0].contrast.push({ selector: "#q", text: "Search", what: "placeholder", fg: "#aaaaaa", bg: "#ffffff", ratio: 2.32, size: 14, large: false, status: "fail", disabled: false });
   const full = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   assert.equal(create(full, ev, { ran, input, door: "cli" }).state.detail, "full");
-  for (let i = 0; i < 4; i++) step(full, { findings: [] }, "cli");
-  const a = step(full, { findings: [] }, "cli").text; // the accessibility packet
+  for (let i = 0; i < 4; i++) step(full, { findings: [], clear: [] }, "cli");
+  const a = step(full, { findings: [], clear: [] }, "cli").text; // the accessibility packet
   assert.match(a, /Step 6 of 8: accessibility/);
   assert.match(a, /T1 contrast of its text: 18\.88:1/); assert.match(a, /B2 target 20x20 px, under 24 px but passes WCAG 2\.5\.8 by spacing/);
   assert.match(a, /contrast of its placeholder text: 2\.32:1.*FAIL/);
@@ -805,7 +805,7 @@ test("resend: a finding still refused says so on its own line; leads are numbere
 test("red team: assumptions, directions checked by the palette engine, landscape and skips are reported", () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, evidence(), { ran, input, detail: "full" });
-  for (let i = 0; i < 7; i++) step(dir, { findings: [] });
+  for (let i = 0; i < 7; i++) step(dir, { findings: [], clear: [] });
   const harbour = { name: "Harbour", idea: "Tide charts printed on harbour notice boards, navy ink on weathered paper", roles: {
     base: { light: "#f4f6f8", dark: "#0b1620" }, surface: { light: "#ffffff", dark: "#13212d" }, text: { light: "#0b1620", dark: "#e8eef2" }, accent: { light: "#a3126a", dark: "#ff7ac0" },
     onAccent: { light: "#ffffff", dark: "#0b1620" }, focus: { light: "#0b1620", dark: "#ffd166" }, selected: { light: "#4b6a82", dark: "#6f93ad" }, error: { light: "#b3261e", dark: "#ff9a8f" }, disabled: { light: "#5b6b73", dark: "#8fa1a8" } },
@@ -832,11 +832,11 @@ test("type verdict: the rendered face per role and type-eval's lines reach the v
     eval: { families: [{ family: "Inter", loaded: false, xHeightRatio: 0.71, figures: { tabularByDefault: false, tabularAvailable: false }, confusables: { 14: { "Il1": { d: 0, px: 0 } } } }] } };
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, ev, { ran, input, door: "cli" });
-  step(dir, { findings: [] }, "cli");
-  const v = step(dir, { findings: [] }, "cli").text;
+  step(dir, { findings: [], clear: [] }, "cli");
+  const v = step(dir, { findings: [], clear: [] }, "cli").text;
   assert.match(v, /Step 3 of 8: visual[\s\S]*text \(16px\): asks for Inter, sans-serif; rendered with Helvetica/);
   assert.match(v, /Inter: did not load, so its fallback rendered/);
-  for (let i = 0; i < 4; i++) step(dir, { findings: [] }, "cli");
+  for (let i = 0; i < 4; i++) step(dir, { findings: [], clear: [] }, "cli");
   step(dir, { findings: [], summary: "s", distinctiveness: "authored: x" }, "cli");
   assert.match(report(dir).text, /What rendered:[\s\S]*rendered with Helvetica/);
 });
@@ -844,7 +844,7 @@ test("type verdict: the rendered face per role and type-eval's lines reach the v
 test("red team: directions refused twice are left out and the step moves on; with compact packets at once", () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
   create(dir, evidence(), { ran, input, detail: "full" });
-  for (let i = 0; i < 7; i++) step(dir, { findings: [] });
+  for (let i = 0; i < 7; i++) step(dir, { findings: [], clear: [] });
   const bad = { name: "Vague", idea: "Use the brand green consistently across the page" };
   const a = step(dir, { findings: [], summary: "Generic.", distinctiveness: "default-assembled: stock look", directions: [bad], landscape_skipped: "no web access" }).text;
   assert.match(a, /direction "Vague"/); assert.equal(loadReview(dir).state.cursor, 7);
@@ -1032,4 +1032,139 @@ test("start saves the page's same-origin scripts, not other sites' ones", { time
   const ev = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
   assert.deepEqual(ev.pages[0].html, ["html/p1-served.html", "html/p1-dom.html", "html/p1-script-1.js"]);
   assert.match(readFileSync(join(r.dir, "html", "p1-script-1.js"), "utf8"), /^\/\/ http:\/\/127\.0\.0\.1:\d+\/app\.js\ndocument\.querySelector/);
+});
+
+test("start does not follow a redirect when it saves a page's script", { timeout: 120000 }, async (t) => {
+  const http = await import("node:http");
+  let away = 0;
+  const other = http.createServer((req, res) => { away++; res.setHeader("content-type", "text/javascript"); res.end("const fromOtherHost = 1;"); });
+  await new Promise((r) => other.listen(0, "127.0.0.1", r));
+  const srv = http.createServer((req, res) => {
+    if (req.url === "/app.js") { res.statusCode = 302; res.setHeader("location", `http://127.0.0.1:${other.address().port}/lib.js`); return res.end(); }
+    res.setHeader("content-type", "text/html");
+    // type text/plain: the browser does not fetch it, so only the engine's own fetch could reach the other server.
+    res.end(`<!doctype html><title>S</title><main><h1>Tides today</h1></main><script type="text/plain" src="/app.js"></script>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => { for (const s of [srv, other]) { s.closeAllConnections(); s.close(); } });
+  const r = await start({ urls: [`http://127.0.0.1:${srv.address().port}/`], states: false, out: join(mkdtempSync(join(tmpdir(), "loupe-review-test-")), "rv") });
+  const ev = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8"));
+  assert.deepEqual(ev.pages[0].html, ["html/p1-served.html", "html/p1-dom.html"]);
+  assert.equal(away, 0);
+});
+
+test("page strings: escape sequences and control characters never reach a packet or page_source", async () => {
+  const { pageSource } = await import("../lib/review.mjs");
+  const ev = evidence();
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  mkdirSync(join(dir, "html"));
+  writeFileSync(join(dir, "html", "p1-served.html"), "<main><h1>Tides</h1><div role=status>\x1b[31mSaved\x1b[0m\x07 now\u202e</div></main>\n");
+  ev.pages[0].html = ["html/p1-served.html"];
+  ev.pages[0].title = "\x1b]0;owned\x07Tide \x1b[1mtable";
+  const { text } = create(dir, ev, { ran, input });
+  const src = pageSource(dir).text;
+  for (const t of [text, src]) assert.doesNotMatch(t, /[\x00-\x08\x0b-\x1f\x7f\u202e]/);
+  assert.match(src, /<div role=status>Saved now/);
+});
+
+test("report: a Measured table per WCAG criterion under Coverage, none for a folder without runner output; --sarif holds measured and judged findings", async () => {
+  const { main } = await import("../lib/cli-review.mjs");
+  const { dir } = fresh();
+  step(dir, { findings: [{ check: "purpose.core-object", where: "page", problem: "The page lists tides but never names the [station](http://evil) they are for", fix: "Add the station name under the heading", impact: "Major" }] });
+  toEnd(dir);
+  const sarif = join(dir, "out.sarif"), write = process.stdout.write;
+  process.stdout.write = (s, cb) => { cb?.(); return true; };
+  let code;
+  try { code = await main(["review", "report", dir, "--sarif", sarif]); } finally { process.stdout.write = write; }
+  assert.equal(code, 0);
+  const md = readFileSync(join(dir, "report.md"), "utf8");
+  assert.match(md, /## Coverage[\s\S]*### Measured[\s\S]*\| Criterion \| Checked \| Failed \| Warned \| Not measurable \|\n\|---\|---\|---\|---\|---\|\n\| 1\.4\.3 \| 2 \| 1 \| 0 \| 0 \|/);
+  const res = JSON.parse(readFileSync(sarif, "utf8")).runs[0].results;
+  const ev = evidence();
+  assert.deepEqual(res.filter((r) => r.ruleId !== "purpose.core-object").map((r) => r.partialFingerprints["loupeFindingId/v1"]), ev.pages[0].findings.map((f) => f.id));
+  const judged = res.find((r) => r.ruleId === "purpose.core-object");
+  assert.equal(judged.level, "error");
+  assert.doesNotMatch(judged.message.text, /\]\(/);
+  // A review folder whose pages hold no runner output (a 3.0 folder, a source review) prints no table.
+  const old = evidence();
+  for (const p of old.pages) { delete p.measure; delete p.interact; delete p.stress; }
+  const o = fresh(old);
+  toEnd(o.dir);
+  assert.doesNotMatch(report(o.dir).text, /### Measured/);
+});
+
+test("verify: waits for the selector start waited for, and refuses to run signed out when start was signed in", { timeout: 120000 }, async (t) => {
+  const http = await import("node:http");
+  const { verify } = await import("../lib/review.mjs");
+  const srv = http.createServer((req, res) => {
+    res.setHeader("content-type", "text/html");
+    // The failing text exists only after a delay: measured too early, it would look fixed.
+    res.end(`<!doctype html><title>Tides</title><main><h1>Tide table</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.style.color = "#bbb"; p.textContent = "Low tide in the late afternoon"; document.querySelector("main").append(p); }, 1500)</script>`);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => { srv.closeAllConnections(); srv.close(); });
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-")), state = join(dir, "state.json");
+  writeFileSync(state, JSON.stringify({ cookies: [], origins: [] }));
+  const r = await start({ urls: [`http://127.0.0.1:${srv.address().port}/`], states: false, storageState: state, waitFor: "#late", out: join(dir, "rv") });
+  assert.equal(r.state.ledger.filter((f) => f.origin === "measured").length, 1);
+  assert.doesNotMatch(readFileSync(join(r.dir, "review.json"), "utf8"), /state\.json/);
+  await assert.rejects(verify(r.dir), /started signed in: pass --storage-state <file> again/);
+  const v = await verify(r.dir, { storageState: state });
+  assert.match(v.text, /Fixed \(0\):[\s\S]*Still present \(1\):/);
+});
+
+test("cli: review verify exits 2 when a page cannot be loaded, and verify.md says which", { timeout: 60000 }, async () => {
+  const { main } = await import("../lib/cli-review.mjs");
+  const { dir } = fresh(); // its page is http://127.0.0.1:9/app.html, where nothing answers
+  const write = process.stdout.write, errWrite = process.stderr.write;
+  process.stdout.write = process.stderr.write = (s, cb) => { cb?.(); return true; };
+  let code;
+  try { code = await main(["review", "verify", dir]); } finally { process.stdout.write = write; process.stderr.write = errWrite; }
+  assert.equal(code, 2);
+  assert.match(readFileSync(join(dir, "verify.md"), "utf8"), /Could not be measured again:\n- http:\\\/\\\/127\.0\.0\.1:9\/app\.html: /);
+});
+
+test("report: with no clear sent, silent checks are one count per step, not a list of ids", () => {
+  const { dir } = fresh();
+  toEnd(dir);
+  const md = report(dir).text;
+  assert.doesNotMatch(md, /^Not answered/m);
+  assert.match(md, /^clear was not sent, so loupe cannot tell checked from skipped: purpose 2, structure 3, visual 2, interaction 3, content 3, accessibility 2, distinctiveness 1, redteam 2\.$/m);
+});
+
+test("full packets: each driven control's handler from the saved source, and short scripts whole; compact gets neither", () => {
+  const ev = evidence();
+  const make = (door) => {
+    const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+    mkdirSync(join(dir, "html"));
+    writeFileSync(join(dir, "html", "p1-served.html"), `<main><button id="go">Go</button><button onclick="saveTide(1)">Save</button></main><script>\ndocument.getElementById('go').addEventListener('click', () => startTour({ step: 1 }));\n</script>`);
+    ev.pages[0].html = ["html/p1-served.html"];
+    ev.pages[0].states = { items: [
+      { kind: "after click", ref: "S1", control: { sel: "#go", name: "Go", role: "button", id: "go" }, shown: [], focus: { sel: "#go", name: "Go", role: "button" } },
+      { kind: "after click", ref: "S2", control: { sel: "main > button:nth-of-type(2)", name: "Save", role: "button", onclick: "saveTide(1)" }, shown: [], focus: "body" }] };
+    create(dir, ev, { ran, input, door });
+    let text = "";
+    for (let i = 0; i < 3; i++) text = step(dir, { findings: [], clear: [] }, door).text;
+    return text;
+  };
+  const full = make("cli");
+  assert.match(full, /^S1 "Go": "click: \(\) => startTour\(\{ step: 1 \}\)\);/m);
+  assert.match(full, /^S2 "Save": "saveTide\(1\)"$/m);
+  assert.match(full, /The page's own scripts, whole \(they are short\):\ndocument\.getElementById\('go'\)/);
+  const compact = make("mcp");
+  assert.doesNotMatch(compact, /Handler of each control|scripts, whole/);
+});
+
+test("full packets: an answer with no finding and no clear prints the step once more asking for one; compact moves on", () => {
+  const full = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  create(full, evidence(), { ran, input, door: "cli" });
+  const again = step(full, { findings: [] }, "cli").text;
+  assert.match(again, /^Not finished: an answer with no finding and no "clear" cannot tell/m);
+  assert.match(again, /The step again:\n\nStep 1 of 8: purpose/);
+  assert.equal(loadReview(full).state.cursor, 0);
+  assert.match(step(full, { findings: [] }, "cli").text, /Step 2 of 8: structure/); // once per step
+  assert.match(step(full, { findings: [], clear: ["structure.landmarks"] }, "cli").text, /Step 3 of 8: visual/);
+  const { dir } = fresh(); // compact
+  assert.doesNotMatch(step(dir, { findings: [] }).text, /Not finished/);
+  assert.equal(loadReview(dir).state.cursor, 1);
 });

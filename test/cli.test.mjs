@@ -84,6 +84,30 @@ test("cli: --sitemap reads an index one level deep, keeps the same origin, caps 
   assert.equal((await cli(`${base}/cli.html`, "--max-pages", "3")).code, 2);
 });
 
+test("cli: --sitemap skips a child sitemap that fails, and reads no more children once --max-pages pages are found", async (t) => {
+  const page = readFileSync(new URL("./fixtures/focus-clean.html", import.meta.url));
+  const xml = (tag, locs) => `<?xml version="1.0"?><${tag}>${locs.map((l) => `<${tag === "urlset" ? "url" : "sitemap"}><loc>${l}</loc></${tag === "urlset" ? "url" : "sitemap"}>`).join("")}</${tag}>`;
+  let origin;
+  const asked = [];
+  const srv = createServer((req, res) => {
+    asked.push(req.url);
+    if (req.url === "/sitemap.xml") return res.end(xml("sitemapindex", [`${origin}/broken.xml`, `${origin}/pages.xml`, `${origin}/more.xml`]));
+    if (req.url === "/broken.xml") { res.statusCode = 500; return res.end(); }
+    if (req.url === "/pages.xml") return res.end(xml("urlset", [`${origin}/a`, `${origin}/b`]));
+    if (req.url === "/more.xml") return res.end(xml("urlset", [`${origin}/c`]));
+    res.setHeader("content-type", "text/html"); res.end(page);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  origin = `http://127.0.0.1:${srv.address().port}`;
+  const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const r = await cli("--sitemap", `${origin}/sitemap.xml`, "--max-pages", "2", "--only", "measure", "--widths", "1440", "--json", join(dir, "out.json"));
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stderr, /sitemap http:\/\/127\.0\.0\.1:\d+\/broken\.xml skipped: HTTP 500/);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).pages), [`${origin}/a`, `${origin}/b`]);
+  assert.ok(!asked.includes("/more.xml"), asked.join(" "));
+});
+
 test("cli: --axe merges axe-core from the working directory, drops duplicates, keeps loupe ids", async (t) => {
   // A stand-in for axe-core with its shape: a module exposing `source`, which defines axe.run and axe.version.
   const proj = mkdtempSync(join(tmpdir(), "loupe-axe-")), out = mkdtempSync(join(tmpdir(), "loupe-cli-"));
@@ -134,6 +158,26 @@ test("axe: results from a tampered axe are checked before use; no link syntax re
   assert.deepEqual(f.map((x) => [x.rule, x.severity]), [["axe-ok-rule", "warn"], ["coverage", "warn"]]);
   assert.doesNotMatch(f.map((x) => mdEscape(x.detail)).join(" "), /\]\(|\n/);
   assert.doesNotMatch(JSON.stringify(toSarif({ "http://x/": { findings: f } }, "0")), /\]\(/);
+});
+
+test("axe: a finding keeps its id when a sibling is inserted before its element", async (t) => {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  // A stand-in for axe-core, as above: it reports each img with no alt by axe's positional selector.
+  const source = `window.axe = { version: "0.0.0-test", run: async () => ({ violations: [{ id: "image-alt", impact: "critical", tags: ["wcag2a", "wcag111"], help: "Images must have alt text",
+    nodes: [...document.querySelectorAll("img:not([alt])")].map((el) => ({ impact: "critical", target: ["main > " + el.tagName.toLowerCase() + ":nth-child(" + ([...el.parentElement.children].indexOf(el) + 1) + ")"] })) }], passes: [], incomplete: [], inapplicable: [] }) };`;
+  const ids = async (html) => {
+    await page.setContent(`<main>${html}</main>`);
+    const ev = (fn, arg) => page.evaluate(fn, arg);
+    return toFindings({ axe: await runAxe(ev, source, []) }).map((f) => [f.rule, f.selector, f.id]);
+  };
+  const img = `<img id="tide-chart" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" title="Moon phase">`;
+  const before = await ids(img), after = await ids(`<p>Inserted first</p>${img}`);
+  assert.equal(before.length, 2);
+  assert.notDeepEqual(before.map((f) => f[1]), after.map((f) => f[1])); // axe's selectors moved
+  assert.deepEqual(before.map((f) => f[2]), after.map((f) => f[2]));
 });
 
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
