@@ -1112,3 +1112,14 @@ test("verify: waits for the selector start waited for, and refuses to run signed
   const v = await verify(r.dir, { storageState: state });
   assert.match(v.text, /Fixed \(0\):[\s\S]*Still present \(1\):/);
 });
+
+test("cli: review verify exits 2 when a page cannot be loaded, and verify.md says which", { timeout: 60000 }, async () => {
+  const { main } = await import("../lib/cli-review.mjs");
+  const { dir } = fresh(); // its page is http://127.0.0.1:9/app.html, where nothing answers
+  const write = process.stdout.write, errWrite = process.stderr.write;
+  process.stdout.write = process.stderr.write = (s, cb) => { cb?.(); return true; };
+  let code;
+  try { code = await main(["review", "verify", dir]); } finally { process.stdout.write = write; process.stderr.write = errWrite; }
+  assert.equal(code, 2);
+  assert.match(readFileSync(join(dir, "verify.md"), "utf8"), /Could not be measured again:\n- http:\\\/\\\/127\.0\.0\.1:9\/app\.html: /);
+});
