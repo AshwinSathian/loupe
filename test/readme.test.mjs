@@ -64,8 +64,8 @@ test("quoted eval numbers match their source files", () => {
   assert.match(notes, /numbered 24 for loupe and 38 without it, inflated 40 and 52/);
   assert.match(readme, /\(24 against 38\) or inflated \(40 against 52\)/);
   const act = JSON.parse(read("evals/act/result.json")).totals;
-  assert.equal(`${act.caught} of ${act.failed}, ${act.falseAlarms} in ${act.notFailed}`, "45 of 58, 7 in 125");
-  assert.match(readme, /caught 45 of 58 failing cases, with 7 false alarms in 125/);
+  assert.equal(`${act.caught} of ${act.failed}, ${act.falseAlarms} in ${act.notFailed}`, "53 of 58, 7 in 125");
+  assert.match(readme, /caught 53 of 58 failing cases, with 7 false alarms in 125/);
   assert.equal(Object.keys(JSON.parse(read("evals/act/result.json")).rules).length, 11);
   const mut = JSON.parse(read("evals/mutation/result.json"));
   assert.equal(`${mut.defects.detected} of ${mut.defects.total}, ${mut.decoys.clean} of ${mut.decoys.total}`, "12 of 12, 8 of 8");
@@ -77,9 +77,9 @@ test("quoted eval numbers match their source files", () => {
   assert.match(readme, /in 2 of the 3 control pairs/);
   assert.match(readme, /in 2 of 3 pairs/);
   // ACT: the share caught and the false-alarm rate in the README match the totals.
-  assert.equal(Math.round((100 * act.caught) / act.failed), 78);
+  assert.equal(Math.round((100 * act.caught) / act.failed), 91);
   assert.equal(Math.round((100 * act.falseAlarms) / act.notFailed), 6);
-  assert.match(readme, /78% caught, 6% false alarms/);
+  assert.match(readme, /91% caught, 6% false alarms/);
 });
 
 test("the lead sentence stays short, and the counts it leans on match their sources", () => {
@@ -97,4 +97,14 @@ test("the README installs the Playwright version and major the package uses", ()
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   for (const [, v] of readme.matchAll(/(?<![\w/-])playwright@([\d.]+)/g)) assert.equal(v, pkg.dependencies.playwright);
   for (const [, v] of readme.matchAll(/loupe-review@(\d+)/g)) assert.equal(v, pkg.version.split(".")[0]);
+});
+
+// Every option `loupe --help` lists has a row in the README's CLI options table.
+test("the README's CLI options table lists every option in loupe --help", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const help = execFileSync(process.execPath, [root + "bin/loupe.mjs", "--help"]).toString();
+  const table = /<summary>CLI options<\/summary>([\s\S]*?)<\/details>/.exec(readme)[1];
+  const missing = [...new Set(help.match(/--[a-z][a-z-]+/g))].filter((o) => !table.includes(`\`${o}`) && !table.includes(` ${o}`));
+  assert.deepEqual(missing, []);
+  assert.match(table, /loupe scan/);
 });

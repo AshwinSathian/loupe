@@ -1,5 +1,42 @@
 # Changelog
 
+## 3.1.0 (18 December 2026)
+
+3.0 reviewed a page as it loaded. 3.1 also clicks it. It takes on jobs the README used to send to other tools, and it says per check what was and was not looked at. Nothing breaks: baselines, finding ids and the three review commands are unchanged.
+
+**Reviews**
+
+- **States are driven.** On a local address, `review start` opens a second browser window, clicks each control, submits each form empty and then with valid values, and records what appears: messages and how long they stay, dialogs, focus, what a failed request leaves behind. Only GET and HEAD leave that window; service workers are blocked and WebSockets closed. Delete and remove controls are clicked with every request held back. Sign out and payment controls are never clicked. It is off for other hosts and for signed-in sessions unless you pass `--states`, and it stops after 60 seconds. On the state fixture, where 3.0 found 0 of 10 planted defects, 3.1 found 7.5, 8 and 7.5. Sonnet with no loupe and its own browser found 9, 10 and 10.
+- **`clear` and `saw_images`.** A step's answer can list the checks that pass and say which screenshots the model opened. The report then lists the checks nobody answered, in place of counting silence as a pass.
+- **`loupe review verify <dir>`** measures the pages again after a fix and says which measured findings are gone, still there, or new.
+- **`loupe review source <dir>`** and the MCP tool `page_source` print the saved HTML and same-origin scripts in slices, so a finding can quote the handler behind a control.
+- **`view_image`** over MCP returns a screenshot to a model that can see.
+- **The MCP server picks the packet size from the client's name:** full for Claude Code, Cursor, Codex, Gemini CLI and other large-context clients, compact for the rest. `detail` still overrides it.
+- **The report groups findings with one cause** and has a Measured table: per WCAG criterion, how many elements were checked, failed, warned or could not be measured.
+
+**New commands**
+
+- **`loupe scan <dir>`** runs the source scanners alone, with no browser, in about a tenth of a second on the fixtures. Exit 1 on a Major finding.
+- **`loupe brief <words>`** and the MCP tool `brief` print the checks a thing must pass before it is built: `loupe brief modal dialog`.
+
+**The CLI**
+
+- **`--axe`** also runs axe-core, resolved from your project and never bundled, and merges its violations into the same findings and baseline. Duplicates of one element and criterion are dropped.
+- **`--sitemap <url>`** and `--max-pages` measure the pages a sitemap lists.
+- **`--sarif <file>`** writes SARIF 2.1.0 for GitHub code scanning; `review report --sarif` does the same for a review.
+- `--json` and the markdown summary carry the per-criterion ledger.
+
+**Measuring**
+
+- The W3C ACT cases caught go from 45 to 53 of 58, with the same 7 false alarms in 125. Image buttons, image-map areas, empty summaries and menu item checkboxes with no name are now reported.
+
+**Not better**
+
+- Reviews of one page still differ between runs. Five Sonnet runs agreed on 54% of distinct findings, against 59% on 3.0: no real change.
+- The state fixture was read while the driver was being fixed, so it is a development case. No blind round was run for 3.1.
+- A text-only model with a 32,000-token window still finishes (3 of 3 runs), with about 2,200 tokens to spare where 3.0 left about 8,000. `--no-states` gives the room back.
+- Not run: WebKit and Firefox for state driving, a real GitHub upload of the SARIF, gzipped sitemaps (not supported), Codex and Cursor.
+
 ## 3.0.0 (18 December 2026)
 
 A review is now a program that any agent can drive. In 2.x the skill was a long procedure the model had to read and remember: about 235,000 tokens of instructions for one web page. A small open-weight model did not get through it. In 3.0 loupe hands the model one short step at a time, checks each answer, and writes the report.

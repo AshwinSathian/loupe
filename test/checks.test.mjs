@@ -63,3 +63,24 @@ test("lookup palette: leads with the command and the palette file's shape", () =
   assert.match(r, /"roles": \{[\s\S]*"onAccent"/);
   assert.ok(r.length <= 6000);
 });
+
+test("brief: the checks for what is about to be built, as rule and how it breaks, capped", async () => {
+  const { brief } = await import("../lib/checks.mjs");
+  const b = brief("modal dialog", "web", REAL);
+  assert.match(b, /^Get these right while building modal dialog \(web\)\./);
+  assert.match(b, /^- Open dialogs and menus close with Esc\. Avoid: Esc does nothing .* \[interaction\.dialog-escape\]$/m);
+  assert.ok(brief("button", "web", REAL).length <= 6100);
+  assert.match(brief("zzqx", "web", REAL), /No check mentions "zzqx"/);
+  assert.match(brief("", "web", REAL), /Name what you are about to build/);
+});
+
+test("brief: what is being built brings in the checks anyone building it needs first, by id and first clause", async () => {
+  const { brief } = await import("../lib/checks.mjs");
+  const first8 = (q) => brief(q, "web", REAL).split("\n").slice(1, 9).map((l) => l.match(/\[([a-z]+\.[a-z0-9-]+)\]$/)?.[1]);
+  const signup = first8("signup form");
+  for (const id of ["content.visible-label", "content.error-identification", "accessibility.auth"]) assert.ok(signup.includes(id), `${id} not in ${signup}`);
+  const modal = first8("modal dialog");
+  assert.ok(modal.includes("interaction.dialog-escape"), modal.join(" "));
+  assert.ok(modal.includes("interaction.focus-after-action") || modal.includes("accessibility.trap"), modal.join(" "));
+  assert.equal(first8("signup form").filter(Boolean).length, 8);
+});

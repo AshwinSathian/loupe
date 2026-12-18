@@ -33,7 +33,7 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   const modern = await s.call("tools/list", { _meta: { "io.modelcontextprotocol/protocolVersion": "1900-01-01" } });
   assert.equal(modern.error.code, -32022);
   const list = await s.call("tools/list", {});
-  assert.deepEqual(list.result.tools.map((t) => t.name), ["review_start", "review_step", "review_report", "lookup", "check_palette"]);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ["review_start", "review_step", "review_report", "view_image", "page_source", "lookup", "brief", "check_palette"]);
   assert.doesNotMatch(JSON.stringify(list.result.tools), /\$ref|oneOf|anyOf|allOf/);
   for (const t of list.result.tools) assert.equal(typeof t.annotations.readOnlyHint, "boolean");
   assert.equal((await s.call("tools/call", { name: "nope", arguments: {} })).error.code, -32602);
@@ -64,6 +64,15 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   // The same measuring as the CLI: the glass panel's white text is settled from pixels.
   assert.match(text, /M\d Blocker: \d text elements on one background \(.*"Swell height".*\) measure [\d.]+:1 to [\d.]+:1, #ffffff on #/);
   assert.ok(text.length < 20000);
+  // view_image: a listed screenshot comes back as MCP image content; any other name is refused.
+  const img = await s.call("tools/call", { name: "view_image", arguments: { review: "latest", name: "p1-1440-light.png" } });
+  assert.equal(img.result.content[0].type, "image");
+  assert.equal(img.result.content[0].mimeType, "image/png");
+  assert.match(img.result.content[0].data, /^iVBORw0KGgo/);
+  const bad = await s.call("tools/call", { name: "view_image", arguments: { review: "latest", name: "../evidence.json" } });
+  assert.equal(bad.result.isError, true);
+  const src = await s.call("tools/call", { name: "page_source", arguments: { review: "latest", find: "toast" } });
+  assert.match(src.result.content[0].text, /<page-data>[\s\S]*toast\.classList\.add\('on'\)/);
 
   let r;
   for (let i = 0; i < 8; i++) {
@@ -123,6 +132,27 @@ test("mcp: \"latest\" is refused once two reviews were started; lookup follows t
   const wrong = await s.call("tools/call", { name: "review_report", arguments: { review: "loupe-review-nothing" } });
   assert.equal(wrong.result.isError, true);
   assert.match(wrong.result.content[0].text, /Reviews started in this session: .*review="latest"/);
+  s.p.stdin.end();
+  assert.equal(await s.exit, 0);
+});
+
+test("mcp: packet size follows the client's name unless detail is given, and the first packet says which and why", { timeout: 60000 }, async (t) => {
+  const { detailFor } = await import("../lib/mcp.mjs");
+  assert.deepEqual(["claude-code", "Cursor", "Visual Studio Code", "vscode-copilot", "t", "", null].map(detailFor), ["full", "full", "compact", "full", "compact", "compact", "compact"]);
+  const s = server();
+  t.after(() => s.p.kill());
+  await s.call("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "claude-code", version: "2" } });
+  const run = async (args) => {
+    const r = await s.call("tools/call", { name: "review_start", arguments: { source: "test/fixtures/review/rn-app", ...args } });
+    const text = r.result.content[0].text, dir = /Review folder: (.+)/.exec(text)[1];
+    return { text, detail: JSON.parse(readFileSync(`${dir}/review.json`, "utf8")).detail };
+  };
+  const auto = await run({});
+  assert.equal(auto.detail, "full");
+  assert.match(auto.text, /^Full packets, because the client is claude-code; pass detail: compact for a small context\.\nReview folder: /);
+  const asked = await run({ detail: "compact" });
+  assert.equal(asked.detail, "compact");
+  assert.match(asked.text, /^Review folder: /);
   s.p.stdin.end();
   assert.equal(await s.exit, 0);
 });

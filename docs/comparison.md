@@ -6,7 +6,7 @@ loupe is two things: a design review for coding agents, as a skill or an MCP ser
 
 ## Pick something else when
 
-- **You need a broad WCAG gate across many pages.** Use [axe-core](https://github.com/dequelabs/axe-core) (through `@axe-core/playwright`) or [Pa11y](https://github.com/pa11y/pa11y). axe-core's rule list has a hundred or so rules, about 65 of them mapped to WCAG A and AA criteria, and years of production use; its README says it "returns zero false positives (bugs notwithstanding)". loupe's engine covers 11 ACT rules. On the W3C's own ACT test cases for those rules it caught 45 of 58 failing cases and raised 7 false alarms in 125 passing ones.
+- **You want only axe-core's rules, inside tests you already have.** Use [axe-core](https://github.com/dequelabs/axe-core) (through `@axe-core/playwright`) or [Pa11y](https://github.com/pa11y/pa11y). axe-core's rule list has a hundred or so rules, about 65 of them mapped to WCAG A and AA criteria, and years of production use; its README says it "returns zero false positives (bugs notwithstanding)". loupe's own engine covers 11 ACT rules. On the W3C's own ACT test cases for those rules it caught 53 of 58 failing cases and raised 7 false alarms in 125 passing ones. From 3.1, `loupe-review --axe` also runs the axe-core in your project and merges its violations with loupe's, so one run and one baseline hold both; loupe does not bundle axe-core, and its false alarms remain its own.
 - **You want one score for accessibility, performance and SEO in the same run.** Use [Lighthouse](https://github.com/GoogleChrome/lighthouse). Its accessibility score is weighted from axe-core's audits.
 - **You want your agent steered while it builds.** Use [Impeccable](https://github.com/pbakaus/impeccable): 24 commands such as `polish`, `bolder` and `critique`, a live browser mode, a Chrome extension, support for 20 agents, and 62 deterministic rules that need no model. Its README says rules for low contrast and tiny text run on a rendered page when you scan a URL.
 - **You want your agent steered toward native platform features while it writes code.** Use Chrome's [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) skill: it searches and retrieves guides at the start of a task, and its `legacy-scan` command finds legacy patterns in a repo. loupe folds the same guides into its reviews (from 2.3.0), so a review flags what the guides replace and names the guide, but it does not run that skill's CLI or retrieve guides while you build.
@@ -21,6 +21,8 @@ loupe is two things: a design review for coding agents, as a skill or an MCP ser
 - **You want each finding's basis stated.** A finding says what it rests on: a WCAG criterion, a platform guideline's own strength, a research source, or taste. The governing source depends on the target, so a web app is judged by WCAG, web platform guidance and research, not by another platform's rules.
 - **Color is in question.** Palettes are checked in perceptual color spaces, in each state and appearance the review can drive, for color-vision deficiency and for what the colors mean, with common design folklore (color-wheel harmony schemes, "red buttons convert") left out.
 - **You want a review, not a list.** Findings carry an Impact (Blocker, Major, Minor, Polish) that needs evidence, a table says which checks were measured and which were judged, and "no rework warranted" is a normal answer.
+- **You want to know what happens after a click.** On a local page a review activates each kind of control and submits each form in a second browser with writes blocked, and records what appeared, for how long, whether it was announced, where focus went, and whether a dialog took focus and closes with Escape. I found no equivalent in the other tools' documentation.
+- **You want a check while the agent builds, without a second tool.** `loupe brief <what you are building>` lists the checks it must pass, and `loupe scan <dir>` checks source without a browser. Impeccable's commands steer more closely.
 - **You want CI baselines.** `loupe-review --baseline` reports new, fixed and still-present findings with ids that don't change when an element moves.
 
 ## Side by side
@@ -42,6 +44,7 @@ loupe is two things: a design review for coding agents, as a skill or an MCP ser
 - Reviews are written by a model, so they vary from run to run. Only the measuring (`loupe-review <url>`) is deterministic.
 - In loupe's blind test, judges preferred its reviews in 6 of 9 pairs, but it did not find more defects than the same models without it, and only Claude models were tested.
 - Measuring a web app needs the agent to have a shell or MCP, since loupe starts its own browser. Without either, measured checks are listed as unverified.
+- State driving is on by default only for `localhost` addresses, works within a time cap, and cannot reach a state that needs real data or several steps.
 - Native apps get a source scan and simulator screenshots, not live measurement.
 - It is new. It had no stars when this was written, against thousands for every tool above.
 

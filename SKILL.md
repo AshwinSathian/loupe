@@ -34,17 +34,17 @@ Use the first that works.
 3. **Only a browser tool that runs Playwright code** (such as `browser_run_code_unsafe`): run `measure-runner.js`, `interact-runner.js` and `stress-runner.js` through `scripts/run.js` (its first lines show the call), apply `references/checks/<step>.md` in the step order below, and write the report per "By hand" in `references/report-template.md`.
 4. **No tools.** Apply the checks files to what the user pasted or attached; measured checks go to Unverified.
 
-If you can open image files, add `--vision` (MCP: `vision: true`); a text-only model leaves it out and image checks go to Unverified. Below, `loupe` means whichever command started the review.
+Judge a packet's image checks only after opening its screenshots (MCP: `view_image`), then send `"saw_images": true`; else they go to Unverified. Below, `loupe` means whichever command started the review.
 
 ## The loop
 
-1. `loupe review start <url>` measures the page, records measured findings and prints step 1 of 8 (add `--compact` if your context is under about 100k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`. Each packet holds its checks, their evidence and the command for your answer.
-2. Test every check against the evidence, write the findings as JSON (`[]` when nothing breaks) and send them: `loupe review step <dir> --findings <file.json>`. A refused finding says what to change: fix it and resend. Read each packet whole. Confirm or reject each lead a packet lists; dispute a measured finding with a reason, never by leaving it out.
-3. When a check is unclear, and before proposing a fix, run `loupe lookup <check id, guide id or words>`.
-4. `loupe review report <dir>` writes `report.md` and prints its summary and findings table: show the user that text unchanged and give the full `report.md` path (a host that reads files may show it whole); an agent that drove states, opened screenshots or researched peers may add the parts `references/report-template.md` says are written by hand.
+1. `loupe review start <url>` measures the page, clicks its controls on localhost (`--states`, `--no-states`) and prints step 1 of 8 (`--compact` if your context is under 100k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`.
+2. Test every check against the evidence, write the findings as JSON (`[]` when nothing breaks; passing check ids in `"clear"`) and send them: `loupe review step <dir> --findings <file.json>`. A refused finding says what to change: fix it and resend. Read each packet whole. Confirm or reject each lead a packet lists; dispute a measured finding with a reason, never by leaving it out.
+3. When a check is unclear, and before proposing a fix, run `loupe lookup <check id, guide id or words>`. Before building UI, `loupe brief <words>` lists its checks.
+4. `loupe review report <dir>` writes `report.md` and prints its summary and findings table: show the user that text unchanged and give the full `report.md` path; an agent that drove states, opened screenshots or researched peers may add the parts `references/report-template.md` says are written by hand.
 5. Offer fixes (below).
 
-A strong agent does more in the same loop: opens the screenshots in `<dir>/shots/`, drives states the engine did not reach (menus, dialogs, form errors, empty, offline, signed in), compares screens, reads the source, researches the category (`references/augment/landscape.md`), and when the profile has no `direction`, writes two or three directions whose palettes pass `loupe palette <palette.json>`. Driving states, native, screenshot and design-system input: `references/workflow-intake.md`.
+A strong agent does more in the same loop: drives states the engine did not reach (empty, offline, signed in), compares screens, reads the source (page scripts: `loupe review source <dir>`, MCP `page_source`), researches the category (`references/augment/landscape.md`), and when the profile has no `direction`, writes two or three directions whose palettes pass `loupe palette <palette.json>`. Driving states, native, screenshot and design-system input: `references/workflow-intake.md`.
 
 ## Profile
 
@@ -56,7 +56,7 @@ For a whole app or a high-stakes review, run the eight steps again with a fresh 
 
 ## Fixing
 
-Edit only the findings the user picks, limited to what each names; leave unrelated work alone. Where removing something fixes the problem, remove it. Never copy a Modern Web Guidance sample into a fix. Then measure again, say what passes and what still fails, and name one guardrail per root cause the repo can already run (`loupe <url> --baseline <file>` in CI, a lint rule, a token). Do not commit unless asked.
+Edit only the findings the user picks, limited to what each names; leave unrelated work alone. Where removing something fixes the problem, remove it. Never copy a Modern Web Guidance sample into a fix. Then run `loupe review verify <dir>`, say what passes and what still fails, and name one guardrail per root cause the repo can already run (`loupe <url> --baseline <file>` in CI, a lint rule, a token). Do not commit unless asked.
 
 ## Side effects
 

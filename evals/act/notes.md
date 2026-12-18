@@ -30,7 +30,7 @@ False alarms: 4 keyboard traps that ACT's composite rule passes (3 where the pag
 
 ## Fourth run, loupe 3.0 engine (2026-12-18)
 
-`result.json`: caught 45 of 58; false alarms 7 of 125. No case caught in the third run is missed now.
+`result-fourth-run.json` (was `result.json`): caught 45 of 58; false alarms 7 of 125. No case caught in the third run is missed now.
 
 The engine changed in ways this eval was not written for: it evaluates in an isolated world, waits for the page to go quiet, checks contrast from screenshots where the DOM cannot decide, and walks more stops. `run.mjs` now calls `measurePage` from `lib/runner.mjs`, the same path the CLI takes, instead of the runners one by one.
 
@@ -41,3 +41,13 @@ False alarms gone: 3 afw4f7 rows. One was a run of symbols (text with no letter 
 During this run two new afw4f7 false alarms appeared and were fixed before the final run: aria-hidden white-on-white text (Inapplicable 3) and the group wrapper above. Text under `aria-hidden` is still measured, since WCAG 1.4.3 is about what is seen, but a fail there is now its own warning, `contrast-hidden`, because only a reader can tell decoration from a mistake. That is a judgement made with this case in view; it would also hide a real fail on aria-hidden text from a CLI gate.
 
 Still missed, unchanged: image buttons (3), empty summary elements (3), zoomed text clipped by overflow (5), one form field and one link. Still false alarms: the 4 keyboard traps and 2 focus-visible rows described above, and the "X" on a button named "Close" (afw4f7 Passed 7), a single letter the engine cannot tell from language text.
+
+## Fifth run, loupe 3.1 work (2026-12-18)
+
+`result.json`: caught 53 of 58; false alarms 7 of 125, the same 7 cases as the fourth run (now `result-fourth-run.json`). Run just before the change on the same machine: caught 45 of 58, false alarms 7 of 125. The file is from a second run of the eval after the two work branches were merged, by a different agent than the one that changed the engine; it gave the same totals.
+
+Newly caught (8): the 3 image buttons, the 3 empty summaries, the form field and the link. One cause: the browser fills in or hides an empty author name. Chromium names an `<input type=image>` with no alt "Submit"; an image-map `<area>` and a `<summary>` have no line of their own in the aria snapshot; `menuitemcheckbox` and `menuitemradio` were not in the walk's list of roles that need a name. The walk now names these elements from the sources accname gives them and reports an empty result.
+
+Still missed: zoomed text clipped by overflow (5). These need browser zoom, which halves the CSS viewport and scales every length, px text included. Playwright and CDP offer no page zoom; a narrower viewport changes layout but is emulation, not zoom, and `text200` scales only rem and em text. Left as it is.
+
+`npm run eval:mutation` before and after: defects detected 12 of 12, decoys clean 8 of 8.

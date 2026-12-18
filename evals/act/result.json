@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-17",
-  "commit": "97b36bd",
+  "date": "2026-12-18",
+  "commit": "cea11cf",
   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json",
   "cases": 183,
   "totals": {
     "failed": 58,
-    "caught": 45,
+    "caught": 53,
     "notFailed": 125,
     "falseAlarms": 7,
     "errors": 0
@@ -33,7 +33,7 @@
       "name": "Form field has non-empty accessible name",
       "engine": "name",
       "failed": 9,
-      "caught": 8,
+      "caught": 9,
       "notFailed": 13,
       "falseAlarms": 0,
       "errors": 0
@@ -42,7 +42,7 @@
       "name": "Image button has non-empty accessible name",
       "engine": "name",
       "failed": 3,
-      "caught": 0,
+      "caught": 3,
       "notFailed": 9,
       "falseAlarms": 0,
       "errors": 0
@@ -51,7 +51,7 @@
       "name": "Link has non-empty accessible name",
       "engine": "name",
       "failed": 11,
-      "caught": 10,
+      "caught": 11,
       "notFailed": 17,
       "falseAlarms": 0,
       "errors": 0
@@ -78,7 +78,7 @@
       "name": "Summary element has non-empty accessible name",
       "engine": "name",
       "failed": 3,
-      "caught": 0,
+      "caught": 3,
       "notFailed": 9,
       "falseAlarms": 0,
       "errors": 0
@@ -112,46 +112,6 @@
     }
   },
   "misses": [
-    {
-      "rule": "59796f",
-      "title": "Failed Example 1",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/59796f/04342a3834e0003f3057807937d617e432e83d33.html"
-    },
-    {
-      "rule": "59796f",
-      "title": "Failed Example 2",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/59796f/5c71cdabc04f9038e21d872e20a516cb429a7619.html"
-    },
-    {
-      "rule": "59796f",
-      "title": "Failed Example 3",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/59796f/0bbd55ba8e418361f99f717418206a37d57fd978.html"
-    },
-    {
-      "rule": "c487ae",
-      "title": "Failed Example 9",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/c487ae/c1570fd31970f22abcca6f32d75c1906058c1535.html"
-    },
-    {
-      "rule": "e086e5",
-      "title": "Failed Example 8",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/e086e5/bd816c3ef10b8982f18411e1623887d2444d7311.html"
-    },
-    {
-      "rule": "2t702h",
-      "title": "Failed Example 1",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2t702h/f0f5f9e727e46e257e5d6420a8ab11b760c75617.html"
-    },
-    {
-      "rule": "2t702h",
-      "title": "Failed Example 2",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2t702h/a7fd233a404e737baaee10e34c35e40bbe7f14bb.html"
-    },
-    {
-      "rule": "2t702h",
-      "title": "Failed Example 3",
-      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/2t702h/f76f484c92eec764dbd1ee3e5ee3421f230a56d7.html"
-    },
     {
       "rule": "59br37",
       "title": "Failed Example 1",

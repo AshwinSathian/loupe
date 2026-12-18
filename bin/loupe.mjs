@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { measurePage, watchNetwork } from "../lib/runner.mjs";
 import { createRequire } from "node:module";
-import { toFindings, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
+import { toFindings, toLedger, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const HELP = `loupe ${VERSION}: measure pages the way a loupe review does, without a model.
@@ -19,8 +19,10 @@ Usage: loupe [measure] <url>... [options]
   loupe review start <url>...   a design review, step by step, for any agent or model
   loupe mcp                     the same review as an MCP server on stdio
   loupe lookup <words>          the reference section for a check, a guide id or a topic
+  loupe brief <words>           the checks to get right before building something (modal dialog, signup form)
   loupe palette <file.json>     check a colour scheme: contrast, both appearances, default palettes
-  (loupe review --help lists the options of these four)
+  (loupe review --help lists the options of these)
+  loupe scan <dir> [--json]     scan source for legacy web and Swift patterns, no browser (loupe scan --help)
 
 Measuring options:
   --only <list>          measure,interact,stress (default: all three)
@@ -31,6 +33,11 @@ Measuring options:
   --timeout <ms>         navigation timeout (default 30000)
   --json <file>          write every finding and the raw summary as JSON
   --md <file>            write the markdown summary to a file (default: stdout)
+  --sitemap <url>        also measure the pages a sitemap lists (a sitemap index is read one level deep;
+                         same-origin URLs only)
+  --max-pages <n>        how many sitemap pages to measure (default 25); the rest are named as not measured
+  --axe                  also run axe-core from this project (npm i -D axe-core) and merge its violations
+  --sarif <file>         write SARIF 2.1.0 for code scanning (location: the page URL; selector in the message)
   --baseline <file>      compare with a baseline; report new, fixed and still-present findings
   --update-baseline      write the current findings to --baseline and exit 0
   --fail-on <level>      new (default with --baseline), any (default without), none
@@ -48,7 +55,8 @@ const die = (msg) => { process.stderr.write(`loupe: ${clean(msg)}\n`); process.e
 // Anything that escapes (a write that fails, a browser that dies) is exit 2, never 1 ("findings").
 process.on("uncaughtException", (e) => die(e && e.message || String(e)));
 process.on("unhandledRejection", (e) => die(e && e.message || String(e)));
-if (["review", "lookup", "palette", "mcp"].includes(process.argv[2])) process.exit(await (await import("../lib/cli-review.mjs")).main(process.argv.slice(2)));
+if (process.argv[2] === "scan") process.exit(await (await import("../lib/scan.mjs")).main(process.argv.slice(3)));
+if (["review", "lookup", "brief", "palette", "mcp"].includes(process.argv[2])) process.exit(await (await import("../lib/cli-review.mjs")).main(process.argv.slice(2)));
 let args;
 try {
   args = parseArgs({
@@ -56,7 +64,7 @@ try {
     options: {
       only: { type: "string" }, widths: { type: "string" }, browser: { type: "string", default: "chromium" },
       "storage-state": { type: "string" }, "wait-for": { type: "string" }, timeout: { type: "string", default: "30000" },
-      json: { type: "string" }, md: { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
+      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, sitemap: { type: "string" }, axe: { type: "boolean" }, "max-pages": { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
       "fail-on": { type: "string" }, "allow-file": { type: "boolean" }, "allow-error-status": { type: "boolean" },
       help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     },
@@ -66,7 +74,7 @@ const o = args.values;
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.version) { console.log(VERSION); process.exit(0); }
 const urls = args.positionals[0] === "measure" ? args.positionals.slice(1) : args.positionals;
-if (!urls.length) die("no URL given (loupe --help lists the options)");
+if (!urls.length && !o.sitemap) die("no URL given (loupe --help lists the options)");
 // A path to an existing file (relative, absolute, or C:\\...) becomes a file: URL.
 for (const [i, u] of urls.entries()) {
   if (!/^[a-z][a-z0-9+.-]+:\/\//i.test(u) && !/^(javascript|data|about|blob):/i.test(u) && existsSync(u)) {
@@ -93,8 +101,51 @@ if (widths && widths.some((w) => !Number.isInteger(w) || w < 200 || w > 4000)) d
 const timeout = Number(o.timeout);
 if (!Number.isInteger(timeout) || timeout <= 0) die(`--timeout must be a whole number of milliseconds: ${o.timeout}`);
 if (o["storage-state"] && !existsSync(o["storage-state"])) die(`--storage-state file not found: ${o["storage-state"]}`);
-for (const k of ["json", "md"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
-const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths };
+for (const k of ["json", "md", "sarif"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
+const maxPages = Number(o["max-pages"] ?? 25);
+if (!Number.isInteger(maxPages) || maxPages < 1) die(`--max-pages must be a whole number from 1: ${o["max-pages"]}`);
+if (o["max-pages"] && !o.sitemap) die("--max-pages needs --sitemap <url>");
+if (o.sitemap) {
+  let sm;
+  try { sm = new URL(o.sitemap); } catch { die(`--sitemap is not a URL: ${o.sitemap}`); }
+  if (!["http:", "https:"].includes(sm.protocol)) die(`--sitemap needs an http or https URL: ${o.sitemap}`);
+  // <loc> values, entities decoded. A sitemap index lists sitemaps: read those once, never deeper.
+  // A child sitemap that fails (soft) is a warning and is skipped; the top one is required.
+  const locs = async (u, soft = false) => {
+    const fail = (why) => { if (!soft) die(`cannot read sitemap ${u}: ${why}`); process.stderr.write(`loupe: sitemap ${clean(u)} skipped: ${clean(why)}\n`); return null; };
+    let res;
+    try { res = await fetch(u, { signal: AbortSignal.timeout(timeout) }); } catch (e) { return fail(e.cause?.message || e.message); }
+    if (!res.ok) return fail(`HTTP ${res.status}`);
+    const xml = await res.text();
+    const ent = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+    const list = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/loc>/g)].map((m) => m[1].trim().replace(/&(amp|lt|gt|quot|apos);/g, (_, k) => ent[k]));
+    return { index: /<sitemapindex[\s>]/.test(xml), list };
+  };
+  const top = await locs(sm.href);
+  const sameOrigin = (u) => { try { const x = new URL(u); return x.origin === sm.origin ? x.href : null; } catch { return null; } };
+  let other = 0;
+  const keep = (list) => list.map(sameOrigin).filter((u) => u || (other++, false));
+  let found = keep(top.list);
+  // Children are read only until --max-pages pages are found.
+  if (top.index) {
+    const all = new Set();
+    for (const s of found) { if (all.size >= maxPages) break; for (const u of keep((await locs(s, true))?.list || [])) if (!urls.includes(u)) all.add(u); }
+    found = [...all];
+  }
+  found = [...new Set(found)].filter((u) => !urls.includes(u));
+  if (!found.length && !urls.length) die(`no same-origin page URLs in sitemap ${o.sitemap}`);
+  if (other > 0) process.stderr.write(`loupe: sitemap: ${other} URL${other > 1 ? "s" : ""} on another origin left out\n`);
+  if (found.length > maxPages) process.stderr.write(`loupe: sitemap lists ${found.length} pages; measuring the first ${maxPages} (--max-pages). Not measured: ${clean(found.slice(maxPages, maxPages + 5).join(", "))}${found.length > maxPages + 5 ? ", ..." : ""}\n`);
+  urls.push(...found.slice(0, maxPages));
+}
+// axe-core comes from the project being checked (D1: never bundled), resolved from the working directory.
+let axe = null;
+if (o.axe) {
+  try { axe = createRequire(pathToFileURL(resolve("noop.js")).href)("axe-core"); }
+  catch { die("--axe needs axe-core in this project: run npm install --save-dev axe-core here, or leave out --axe"); }
+  if (typeof axe.source !== "string") die("--axe: the axe-core found here has no source text; install axe-core 4 or later");
+}
+const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths, ...(o.axe ? { axe: true } : {}) };
 // The baseline is read before any page loads, so a wrong one costs nothing. Version 2 (loupe 3) keys
 // findings differently from 2.x and records the scope it was made with.
 let base = null;
@@ -103,7 +154,7 @@ if (o.baseline && !o["update-baseline"]) {
   else {
     try { base = JSON.parse(readFileSync(o.baseline, "utf8")); } catch (e) { die(`cannot read baseline ${o.baseline}: ${e.message}`); }
     if (base.version !== 2) die(`baseline ${o.baseline} was written by loupe 2.x; finding ids changed in loupe 3, so re-create it with --update-baseline`);
-    const fmt = (x) => `--only ${x.only.join(",")}${x.widths ? ` --widths ${x.widths.join(",")}` : ""}`;
+    const fmt = (x) => `--only ${x.only.join(",")}${x.widths ? ` --widths ${x.widths.join(",")}` : ""}${x.axe ? " --axe" : ""}`;
     if (fmt(base) !== fmt(scope)) die(`baseline ${o.baseline} was made with ${fmt(base)}; run with the same options, or re-create it with --update-baseline`);
   }
 }
@@ -130,8 +181,9 @@ try {
       // A 404 or 500 page has few problems of its own and would pass: treat it as a load error instead.
       if (response && response.status() >= 400 && !o["allow-error-status"]) throw new Error(`the page answered HTTP ${response.status()} (use --allow-error-status to measure it anyway)`);
       if (o["wait-for"]) await page.waitForSelector(o["wait-for"], { timeout });
-      const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network });
-      pages[url] = { findings: toFindings(raw), raw };
+      const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network, axe: axe?.source });
+      const findings = toFindings(raw);
+      pages[url] = { findings, ledger: toLedger(raw, findings), raw };
     } catch (e) {
       loadError = true;
       pages[url] = { error: clean(e.message.split("\n")[0]) };
@@ -165,6 +217,8 @@ for (const [url, p] of Object.entries(pages)) {
   const counted = failOn === "none" ? [] : failOn === "new" ? (d ? d.new : p.findings).filter((f) => f.severity === "fail") : fails;
   failing += counted.length;
   lines.push(`${fails.length} fail, ${p.findings.length - fails.length} warn` + (d ? `; against the baseline: ${d.new.length} new, ${d.fixed.length} fixed, ${d.still.length} still present` : ""), "");
+  if (p.raw.axe) { const a = p.raw.axe, nodes = a.violations.flatMap((v) => v.nodes), dup = nodes.filter((n) => n.dup).length;
+    lines.push(`axe-core ${mdEscape(a.version)} ran ${a.rules} rules: ${nodes.length} violating element${nodes.length === 1 ? "" : "s"}, ${dup} already reported by loupe and left out.`, ""); }
   const isNew = d ? new Set(d.new.map((f) => f.id)) : null;
   const row = (f) => `| ${isNew ? (isNew.has(f.id) ? "new" : "") + " | " : ""}${f.severity} | ${f.sc} | ${mdEscape(f.detail)}${f.text ? ` "${mdEscape(f.text)}"` : ""} | ${mdCode(f.selector)} |`;
   if (p.findings.length) {
@@ -173,9 +227,16 @@ for (const [url, p] of Object.entries(pages)) {
     if (p.findings.length > 60) lines.push("", `and ${p.findings.length - 60} more in the JSON output.`);
     lines.push("");
   }
+  const led = Object.entries(p.ledger);
+  if (led.length) {
+    lines.push("Ledger: elements checked per criterion, and how many failed, were warned or could not be measured. Not a score.", "", "| Criterion | Checked | Fail | Warn | Not measurable |", "|---|---|---|---|---|");
+    for (const [sc, c] of led) lines.push(`| ${sc} | ${c.checked ?? "not counted"} | ${c.failed} | ${c.warned} | ${c.unmeasurable} |`);
+    lines.push("");
+  }
   if (d && d.fixed.length) lines.push(`Fixed since the baseline: ${d.fixed.map((f) => `${mdEscape(f.sc)} ${mdEscape(f.detail)}`).slice(0, 20).join("; ")}`, "");
 }
 const md = lines.join("\n");
 if (o.md) writeFileSync(o.md, md + "\n"); else console.log(md);
 if (o.json) writeFileSync(o.json, JSON.stringify({ env, failOn, pages }, null, 2) + "\n");
+if (o.sarif) writeFileSync(o.sarif, JSON.stringify(toSarif(pages, VERSION), null, 2) + "\n");
 process.exit(loadError ? 2 : failing ? 1 : 0);

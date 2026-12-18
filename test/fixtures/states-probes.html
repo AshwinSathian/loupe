@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><title>Probe</title><style>.tab{color:#333;background:#fff;border:1px solid #ccc}.tab.on{color:#fff;background:#0645ad}#dlg{position:fixed;top:20px;left:20px;background:#fff;border:1px solid #000;padding:20px}</style>
+<main><h1>Tide settings</h1>
+<button id="open" onclick="document.getElementById('dlg').hidden = false">Edit station</button>
+<div id="dlg" role="dialog" aria-label="Edit station" hidden><label>Name <input></label><button>Save</button></div>
+<button id="more" onclick="document.getElementById('hint').hidden = false">Show tip</button>
+<p id="hint" hidden style="color:#c8c8c8">Tides are predicted for the nearest gauge</p>
+<div><button class="tab on" onclick="for (const b of this.parentElement.children) b.classList.toggle('on', b === this)">Day</button><button class="tab" onclick="for (const b of this.parentElement.children) b.classList.toggle('on', b === this)">Week</button></div>
+<button id="ghost" style="opacity:.4" onclick="document.getElementById('g').textContent = 'Exported'">Export</button><p id="g"></p>
+<button id="sync" onclick="this.disabled = true; fetch('/api/sync', { method: 'POST' }).catch(() => {})">Sync now</button>
+</main>

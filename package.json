@@ -1,6 +1,6 @@
 {
   "name": "loupe-review",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Design review for coding agents that measures before it judges. Runs a staged UI review from any agent (shell or MCP) with any model, and measures pages without one: contrast, targets, keyboard focus and traps, accessible names, reflow, text spacing and localization stress, with baselines for CI.",
   "keywords": [
     "accessibility",
