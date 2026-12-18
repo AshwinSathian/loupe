@@ -904,6 +904,7 @@ test("clear, saw_images and view_image: cleared ids are answered, a mistyped one
   const open = /^Not answered \(no finding, not cleared, step not skipped\): (.*)\.$/m.exec(md)[1];
   assert.match(open, /^interaction: interaction\.focus-visible, interaction\.focus-order, interaction\.dead-control; content: /);
   assert.doesNotMatch(open, /purpose\.|structure\.|visual\.|distinctiveness\.logo-off/);
+  assert.ok(open.length < 900, `${open.length} characters`);
   assert.doesNotMatch(md, /visual: 1 check needs an image/);
   assert.match(md, /distinctiveness: 1 check needs an image/);
   assert.match(md, /screenshots opened in visual, so their image checks were asked/);

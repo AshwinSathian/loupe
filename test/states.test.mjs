@@ -36,6 +36,8 @@ test("states: sloppy-app's toast and skeleton reach the interaction packet; meas
   assert.match(text, /^S1 page load: div "#tide-skel" \(no text, aria-hidden\) shown for [\d.]+ s, then removed/m);
   // The short-lived toast is a lead, citing every state that showed it; a model can cite an S ref.
   assert.match(text, /L\d+ \[Minor by default\] at S\d+, S\d+: The message "Saved!" .* disappears by itself after/);
+  // The toast is white on near-black; read after its fade-out it would measure 1:1 against the page.
+  assert.ok(!on.state.leads.some((l) => l.rule === "state-contrast"), JSON.stringify(on.state.leads.filter((l) => l.rule === "state-contrast")));
   const r = step(on.dir, { findings: [{ check: "interaction.feedback", where: "S2", problem: "Pressing Generate changes nothing on screen for over a second", fix: "Show the generated forecast in place, with a busy state while it loads" }] }, "cli");
   assert.match(r.text, /F1 interaction\.feedback at S2/);
   assert.match(on.state.ran.states.controls + "", /^7$/);
