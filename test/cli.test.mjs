@@ -136,6 +136,26 @@ test("axe: results from a tampered axe are checked before use; no link syntax re
   assert.doesNotMatch(JSON.stringify(toSarif({ "http://x/": { findings: f } }, "0")), /\]\(/);
 });
 
+test("axe: a finding keeps its id when a sibling is inserted before its element", async (t) => {
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  // A stand-in for axe-core, as above: it reports each img with no alt by axe's positional selector.
+  const source = `window.axe = { version: "0.0.0-test", run: async () => ({ violations: [{ id: "image-alt", impact: "critical", tags: ["wcag2a", "wcag111"], help: "Images must have alt text",
+    nodes: [...document.querySelectorAll("img:not([alt])")].map((el) => ({ impact: "critical", target: ["main > " + el.tagName.toLowerCase() + ":nth-child(" + ([...el.parentElement.children].indexOf(el) + 1) + ")"] })) }], passes: [], incomplete: [], inapplicable: [] }) };`;
+  const ids = async (html) => {
+    await page.setContent(`<main>${html}</main>`);
+    const ev = (fn, arg) => page.evaluate(fn, arg);
+    return toFindings({ axe: await runAxe(ev, source, []) }).map((f) => [f.rule, f.selector, f.id]);
+  };
+  const img = `<img id="tide-chart" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" title="Moon phase">`;
+  const before = await ids(img), after = await ids(`<p>Inserted first</p>${img}`);
+  assert.equal(before.length, 2);
+  assert.notDeepEqual(before.map((f) => f[1]), after.map((f) => f[1])); // axe's selectors moved
+  assert.deepEqual(before.map((f) => f[2]), after.map((f) => f[2]));
+});
+
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
   const bl = join(dir, "baseline.json");
