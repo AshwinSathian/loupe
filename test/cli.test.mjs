@@ -42,6 +42,24 @@ test("cli: fails on measured problems, escapes page text, writes JSON", async ()
   assert.ok(f.every((x) => /^[a-z0-9-]+-[0-9a-f]{12}$/.test(x.id)));
 });
 
+test("cli: --sarif writes SARIF 2.1.0, one result per finding, fingerprinted by finding id", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const r = await cli(`${base}/cli.html`, "--only", "measure,interact", "--widths", "1440", "--json", join(dir, "out.json"), "--sarif", join(dir, "out.sarif"));
+  assert.equal(r.code, 1, r.stderr);
+  const f = JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).pages[`${base}/cli.html`].findings;
+  const s = JSON.parse(readFileSync(join(dir, "out.sarif"), "utf8"));
+  assert.equal(s.version, "2.1.0");
+  const [run] = s.runs;
+  assert.deepEqual(run.results.map((x) => x.partialFingerprints["loupeFindingId/v1"]), f.map((x) => x.id));
+  assert.deepEqual(run.tool.driver.rules.map((x) => x.id), [...new Set(f.map((x) => x.rule))]);
+  for (const x of run.results) {
+    assert.equal(run.tool.driver.rules[x.ruleIndex].id, x.ruleId);
+    assert.equal(x.locations[0].physicalLocation.artifactLocation.uri, `${base}/cli.html`);
+    assert.ok(["error", "warning"].includes(x.level));
+  }
+  assert.equal(run.results.filter((x) => x.level === "error").length, f.filter((x) => x.severity === "fail").length);
+});
+
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
   const bl = join(dir, "baseline.json");

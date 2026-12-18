@@ -269,6 +269,7 @@ Finding ids come from the rule, the role, the text and the colours, not the elem
 | `--storage-state <file>` | Playwright storage state, for pages behind a sign-in |
 | `--wait-for <selector>` | Wait for an element before measuring |
 | `--json <file>`, `--md <file>` | Write every finding as JSON, or the summary as markdown |
+| `--sarif <file>` | Write SARIF 2.1.0 for code scanning: one rule per loupe rule, one result per finding, the finding id as its fingerprint. The location is the page URL, with the selector in the message |
 | `--baseline <file>` | Compare with a baseline: new, fixed and still-present findings |
 | `--update-baseline` | Write the current findings to the `--baseline` file and exit 0 |
 | `--fail-on new\|any\|none` | What fails the run (default `new` with a baseline, else `any`). `new` needs `--baseline` |

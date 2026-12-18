@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { measurePage, watchNetwork } from "../lib/runner.mjs";
 import { createRequire } from "node:module";
-import { toFindings, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
+import { toFindings, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const HELP = `loupe ${VERSION}: measure pages the way a loupe review does, without a model.
@@ -32,6 +32,7 @@ Measuring options:
   --timeout <ms>         navigation timeout (default 30000)
   --json <file>          write every finding and the raw summary as JSON
   --md <file>            write the markdown summary to a file (default: stdout)
+  --sarif <file>         write SARIF 2.1.0 for code scanning (location: the page URL; selector in the message)
   --baseline <file>      compare with a baseline; report new, fixed and still-present findings
   --update-baseline      write the current findings to --baseline and exit 0
   --fail-on <level>      new (default with --baseline), any (default without), none
@@ -58,7 +59,7 @@ try {
     options: {
       only: { type: "string" }, widths: { type: "string" }, browser: { type: "string", default: "chromium" },
       "storage-state": { type: "string" }, "wait-for": { type: "string" }, timeout: { type: "string", default: "30000" },
-      json: { type: "string" }, md: { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
+      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
       "fail-on": { type: "string" }, "allow-file": { type: "boolean" }, "allow-error-status": { type: "boolean" },
       help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     },
@@ -95,7 +96,7 @@ if (widths && widths.some((w) => !Number.isInteger(w) || w < 200 || w > 4000)) d
 const timeout = Number(o.timeout);
 if (!Number.isInteger(timeout) || timeout <= 0) die(`--timeout must be a whole number of milliseconds: ${o.timeout}`);
 if (o["storage-state"] && !existsSync(o["storage-state"])) die(`--storage-state file not found: ${o["storage-state"]}`);
-for (const k of ["json", "md"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
+for (const k of ["json", "md", "sarif"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
 const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths };
 // The baseline is read before any page loads, so a wrong one costs nothing. Version 2 (loupe 3) keys
 // findings differently from 2.x and records the scope it was made with.
@@ -180,4 +181,5 @@ for (const [url, p] of Object.entries(pages)) {
 const md = lines.join("\n");
 if (o.md) writeFileSync(o.md, md + "\n"); else console.log(md);
 if (o.json) writeFileSync(o.json, JSON.stringify({ env, failOn, pages }, null, 2) + "\n");
+if (o.sarif) writeFileSync(o.sarif, JSON.stringify(toSarif(pages, VERSION), null, 2) + "\n");
 process.exit(loadError ? 2 : failing ? 1 : 0);
