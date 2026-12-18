@@ -145,3 +145,15 @@ test("states: one time budget for every page; pages it does not reach are listed
   assert.equal(r.ran.pages, 0);
   assert.deepEqual(r.unverified, ["States were not driven on 2 pages: the 0 s budget for driving was spent before them: http://127.0.0.1:9/a, http://127.0.0.1:9/b."]);
 });
+
+test("states: an empty form is submitted the way a person does, so focus results are true", { timeout: 120000 }, async (t) => {
+  const url = await serve(t, html(`<!doctype html><title>Forms</title><main><h1>Settings</h1>
+    <form id="name" onsubmit="event.preventDefault(); document.getElementById('m1').textContent = 'Name is needed'"><label>Name <input name="n"></label><button>Save name</button></form><p id="m1"></p>
+    <form id="covered" onsubmit="event.preventDefault(); document.getElementById('m2').textContent = 'Saved'" style="position:relative"><button id="under">Save covered</button><span style="position:absolute;inset:0;background:#fff8"></span></form><p id="m2"></p>
+    <form id="nobutton" onsubmit="event.preventDefault(); document.getElementById('m3').textContent = 'Sent'"><input name="q"></form><p id="m3"></p></main>`));
+  const r = await start({ urls: [url], out: out() });
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  const forms = s.items.filter((i) => i.kind === "form submitted empty");
+  assert.deepEqual(forms.map((i) => [i.form.name, i.submitted, i.focus?.name ?? i.focus]), [["name", "click", "Save name"], ["covered", "Enter", "Save covered"], ["nobutton", "script", null]]);
+  assert.ok(!r.state.leads.some((l) => l.rule === "state-focus-lost"), JSON.stringify(r.state.leads));
+});
