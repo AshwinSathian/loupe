@@ -33,7 +33,7 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   const modern = await s.call("tools/list", { _meta: { "io.modelcontextprotocol/protocolVersion": "1900-01-01" } });
   assert.equal(modern.error.code, -32022);
   const list = await s.call("tools/list", {});
-  assert.deepEqual(list.result.tools.map((t) => t.name), ["review_start", "review_step", "review_report", "lookup", "check_palette"]);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ["review_start", "review_step", "review_report", "view_image", "page_source", "lookup", "brief", "check_palette"]);
   assert.doesNotMatch(JSON.stringify(list.result.tools), /\$ref|oneOf|anyOf|allOf/);
   for (const t of list.result.tools) assert.equal(typeof t.annotations.readOnlyHint, "boolean");
   assert.equal((await s.call("tools/call", { name: "nope", arguments: {} })).error.code, -32602);
@@ -64,6 +64,15 @@ test("mcp: handshake, flat schemas, errors, ping during long work, progress, cle
   // The same measuring as the CLI: the glass panel's white text is settled from pixels.
   assert.match(text, /M\d Blocker: \d text elements on one background \(.*"Swell height".*\) measure [\d.]+:1 to [\d.]+:1, #ffffff on #/);
   assert.ok(text.length < 20000);
+  // view_image: a listed screenshot comes back as MCP image content; any other name is refused.
+  const img = await s.call("tools/call", { name: "view_image", arguments: { review: "latest", name: "p1-1440-light.png" } });
+  assert.equal(img.result.content[0].type, "image");
+  assert.equal(img.result.content[0].mimeType, "image/png");
+  assert.match(img.result.content[0].data, /^iVBORw0KGgo/);
+  const bad = await s.call("tools/call", { name: "view_image", arguments: { review: "latest", name: "../evidence.json" } });
+  assert.equal(bad.result.isError, true);
+  const src = await s.call("tools/call", { name: "page_source", arguments: { review: "latest", find: "toast" } });
+  assert.match(src.result.content[0].text, /<page-data>[\s\S]*toast\.classList\.add\('on'\)/);
 
   let r;
   for (let i = 0; i < 8; i++) {
