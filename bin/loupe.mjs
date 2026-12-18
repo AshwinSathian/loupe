@@ -32,6 +32,9 @@ Measuring options:
   --timeout <ms>         navigation timeout (default 30000)
   --json <file>          write every finding and the raw summary as JSON
   --md <file>            write the markdown summary to a file (default: stdout)
+  --sitemap <url>        also measure the pages a sitemap lists (a sitemap index is read one level deep;
+                         same-origin URLs only)
+  --max-pages <n>        how many sitemap pages to measure (default 25); the rest are named as not measured
   --sarif <file>         write SARIF 2.1.0 for code scanning (location: the page URL; selector in the message)
   --baseline <file>      compare with a baseline; report new, fixed and still-present findings
   --update-baseline      write the current findings to --baseline and exit 0
@@ -59,7 +62,7 @@ try {
     options: {
       only: { type: "string" }, widths: { type: "string" }, browser: { type: "string", default: "chromium" },
       "storage-state": { type: "string" }, "wait-for": { type: "string" }, timeout: { type: "string", default: "30000" },
-      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
+      json: { type: "string" }, md: { type: "string" }, sarif: { type: "string" }, sitemap: { type: "string" }, "max-pages": { type: "string" }, baseline: { type: "string" }, "update-baseline": { type: "boolean" },
       "fail-on": { type: "string" }, "allow-file": { type: "boolean" }, "allow-error-status": { type: "boolean" },
       help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" },
     },
@@ -69,7 +72,7 @@ const o = args.values;
 if (o.help) { console.log(HELP); process.exit(0); }
 if (o.version) { console.log(VERSION); process.exit(0); }
 const urls = args.positionals[0] === "measure" ? args.positionals.slice(1) : args.positionals;
-if (!urls.length) die("no URL given (loupe --help lists the options)");
+if (!urls.length && !o.sitemap) die("no URL given (loupe --help lists the options)");
 // A path to an existing file (relative, absolute, or C:\\...) becomes a file: URL.
 for (const [i, u] of urls.entries()) {
   if (!/^[a-z][a-z0-9+.-]+:\/\//i.test(u) && !/^(javascript|data|about|blob):/i.test(u) && existsSync(u)) {
@@ -97,6 +100,35 @@ const timeout = Number(o.timeout);
 if (!Number.isInteger(timeout) || timeout <= 0) die(`--timeout must be a whole number of milliseconds: ${o.timeout}`);
 if (o["storage-state"] && !existsSync(o["storage-state"])) die(`--storage-state file not found: ${o["storage-state"]}`);
 for (const k of ["json", "md", "sarif"]) if (o[k] && !existsSync(dirname(resolve(o[k])))) die(`--${k}: folder not found for ${o[k]}`);
+const maxPages = Number(o["max-pages"] ?? 25);
+if (!Number.isInteger(maxPages) || maxPages < 1) die(`--max-pages must be a whole number from 1: ${o["max-pages"]}`);
+if (o["max-pages"] && !o.sitemap) die("--max-pages needs --sitemap <url>");
+if (o.sitemap) {
+  let sm;
+  try { sm = new URL(o.sitemap); } catch { die(`--sitemap is not a URL: ${o.sitemap}`); }
+  if (!["http:", "https:"].includes(sm.protocol)) die(`--sitemap needs an http or https URL: ${o.sitemap}`);
+  // <loc> values, entities decoded. A sitemap index lists sitemaps: read those once, never deeper.
+  const locs = async (u) => {
+    let res;
+    try { res = await fetch(u, { signal: AbortSignal.timeout(timeout) }); } catch (e) { die(`cannot read sitemap ${u}: ${e.cause?.message || e.message}`); }
+    if (!res.ok) die(`cannot read sitemap ${u}: HTTP ${res.status}`);
+    const xml = await res.text();
+    const ent = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+    const list = [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/loc>/g)].map((m) => m[1].trim().replace(/&(amp|lt|gt|quot|apos);/g, (_, k) => ent[k]));
+    return { index: /<sitemapindex[\s>]/.test(xml), list };
+  };
+  const top = await locs(sm.href);
+  const sameOrigin = (u) => { try { const x = new URL(u); return x.origin === sm.origin ? x.href : null; } catch { return null; } };
+  let other = 0;
+  const keep = (list) => list.map(sameOrigin).filter((u) => u || (other++, false));
+  let found = keep(top.list);
+  if (top.index) { const all = []; for (const s of found) all.push(...keep((await locs(s)).list)); found = all; }
+  found = [...new Set(found)].filter((u) => !urls.includes(u));
+  if (!found.length && !urls.length) die(`no same-origin page URLs in sitemap ${o.sitemap}`);
+  if (other > 0) process.stderr.write(`loupe: sitemap: ${other} URL${other > 1 ? "s" : ""} on another origin left out\n`);
+  if (found.length > maxPages) process.stderr.write(`loupe: sitemap lists ${found.length} pages; measuring the first ${maxPages} (--max-pages). Not measured: ${clean(found.slice(maxPages, maxPages + 5).join(", "))}${found.length > maxPages + 5 ? ", ..." : ""}\n`);
+  urls.push(...found.slice(0, maxPages));
+}
 const scope = { only: ["measure", "interact", "stress"].filter((x) => only.has(x)), widths };
 // The baseline is read before any page loads, so a wrong one costs nothing. Version 2 (loupe 3) keys
 // findings differently from 2.x and records the scope it was made with.

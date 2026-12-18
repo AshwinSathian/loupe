@@ -60,6 +60,29 @@ test("cli: --sarif writes SARIF 2.1.0, one result per finding, fingerprinted by 
   assert.equal(run.results.filter((x) => x.level === "error").length, f.filter((x) => x.severity === "fail").length);
 });
 
+test("cli: --sitemap reads an index one level deep, keeps the same origin, caps at --max-pages", async (t) => {
+  const page = readFileSync(new URL("./fixtures/focus-clean.html", import.meta.url));
+  const xml = (tag, locs) => `<?xml version="1.0"?><${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locs.map((l) => `<${tag === "urlset" ? "url" : "sitemap"}><loc>${l}</loc></${tag === "urlset" ? "url" : "sitemap"}>`).join("")}</${tag}>`;
+  let origin;
+  const srv = createServer((req, res) => {
+    if (req.url === "/sitemap.xml") return res.end(xml("sitemapindex", [`${origin}/pages.xml`, "https://elsewhere.example/sitemap.xml"]));
+    if (req.url === "/pages.xml") return res.end(xml("urlset", [`${origin}/a?x=1&amp;y=2`, `${origin}/b`, `${origin}/c`, "https://elsewhere.example/d"]));
+    res.setHeader("content-type", "text/html"); res.end(page);
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  origin = `http://127.0.0.1:${srv.address().port}`;
+  const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
+  const r = await cli("--sitemap", `${origin}/sitemap.xml`, "--max-pages", "2", "--only", "measure", "--widths", "1440", "--json", join(dir, "out.json"));
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).pages), [`${origin}/a?x=1&y=2`, `${origin}/b`]);
+  assert.match(r.stderr, /2 URLs on another origin left out/);
+  assert.match(r.stderr, /sitemap lists 3 pages; measuring the first 2 \(--max-pages\)\. Not measured: http:\/\/127\.0\.0\.1:\d+\/c/);
+  const bad = await cli("--sitemap", `${origin}/missing.xml`);
+  assert.equal(bad.code, 2);
+  assert.equal((await cli(`${base}/cli.html`, "--max-pages", "3")).code, 2);
+});
+
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
   const dir = mkdtempSync(join(tmpdir(), "loupe-cli-"));
   const bl = join(dir, "baseline.json");
