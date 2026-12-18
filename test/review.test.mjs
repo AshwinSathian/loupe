@@ -865,3 +865,14 @@ test("the selector check refuses a looping element list and stays fast on a deep
   assert.equal(__test.domHas(deep, "div div div div div div div p"), false);
   assert.equal(__test.domHas(deep, "div > div.a"), true);
 });
+
+test("report: a link planted in the review folder is not written through", async () => {
+  const { symlinkSync, readFileSync: read, writeFileSync: write } = await import("node:fs");
+  const { dir } = fresh();
+  const victim = join(dir, "..", `victim-${process.pid}.txt`);
+  write(victim, "keep");
+  symlinkSync(victim, join(dir, "report.md"));
+  for (let i = 0; i < 8; i++) step(dir, { skip: "not needed for this test" });
+  report(dir); // report.md is not loupe's own file, so the report goes to report-2.md
+  assert.equal(read(victim, "utf8"), "keep");
+});
