@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,7 @@ async function serve(t, handler) {
   const srv = http.createServer(handler);
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => { srv.closeAllConnections(); srv.close(); });
+  serve.last = srv;
   return `http://127.0.0.1:${srv.address().port}/`;
 }
 const html = (body) => (req, res) => { res.setHeader("content-type", "text/html"); res.end(body); };
@@ -68,4 +69,31 @@ test("states: a page that cannot be driven leaves the review going, and Unverifi
   const r = await start({ urls: [url], out: out(), timeout: 2000 });
   assert.match(r.text, /Step 1 of 8/);
   assert.ok(r.state.unverified.some((u) => /^States were not driven on http:\/\/127\.0\.0\.1:\d+\/: /.test(u)), r.state.unverified.join("\n"));
+});
+
+test("states: service workers and WebSockets cannot go around the block; a signed-in session is driven only when asked", { timeout: 120000 }, async (t) => {
+  let writes = 0, sockets = 0;
+  const url = await serve(t, (req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") writes++;
+    if (req.url === "/sw.js") { res.setHeader("content-type", "text/javascript"); return res.end("self.addEventListener('install', () => fetch('/from-worker', { method: 'POST' }));"); }
+    res.setHeader("content-type", "text/html");
+    res.end(`<!doctype html><title>Around</title><main><h1>Live tides</h1>
+      <button onclick="navigator.serviceWorker.register('/sw.js')">Install worker</button>
+      <button onclick="new WebSocket(location.origin.replace('http', 'ws') + '/live')">Go live</button></main>`);
+  });
+  serve.last.on("upgrade", (req, socket) => { sockets++; socket.destroy(); });
+  const r = await start({ urls: [url], out: out() });
+  await new Promise((d) => setTimeout(d, 500)); // a request sent late would still be counted
+  assert.equal(writes, 0);
+  assert.equal(sockets, 0);
+  const s = JSON.parse(readFileSync(join(r.dir, "evidence.json"), "utf8")).pages[0].states;
+  assert.ok(s.blocked.some((b) => /^WebSocket \/live$/.test(b)), JSON.stringify(s.blocked));
+  // A storage state means a signed-in account: not driven by default, and Unverified says how to turn it on.
+  const dir = mkdtempSync(join(tmpdir(), "loupe-states-test-")), state = join(dir, "state.json");
+  writeFileSync(state, JSON.stringify({ cookies: [], origins: [] }));
+  const signed = await start({ urls: [url], out: join(dir, "a"), storageState: state });
+  assert.equal(signed.state.ran.states.pages, 0);
+  assert.ok(signed.state.unverified.some((u) => /the page is signed in \(storage state\).*Pass --states/.test(u)));
+  const asked = await start({ urls: [url], out: join(dir, "b"), storageState: state, states: true });
+  assert.equal(asked.state.ran.states.pages, 1);
 });
