@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toFindings, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
+import { toFindings, toLedger, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
 let server, base;
@@ -149,6 +149,26 @@ test("findings: disabled, unmeasurable and spacing-exempt rows are not failures"
     contrast: [{ selector: "p", text: "decor", status: "fail", ariaHidden: true, ratio: 1.2, fg: "#eee", bg: "#fff", size: 16 }] }] });
   assert.deepEqual(h.map((x) => [x.rule, x.severity]), [["contrast-hidden", "warn"]]);
   assert.match(h[0].detail, /aria-hidden, exempt only if decoration/);
+});
+
+test("ledger: per criterion, elements checked, failed, warned and not measurable; ids unchanged", () => {
+  const raw = {
+    measure: [1440, 390].map((width) => ({ width, colorScheme: "light", reducedMotion: "reduce",
+      contrast: [{ selector: "p", text: "a", status: "ok" }, { selector: "h1", text: "b", status: "fail", ratio: 2, fg: "#999", bg: "#fff", size: 16 },
+        { selector: "em", text: "c", status: width === 390 ? "ok" : "unmeasurable" }, { selector: "s", text: "d", status: "unmeasurable" }, { selector: "x", text: "e", status: "fail", disabled: true }],
+      targets: [{ selector: "button", role: "button", label: "", under24: false, under44: false }] })),
+    interact: { stops: 4, unnamedFocusable: [{ selector: "i", role: "button", key: "i" }], unnamed: [{ role: "button", count: 3 }], focusContrast: [], noVisibleFocus: [{ selector: "a", role: "link", name: "x" }] },
+    stress: [{ mode: "reflow", width: 320, checked: 7, problems: [] }, { mode: "spacing", width: 390, checked: 9, problems: [] }, { mode: "spacing", width: 1440, checked: 8, problems: [] }],
+  };
+  const f = toFindings(raw);
+  const L = toLedger(raw, f);
+  assert.deepEqual(L["1.4.3"], { checked: 3, failed: 1, warned: 0, unmeasurable: 1 });
+  assert.deepEqual(L["2.5.8"], { checked: 1, failed: 0, warned: 0, unmeasurable: 0 });
+  assert.deepEqual(L["4.1.2"], { checked: 4, failed: 1, warned: 2, unmeasurable: 0 });
+  assert.deepEqual([L["2.4.7"].warned, L["1.4.10"].checked, L["1.4.12"].checked], [1, 7, 9]);
+  assert.deepEqual(Object.keys(L).slice(0, 2), ["1.4.3", "1.4.10"]);
+  // The ledger reads findings, never changes them.
+  assert.deepEqual(toFindings(raw), f);
 });
 
 test("findings: error text for a terminal loses control characters and bidi overrides", () => {

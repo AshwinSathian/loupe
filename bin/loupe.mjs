@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { measurePage, watchNetwork } from "../lib/runner.mjs";
 import { createRequire } from "node:module";
-import { toFindings, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
+import { toFindings, toLedger, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const HELP = `loupe ${VERSION}: measure pages the way a loupe review does, without a model.
@@ -166,7 +166,8 @@ try {
       if (response && response.status() >= 400 && !o["allow-error-status"]) throw new Error(`the page answered HTTP ${response.status()} (use --allow-error-status to measure it anyway)`);
       if (o["wait-for"]) await page.waitForSelector(o["wait-for"], { timeout });
       const raw = await measurePage(page, { only: scope.only, widths: widths || undefined, interact: { width: 1440 }, network });
-      pages[url] = { findings: toFindings(raw), raw };
+      const findings = toFindings(raw);
+      pages[url] = { findings, ledger: toLedger(raw, findings), raw };
     } catch (e) {
       loadError = true;
       pages[url] = { error: clean(e.message.split("\n")[0]) };
@@ -206,6 +207,12 @@ for (const [url, p] of Object.entries(pages)) {
     lines.push(isNew ? "| | Severity | Criterion | Finding | Where |" : "| Severity | Criterion | Finding | Where |", isNew ? "|---|---|---|---|---|" : "|---|---|---|---|");
     for (const f of p.findings.slice(0, 60)) lines.push(row(f));
     if (p.findings.length > 60) lines.push("", `and ${p.findings.length - 60} more in the JSON output.`);
+    lines.push("");
+  }
+  const led = Object.entries(p.ledger);
+  if (led.length) {
+    lines.push("Ledger: elements checked per criterion, and how many failed, were warned or could not be measured. Not a score.", "", "| Criterion | Checked | Fail | Warn | Not measurable |", "|---|---|---|---|---|");
+    for (const [sc, c] of led) lines.push(`| ${sc} | ${c.checked ?? "not counted"} | ${c.failed} | ${c.warned} | ${c.unmeasurable} |`);
     lines.push("");
   }
   if (d && d.fixed.length) lines.push(`Fixed since the baseline: ${d.fixed.map((f) => `${mdEscape(f.sc)} ${mdEscape(f.detail)}`).slice(0, 20).join("; ")}`, "");

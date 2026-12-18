@@ -16,6 +16,7 @@
 // Problems (each warn-level, never a Blocker on its own): "clipped" (overflow hidden or clip, or an
 // ellipsis, cutting text), "overflows" (text running past its own box), "page-scroll" (document wider than
 // the viewport). Only problems absent before the change are listed.
+// checked: how many visible, non-exempt elements the scan after the change looked at (the CLI's ledger).
 async (mode) => {
   const CAP = 40;
   const clip = (s, n = 50) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -41,10 +42,13 @@ async (mode) => {
   // Every element is scanned (no cap): a cap would stop the before and after scans at the same place,
   // and a page with many problems already would hide every new one after them. Text is read only for
   // the problems kept, since innerText is the costly part.
+  let checked = 0;
   const scan = () => {
     const out = new Map();
+    checked = 0;
     for (const el of all()) {
       if (el.closest(EXEMPT) || !visible(el)) continue;
+      checked++;
       const s = getComputedStyle(el);
       const hidX = /hidden|clip/.test(s.overflowX), hidY = /hidden|clip/.test(s.overflowY);
       let p = null;
@@ -116,7 +120,7 @@ async (mode) => {
       // Only exempt 2D content (a data table, code, media) sticks out: WCAG 1.4.10 allows that scroll.
       if (outer.length) problems.unshift({ kind: "page-scroll", scrollWidth: se.scrollWidth, viewport: innerWidth, examples: outer.slice(0, 5).map((el) => { const b = el.getBoundingClientRect(); return b.left < -1 ? `${sel(el)} (left edge ${Math.round(b.left)}px)` : `${sel(el)} (right edge ${Math.round(b.right)}px)`; }) });
     }
-    return { mode, width: innerWidth, problems, notes };
+    return { mode, width: innerWidth, checked, problems, notes };
   } finally {
     for (const f of undo.reverse()) f();
   }
