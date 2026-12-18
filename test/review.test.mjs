@@ -876,3 +876,35 @@ test("report: a link planted in the review folder is not written through", async
   report(dir); // report.md is not loupe's own file, so the report goes to report-2.md
   assert.equal(read(victim, "utf8"), "keep");
 });
+
+test("clear, saw_images and view_image: cleared ids are answered, a mistyped one is a note; image checks count once the model looked; the rest are listed as not answered", async () => {
+  const { viewImage } = await import("../lib/review.mjs");
+  const { symlinkSync } = await import("node:fs");
+  const ev = evidence();
+  ev.pages[0].shots = ["shots/p1-1440-light.png", "shots/p1-390-light.png"];
+  const { dir, text } = fresh(ev);
+  assert.match(text, /Optional: "clear", the ids of checks you judged passing\./);
+  const r1 = step(dir, { findings: [], clear: ["purpose.first-screen-job", "core-object", "purpose.nope"] });
+  assert.match(r1.text, /Cleared: 2 checks; 1 unknown id ignored \(purpose\.nope\)\./);
+  const r2 = step(dir, { skip: "the page has one section" });
+  assert.match(r2.text, /Image checks, only if you can see images: open a screenshot \(call view_image with name p1-1440-light\.png, p1-390-light\.png\), then judge these and send "saw_images": true; otherwise they go to Unverified: visual\.squint/);
+  mkdirSync(join(dir, "shots"));
+  writeFileSync(join(dir, "shots", "p1-1440-light.png"), Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"));
+  const outside = join(mkdtempSync(join(tmpdir(), "loupe-away-")), "x.png");
+  writeFileSync(outside, Buffer.from("89504e470d0a1a0a", "hex"));
+  symlinkSync(outside, join(dir, "shots", "p1-390-light.png"));
+  assert.throws(() => viewImage(dir, "../review.json"), /No screenshot named \.\.\/review\.json/);
+  assert.throws(() => viewImage(dir, "p1-390-light.png"), /not a file inside the review folder/);
+  const v = viewImage(dir, "p1-1440-light.png");
+  assert.match(v.data, /^iVBORw0KGgo/);
+  assert.match(v.text, /step 3 \(visual\)[\s\S]*- visual\.squint \[max Major\]/);
+  step(dir, { findings: [], clear: "visual.type-scale, visual.spacing-scale, visual.squint" });
+  toEnd(dir);
+  const md = report(dir).text;
+  const open = /^Not answered \(no finding, not cleared, step not skipped\): (.*)\.$/m.exec(md)[1];
+  assert.match(open, /^interaction: interaction\.focus-visible, interaction\.focus-order, interaction\.dead-control; content: /);
+  assert.doesNotMatch(open, /purpose\.|structure\.|visual\.|distinctiveness\.logo-off/);
+  assert.doesNotMatch(md, /visual: 1 check needs an image/);
+  assert.match(md, /distinctiveness: 1 check needs an image/);
+  assert.match(md, /screenshots opened in visual, so their image checks were asked/);
+});
