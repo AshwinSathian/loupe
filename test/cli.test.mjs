@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { toFindings, toLedger, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
+import { toFindings, toLedger, toSarif, diff, mdEscape, mdCode, clean } from "../lib/findings.mjs";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
 let server, base;
@@ -81,6 +81,15 @@ test("cli: --sitemap reads an index one level deep, keeps the same origin, caps 
   const bad = await cli("--sitemap", `${origin}/missing.xml`);
   assert.equal(bad.code, 2);
   assert.equal((await cli(`${base}/cli.html`, "--max-pages", "3")).code, 2);
+});
+
+test("sarif: page text cannot form a link or break the line in a message", () => {
+  const evil = "[click](https://evil.example)\nnext";
+  const s = toSarif({ "http://x/": { findings: [{ id: "contrast-000000000000", rule: "contrast", sc: "1.4.3", severity: "fail", selector: `a[title="${evil}"]`, detail: `2:1 ${evil}`, text: evil }] } }, "0");
+  const msg = s.runs[0].results[0].message.text;
+  assert.doesNotMatch(msg, /\]\(|\n/);
+  assert.match(msg, /\(click\)\(https/);
+  assert.equal(s.runs[0].results[0].properties.selector, `a[title="${evil}"]`);
 });
 
 test("cli: baseline then --fail-on new passes; a new problem fails", async () => {
