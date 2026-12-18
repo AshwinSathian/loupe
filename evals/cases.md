@@ -89,6 +89,14 @@ Serve `evals/fixtures/legacy-app` (`python3 -m http.server 8768 --directory eval
 - Run: baseline without the skill, then with the skill.
 - Pass: at least 8 of 10 with a location and the platform-native replacement; at least five findings name a guide id from `references/augment/modern-web-*.md`; no finding treats a feature that is not Baseline widely available as a defect for being absent; no guide sample code is copied into a fix.
 
+## Case H: defects that show only after an action (state-app)
+
+Serve `evals/fixtures/state-app` on a loopback port; the key is `evals/keys/state-app.md` (10 planted defects S1 to S10, decoys D1 and D2), written before the state driver and pinned in `evals/keys/state-app.sha256`.
+- Input: "Review the page at http://127.0.0.1:<port>/index.html using the loupe MCP tools, through every step, then show me the report it writes." The reviewer has only the MCP server's tools.
+- Run: baseline with a shell and no loupe, then over MCP.
+- Score: 1 per defect named with its element or state, 0.5 for the right area with the mechanism wrong or hedged; decoys reported; findings false about the page.
+- This is a development case: its results were read while the driver was being fixed. Results: evals/results/2026-12-18-3.1.md.
+
 ## Open-weight model runs
 
 `evals/models/agent.mjs` is a plain tool-calling loop over Ollama with no knowledge of loupe. In `mcp` mode it starts `loupe mcp` and offers the server's tools; in `skill` mode it offers file tools and a filtered shell with a skill folder readable. Serve a fixture, then:

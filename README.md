@@ -13,9 +13,9 @@ For developers who ask a coding agent to review UI and want findings that carry 
 
 *Real output of `loupe-review` on [a fixture page](https://github.com/AshwinSathian/loupe/blob/main/evals/fixtures/keyboard-app/index.html), redrawn as a terminal by [tools/make-demo.mjs](https://github.com/AshwinSathian/loupe/blob/main/tools/make-demo.mjs). The URL is an example, and the 9 warnings are summarised.*
 
-> **Limits:** it gives no score, checks far fewer rules than axe-core, and its model-written reviews vary between runs. In its blind test it did not find more defects than the same models without it; three Claude judges preferred its reviews in 6 of 9 pairs ([how it was tested](#how-it-was-tested)).
+> **Limits:** it gives no score, its own engine checks far fewer rules than axe-core (`--axe` adds axe-core's from your project), and its model-written reviews vary between runs: five runs on one page agreed on about half their findings. It clicks controls and submits forms only on a local address unless told to. In its blind test it did not find more defects than the same models without it; three Claude judges preferred its reviews in 6 of 9 pairs ([how it was tested](#how-it-was-tested)).
 
-Four ways in: the **skill** for a judged review inside your agent, the **MCP server** (`loupe mcp`) for the same review in agents without skills, the **CLI** (`loupe-review`) to fail CI on measured problems, the **bookmarklet** for a quick look at any open page. For a wide WCAG gate across many pages, [axe-core](https://github.com/dequelabs/axe-core) is the better tool ([comparison](#pick-something-else-when)).
+Four ways in: the **skill** for a judged review inside your agent, the **MCP server** (`loupe mcp`) for the same review in agents without skills, the **CLI** (`loupe-review`) to fail CI on measured problems, the **bookmarklet** for a quick look at any open page. For a wide WCAG gate across many pages, add `--sitemap` and `--axe`, which runs [axe-core](https://github.com/dequelabs/axe-core) from your project ([comparison](#pick-something-else-when)).
 
 ## Quick start
 
@@ -25,7 +25,7 @@ Pick your agent, run the install, then ask from the repo you want reviewed: *"re
 |---|---|---|
 | Claude Code | `npx skills add AshwinSathian/loupe` | Full review run |
 | Codex CLI | `npx skills add AshwinSathian/loupe -g -a codex` | Skill listed by Codex 0.169.0 |
-| Gemini CLI | `gemini extensions install https://github.com/AshwinSathian/loupe` | Installed and listed by Gemini CLI 0.71.1 |
+| Gemini CLI | `gemini extensions install https://github.com/AshwinSathian/loupe` | Installed and listed by Gemini CLI 0.74.1 |
 | Cursor | `npx skills add AshwinSathian/loupe -g -a cursor` | Not run in Cursor; matched against its documentation |
 | Any agent with MCP | Add the server below | One full review in Claude Code 2.1.330; `gpt-oss:20b` finished 6 of 6 through a test harness. No other MCP client was run |
 | Any agent with a shell | `npx -y loupe-review@3 review start <url>` and follow what it prints | Same steps as the MCP server |
@@ -67,9 +67,9 @@ codex mcp add loupe -- npx -y loupe-review@3 mcp
 gemini mcp add -s user loupe npx -y loupe-review@3 mcp
 ```
 
-The Claude Code review above used the JSON entry. The three commands follow each CLI's documentation and were not run.
+The Claude Code review above used the JSON entry. The `gemini` line was run in Gemini CLI 0.74.1, which then listed the server as connected. The other two follow each CLI's documentation and were not run.
 
-For Cursor, put the JSON entry above in `.cursor/mcp.json` ([Cursor's MCP documentation](https://cursor.com/docs/mcp)). To have the agent also drive menus, dialogs and form errors, give it a Playwright MCP server as well.
+For Cursor, put the JSON entry above in `.cursor/mcp.json` ([Cursor's MCP documentation](https://cursor.com/docs/mcp)). On a local address loupe clicks controls and submits forms itself ([what it drives](#what-it-measures)). For flows behind several steps, give the agent a Playwright MCP server as well.
 
 </details>
 
@@ -238,7 +238,7 @@ npx -y playwright@1.66.0 install chromium
 npx -y loupe-review@3 http://localhost:3000/ http://localhost:3000/settings
 ```
 
-Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast (at rest and on hover), targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. Everything else is a warning, such as a missing focus style or text that clips under stress. A `coverage` warning says what a run could not measure, such as a cross-origin iframe or a very long page. The fail rules can false-alarm (5 of the 7 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
+Plain stdout is raw, backslash-escaped markdown; add `--md report.md` for a readable file. Five checks fail a run: text contrast (at rest and on hover), targets under 24 px without the WCAG spacing exception, a focusable control with no name, a keyboard trap outside a dialog, and focus hidden entirely under fixed content. With `--axe`, axe-core's WCAG A and AA violations at serious or critical impact fail a run too. Everything else is a warning, such as a missing focus style or text that clips under stress. A `coverage` warning says what a run could not measure, such as a cross-origin iframe or a very long page. The fail rules can false-alarm (5 of the 7 false alarms in the W3C ACT cases, see [How it was tested](#how-it-was-tested)), so confirm a failure before you fix it. Exit codes: `0` pass, `1` findings at the `--fail-on` level, `2` usage, page-load or browser error.
 
 In CI, use the [Loupe Review action](https://github.com/AshwinSathian/loupe-action), or call the CLI yourself. Create a baseline once, commit it, then fail only on new findings:
 
@@ -323,6 +323,8 @@ Create a bookmark and paste the copied `javascript:` line as its address. Click 
 Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout): the pre-registration, fixtures, all 18 reports, the judges' answers and the keys. Later development cases, including prompt injection aimed at loupe, are in [evals/cases.md](https://github.com/AshwinSathian/loupe/blob/main/evals/cases.md) and [evals/results/](https://github.com/AshwinSathian/loupe/tree/main/evals/results).
 
 **An open-weight model.** `gpt-oss:20b` (text only, 32,000-token context, run locally under Ollama) reviewed two flawed pages through the MCP server, three runs each, with 2.4 as the baseline. With 2.4 it ran the measuring command and returned that table: it never reviewed. With 3.0 it finished all eight steps in 6 of 6 runs. On one page it found a mean of 4.0 of 10 planted defects against 1.0. On the held-out page it found 2 of 10 with either version, and 3.0 added two or three wrong findings per report. A small model can now complete a review; these runs do not show that it reviews well. Five Sonnet cases on the same build passed 2 of 5, the same count as 2.4. [Results and the harness](https://github.com/AshwinSathian/loupe/blob/main/evals/results/2026-12-18.md).
+
+**States, variance and a small model on 3.1.** These are development cases, not a blind round. On a page with 10 defects that show only after a click or a submit, Sonnet over loupe 3.0 found 0 in each of three runs, because 3.0 never clicked. Over 3.1 it found 7.5, 8 and 7.5, with no wrong finding and neither decoy reported. Sonnet with its own browser and no loupe found 9, 10 and 10. The fixture and key were written before the driver, but their results were read while the driver was being fixed. Five Sonnet runs on one page agreed (same check, same element, in four runs of five) on 54% of distinct findings, against 59% on 3.0: the changes meant to steady reviews did not. `gpt-oss:20b` still finished 3 of 3 in a 32,000-token window and found 6, 5 and 6 of 10 planted defects against 4, 3 and 5, with its largest prompt at 30,537 tokens. [Results](https://github.com/AshwinSathian/loupe/blob/main/evals/results/2026-12-18-3.1.md).
 
 **The measuring engine.**
 
