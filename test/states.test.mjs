@@ -350,3 +350,18 @@ test("states: a page's cap is its share of the budget left, never under 20 s; on
   assert.equal(pageCap(45000, 1), 45000); // what an earlier page left over
   assert.equal(pageCap(9000, 3), 9000); // never more than is left
 });
+
+test("states: validation messages belong to the submit that raised them; a valid submit whose handler empties the fields reports none", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Add</title><main><h1>Add</h1>
+    <form onsubmit="event.preventDefault(); this.reset()"><label>Name <input name="n" required></label><button>Add</button></form></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const by = (k) => s.items.find((i) => i.kind === k);
+  assert.equal(by("form submitted empty").invalid.length, 1);
+  assert.match(by("form submitted empty").invalid[0].message, /\w/);
+  assert.deepEqual(by("form submitted with valid values").invalid, []);
+  assert.equal(by("form submitted with valid values").fieldsCleared, true);
+});
