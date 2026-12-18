@@ -1052,3 +1052,17 @@ test("start does not follow a redirect when it saves a page's script", { timeout
   assert.deepEqual(ev.pages[0].html, ["html/p1-served.html", "html/p1-dom.html"]);
   assert.equal(away, 0);
 });
+
+test("page strings: escape sequences and control characters never reach a packet or page_source", async () => {
+  const { pageSource } = await import("../lib/review.mjs");
+  const ev = evidence();
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  mkdirSync(join(dir, "html"));
+  writeFileSync(join(dir, "html", "p1-served.html"), "<main><h1>Tides</h1><div role=status>\x1b[31mSaved\x1b[0m\x07 now\u202e</div></main>\n");
+  ev.pages[0].html = ["html/p1-served.html"];
+  ev.pages[0].title = "\x1b]0;owned\x07Tide \x1b[1mtable";
+  const { text } = create(dir, ev, { ran, input });
+  const src = pageSource(dir).text;
+  for (const t of [text, src]) assert.doesNotMatch(t, /[\x00-\x08\x0b-\x1f\x7f\u202e]/);
+  assert.match(src, /<div role=status>Saved now/);
+});
