@@ -341,3 +341,12 @@ test("states: only forms a person can see at rest are submitted; one in a closed
   const s = await driveStates(browser, url);
   assert.deepEqual([...new Set(s.items.filter((i) => i.form).map((i) => i.form.name))], ["seen"]);
 });
+
+test("states: a page's cap is its share of the budget left, never under 20 s; one page gets the whole budget", async () => {
+  const { pageCap } = await import("../lib/states.mjs");
+  assert.equal(pageCap(60000, 1), 60000);
+  assert.equal(pageCap(60000, 2), 30000);
+  assert.equal(pageCap(60000, 5), 20000);
+  assert.equal(pageCap(45000, 1), 45000); // what an earlier page left over
+  assert.equal(pageCap(9000, 3), 9000); // never more than is left
+});
