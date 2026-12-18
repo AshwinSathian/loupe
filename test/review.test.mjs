@@ -980,3 +980,7 @@ test("verify: a review folder changed after start cannot make it load a file or 
   }
   assert.equal(hits, 0);
 });
+
+test("confine: a path with an escape sequence and a newline is refused in one clean line", () => {
+  assert.throws(() => confine("/etc/\x1b[31mred\nnext", "A file: URL"), (e) => /must be inside the working directory/.test(e.message) && !/[\x1b\n]/.test(e.message));
+});
