@@ -38,13 +38,13 @@ Judge a packet's image checks only after opening its screenshots (MCP: `view_ima
 
 ## The loop
 
-1. `loupe review start <url>` measures the page, clicks its controls on localhost (`--states`, `--no-states`), records measured findings and prints step 1 of 8 (`--compact` if your context is under 100k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`.
+1. `loupe review start <url>` measures the page, clicks its controls on localhost (`--states`, `--no-states`) and prints step 1 of 8 (`--compact` if your context is under 100k tokens): `purpose`, `structure`, `visual`, `interaction`, `content`, `accessibility`, `distinctiveness`, `redteam`.
 2. Test every check against the evidence, write the findings as JSON (`[]` when nothing breaks; passing check ids in `"clear"`) and send them: `loupe review step <dir> --findings <file.json>`. A refused finding says what to change: fix it and resend. Read each packet whole. Confirm or reject each lead a packet lists; dispute a measured finding with a reason, never by leaving it out.
 3. When a check is unclear, and before proposing a fix, run `loupe lookup <check id, guide id or words>`. Before building UI, `loupe brief <words>` lists its checks.
 4. `loupe review report <dir>` writes `report.md` and prints its summary and findings table: show the user that text unchanged and give the full `report.md` path; an agent that drove states, opened screenshots or researched peers may add the parts `references/report-template.md` says are written by hand.
 5. Offer fixes (below).
 
-A strong agent does more in the same loop: opens the screenshots in `<dir>/shots/`, drives states the engine did not reach (empty, offline, signed in), compares screens, reads the source, researches the category (`references/augment/landscape.md`), and when the profile has no `direction`, writes two or three directions whose palettes pass `loupe palette <palette.json>`. Driving states, native, screenshot and design-system input: `references/workflow-intake.md`.
+A strong agent does more in the same loop: drives states the engine did not reach (empty, offline, signed in), compares screens, reads the source (page scripts: `loupe review source <dir>`, MCP `page_source`), researches the category (`references/augment/landscape.md`), and when the profile has no `direction`, writes two or three directions whose palettes pass `loupe palette <palette.json>`. Driving states, native, screenshot and design-system input: `references/workflow-intake.md`.
 
 ## Profile
 
