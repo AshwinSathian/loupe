@@ -327,3 +327,59 @@ test("states: each form is also submitted filled with valid values; its message,
   assert.ok(s.skippedForms.some((f) => f.reason === "has-password"));
   assert.ok(r.state.leads.some((l) => l.rule === "state-brief" && l.where === v.ref), JSON.stringify(r.state.leads));
 });
+
+test("states: only forms a person can see at rest are submitted; one in a closed dialog or details is not", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Forms</title><main><h1>Notes</h1>
+    <dialog><form aria-label="in dialog"><input name="a"><button>Save</button></form></dialog>
+    <details><summary>More</summary><form aria-label="in details"><input name="b"><button>Go</button></form></details>
+    <form aria-label="hidden" hidden><input name="c"><button>Send</button></form>
+    <form aria-label="seen"><input name="d"><button>Add</button></form></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  assert.deepEqual([...new Set(s.items.filter((i) => i.form).map((i) => i.form.name))], ["seen"]);
+});
+
+test("states: a page's cap is its share of the budget left, never under 20 s; one page gets the whole budget", async () => {
+  const { pageCap } = await import("../lib/states.mjs");
+  assert.equal(pageCap(60000, 1), 60000);
+  assert.equal(pageCap(60000, 2), 30000);
+  assert.equal(pageCap(60000, 5), 20000);
+  assert.equal(pageCap(45000, 1), 45000); // what an earlier page left over
+  assert.equal(pageCap(9000, 3), 9000); // never more than is left
+});
+
+test("states: validation messages belong to the submit that raised them; a valid submit whose handler empties the fields reports none", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Add</title><main><h1>Add</h1>
+    <form onsubmit="event.preventDefault(); this.reset()"><label>Name <input name="n" required></label><button>Add</button></form></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const by = (k) => s.items.find((i) => i.kind === k);
+  assert.equal(by("form submitted empty").invalid.length, 1);
+  assert.match(by("form submitted empty").invalid[0].message, /\w/);
+  assert.deepEqual(by("form submitted with valid values").invalid, []);
+  assert.equal(by("form submitted with valid values").fieldsCleared, true);
+});
+
+test("states: a re-rendered list is compared by content: only the row that went is reported, and the list is said to be rebuilt", { timeout: 60000 }, async (t) => {
+  const { chromium } = await import("playwright");
+  const { driveStates, stateLines } = await import("../lib/states.mjs");
+  const url = await serve(t, html(`<!doctype html><title>Jugs</title><main><h1>Jugs</h1><ul id="l"></ul><script>
+    let items = ["Tall jug, stoneware", "Short jug, glass", "Milk jug, tin"];
+    const draw = () => { document.getElementById("l").innerHTML = items.map((x, i) => '<li>' + x + ' <button onclick="items.splice(' + i + ', 1); draw()">Delete</button></li>').join(""); };
+    draw();</script></main>`));
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const s = await driveStates(browser, url);
+  const it = s.items.find((i) => i.control?.name === "Delete");
+  assert.deepEqual(it.shown, []);
+  assert.deepEqual(it.destructive.removed, ["Tall jug, stoneware Delete"]);
+  assert.equal(it.rebuilt, true);
+  const line = stateLines(s, () => null, (x, n) => `"${String(x).slice(0, n)}"`).find((l) => l.includes("Delete"));
+  assert.match(line, /: removed "Tall jug, stoneware Delete"; no confirmation; no undo control appeared; the list was rebuilt; focus fell to the page body$/);
+});
