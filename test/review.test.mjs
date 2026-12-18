@@ -855,3 +855,11 @@ test("red team: directions refused twice are left out and the step moves on; wit
   const once = step(c, { findings: [], summary: "Generic.", distinctiveness: "default-assembled: stock look", directions: [bad] }).text;
   assert.match(once, /directions left out \(refused: direction "Vague"/); assert.match(once, /All 8 steps are done/);
 });
+
+test("the selector check refuses a looping element list and stays fast on a deep page", async () => {
+  const __test = await import("../lib/review.mjs");
+  assert.equal(__test.domHas([["div", "", "", 0]], "div div"), false);
+  const deep = Array.from({ length: 400 }, (_, i) => ["div", "", "a", i - 1]);
+  assert.equal(__test.domHas(deep, "div div div div div div div p"), false);
+  assert.equal(__test.domHas(deep, "div > div.a"), true);
+});
