@@ -51,3 +51,15 @@ Newly caught (8): the 3 image buttons, the 3 empty summaries, the form field and
 Still missed: zoomed text clipped by overflow (5). These need browser zoom, which halves the CSS viewport and scales every length, px text included. Playwright and CDP offer no page zoom; a narrower viewport changes layout but is emulation, not zoom, and `text200` scales only rem and em text. Left as it is.
 
 `npm run eval:mutation` before and after: defects detected 12 of 12, decoys clean 8 of 8.
+
+## Sixth run, loupe 3.2 work (2026-12-19)
+
+Two rules added. b5c3f8 "HTML page has lang attribute" maps to the new `lang-missing` failure: caught 4 of 4, no false alarm in the 1 HTML inapplicable case. ucwvc8 "HTML page language subtag matches default language" maps to `lang-script-mismatch`; it is a Proposed rule, so `run.mjs` counts it apart from the approved totals.
+
+Approved totals: caught 57 of 62, false alarms 7 of 126. The 53 of 58 and the 7 false alarms of the fifth run are unchanged; the new rows are b5c3f8's.
+
+ucwvc8: caught 0 of 5, no false alarm in 9. All five failed cases tag one Latin-script language and write another (Danish or Dutch tagged, English written; English tagged, a Dutch quote). `lang-script-mismatch` compares the tag with the writing system, so it cannot tell Danish from English. Telling them apart needs language identification on the text, which the engine does not do. The check is for the case it can decide: a page tagged English and written in Arabic, Japanese or Hebrew.
+
+Rerun on the final 3.2 engine, twice: approved totals 57 of 62 with 6 and then 7 false alarms. The difference is 80af7b Passed Example 6, a keyboard-trap case whose result depends on timing; the quoted figure is the worse one, 7.
+
+Errors (3): the SVG and XML documents among the inapplicable cases. `measure.js` expects an HTML document; loupe reviews HTML pages, so these are left as errors and not counted as passes or false alarms.

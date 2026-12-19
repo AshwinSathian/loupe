@@ -113,6 +113,11 @@ test("defaults: gradient text and glow shadows on a dark page", async () => {
   assert.match(tells(r), /glow shadows on a dark page \(3 elements\)/);
 });
 
+test("defaults: glow on a dark gradient body (no background-color) is flagged; on a light gradient it is not", async () => {
+  assert.match(tells(await measure("glow-gradient")), /glow shadows on a dark page \(3 elements\)/);
+  assert.doesNotMatch(tells(await measure("glow-gradient-light")), /glow shadows/);
+});
+
 test("defaults: the same glow on a light page and a plain heading are not flagged", async () => {
   const r = await measure("glow-light");
   assert.doesNotMatch(tells(r), /gradient text|glow shadows/);
@@ -489,4 +494,102 @@ test("contrast: rows carry what pixel checks and stable ids need", async () => {
   assert.equal(row.alpha, 1);
   assert.equal(row.node, 0);
   assert.equal(byText(c, "Dark text with the smoothing").solid, true);
+});
+
+// ---- script, language and direction (3.2) ----
+test("script: Arabic text under lang=en is a mismatch, right-to-left text on an ltr page, tracked Arabic label, two digit systems", async () => {
+  const { script: s } = await measure("script-ar-en");
+  assert.equal(s.lang, "en");
+  assert.equal(s.dominant, "Arabic");
+  assert.equal(s.langMismatch.dominant, "Arabic");
+  assert.deepEqual(s.langMismatch.expects, ["Latin"]);
+  assert.equal(s.rtlText, true);
+  assert.equal(s.direction, "ltr");
+  assert.equal(s.cursiveSpacingCount, 1);
+  assert.match(s.cursiveSpacing[0].text, /الأكثر/);
+  assert.deepEqual(Object.keys(s.digitExamples).sort(), ["arab", "latn"]);
+  // the phone field's digits (dir=ltr, an input) are counted but never given as an example
+  assert.ok(!s.digitExamples.latn.some((x) => /9123/.test(x)));
+});
+
+test("script: a correct Arabic page (lang=ar, dir=rtl, bdi, one digit system) raises nothing", async () => {
+  const { script: s } = await measure("script-ar-ok");
+  assert.equal(s.langMismatch, null);
+  assert.equal(s.direction, "rtl");
+  assert.equal(s.cursiveSpacingCount, 0);
+  assert.deepEqual(Object.keys(s.digitExamples), ["arab"]);
+});
+
+test("script: an English page quoting one Arabic line, Japanese under ja, Serbian under sr-Latn and tracked Hebrew are not flagged", async () => {
+  for (const f of ["script-quote", "script-ja", "script-sr-latn", "script-he"]) {
+    const { script: s } = await measure(f);
+    assert.equal(s.langMismatch, null, f);
+    assert.equal(s.cursiveSpacingCount, 0, f);
+  }
+  assert.equal((await measure("script-quote")).script.rtlText, false);
+});
+
+test("script: Japanese text under lang=en is a mismatch", async () => {
+  const { script: s } = await measure("script-ja-en");
+  assert.ok(["Han", "Hiragana"].includes(s.langMismatch.dominant));
+});
+
+test("defaults: emoji in navigation and short labels are a tell; emoji in prose and ✓ ▶ © in buttons are not", async () => {
+  assert.match(tells(await measure("emoji-nav")), /Emoji in 4 controls/);
+  assert.doesNotMatch(tells(await measure("emoji-prose")), /Emoji/);
+});
+
+test("defaults: an untouched unslop starter ramp is a tell", async () => {
+  assert.match(tells(await measure("starter-ramp")), /unslop starter ramp \(graphite, dark\)/);
+  assert.doesNotMatch(tells(await measure("glow")), /unslop starter ramp/);
+});
+
+test("motion: animations that never end are listed apart", async () => {
+  const { motion } = await measure("infinite");
+  assert.equal(motion.animatedOnLoadCount, 2);
+  assert.deepEqual(motion.infinite, ["span:nth-of-type(1)"]); // the .pulse span; the one-shot span is not listed
+});
+
+test("craft: a link told apart from its sentence by colour alone, under 3:1, is listed; cues and 3:1 colours are not", async () => {
+  const { craft } = await measure("craft");
+  // #555 on #333 text is 1.69:1 with no cue. The underlined, the bold and the blue link (over 3:1) pass;
+  // a link alone in its paragraph and nav links have no sentence to stand out from.
+  assert.deepEqual(craft.linkColorOnly.map((l) => [l.text, l.ratio]), [["terms of sale", 1.69]]);
+  assert.equal(craft.linkColorOnlyCount, 1);
+});
+
+test("craft: layout-property motion, flat heading steps and value drift are reported as data", async () => {
+  const { craft, motion } = await measure("craft");
+  assert.deepEqual(motion.layout.map((m) => m.props), [["width"], ["@keyframes fill"]]); // the opacity fade is not listed
+  assert.deepEqual(craft.flatHeadings, [{ levels: ["h2", "h3"], size: "20px", weight: "600" }]);
+  assert.equal(craft.drift.spacing.off["5px"], 2);
+  assert.equal(craft.drift.spacing.off["13px"], 2);
+  assert.ok(craft.drift.easings["ease-out"] >= 1);
+});
+
+test("type verdict: a glyph the page's web font lacks is reported with the system face that drew it; emoji and covered text are not", async () => {
+  const { typeVerdict } = await import("../lib/review.mjs");
+  await page.goto(new URL("./fixtures/font-fallback.html", import.meta.url).href);
+  await page.evaluate(() => document.fonts.ready);
+  const { fallback } = await typeVerdict(page);
+  // "Sent ✓": JetBrains Mono's Latin subset has no ✓. "Done 🎉" is emoji only past ASCII; "Café 🎉" has é in the subset and its emoji drawn by the emoji face; "Sent and saved" is all in the subset.
+  assert.deepEqual(fallback.map((f) => [f.text, f.family, f.chars]), [["Sent ✓", "Mono Test", "✓"]]);
+  assert.ok(fallback[0].faces.length && fallback[0].faces.every((x) => x.glyphs >= 1 && x.face !== "Mono Test"));
+});
+
+test("script: direction arrows in controls are listed for the right-to-left check; media symbols and arrows in prose are not", async () => {
+  const { script, logicalProps } = await measure("script-ar-arrows");
+  assert.deepEqual(script.arrows.map((a) => [a.text, a.arrow]), [["التالي →", "→"]]);
+  assert.ok(logicalProps.physical >= 2 && logicalProps.logical === 0, JSON.stringify(logicalProps));
+});
+
+test("craft and script: card, block and footer links are not colour-only links; right-to-left text marked with its own dir does not ask for dir on <html>", async () => {
+  const { craft, script } = await measure("link-cards");
+  assert.equal(craft.linkColorOnlyCount, 0);
+  assert.equal(script.rtlText, false);
+});
+
+test("script: a document that is not HTML has no language or direction to check", async () => {
+  await page.goto("data:text/plain,Plain%20text%20with%20enough%20letters%20to%20count");
+  assert.equal(await page.evaluate(`(${src()})()`).then((r) => r.script), null);
 });

@@ -7,6 +7,8 @@ Usage:
                                                             on, resolved in each mode; required for them)
   python3 -I scripts/tokens.py ... --pairs <pairs.json>    (a JSON list of ["fg.token", "bg.token"] or
                                                             {"fg": ..., "bg": ..., "large": true})
+  python3 -I scripts/tokens.py ... --matrix <fg group>:<bg group>  (every colour token under the first
+                                                            group on every one under the second)
 Token paths are dot-separated (color.text.primary). Files in one mode merge in order, later files winning,
 so a base file plus a per-mode file works. DTCG 2025.10 core has no modes; the Resolver module's modifiers
 are not read: export one file set per mode, or pass each resolved output with --mode.
@@ -17,7 +19,10 @@ oklch, lab, lch, xyz-d65 and xyz-d50, and plain #hex strings. "hex" is used only
 space this script does not convert. Colours outside sRGB are clamped to sRGB (as scripts/measure.js does)
 and the row says clamped: true. "none" components count as 0.
 
-Only declared pairs are checked: an all-pairs matrix would flag combinations no screen uses.
+Only declared pairs are checked: an all-pairs matrix would flag combinations no screen uses. --matrix is the
+opt-in exception for two groups the team names, text roles on surfaces (color.text:color.surface), when any
+text role can sit on any surface: a contrast report that checks a muted text token on white only misses it
+on every tinted surface.
 Prints one JSON line per pair and mode: {mode, fg, bg, fg_hex, bg_hex, ratio, need, pass, clamped}, where
 need is 4.5 (3 with large). The ratio math is scripts/contrast.py's. Exit 1 if any pair fails, 2 on error.
 """
@@ -193,11 +198,11 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         sys.exit(0 if argv else 2)
-    modes, plain, pairs, base = {}, [], [], None
+    modes, plain, pairs, base, matrices = {}, [], [], None, []
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--mode", "--pair", "--pairs", "--base"):
+        if a in ("--mode", "--pair", "--pairs", "--base", "--matrix"):
             if i + 1 >= len(argv):
                 fail(f"{a} needs a value")
             v = argv[i + 1]
@@ -208,6 +213,11 @@ def main(argv):
                 if not files:
                     fail("--mode needs name=file[,file]")
                 modes[name] = files.split(",")
+            elif a == "--matrix":
+                fg, _, bg = v.partition(":")
+                if not bg:
+                    fail("--matrix needs fg.group:bg.group")
+                matrices.append((fg, bg))
             elif a == "--pair":
                 fg, _, bg = v.partition(":")
                 if not bg:
@@ -226,12 +236,22 @@ def main(argv):
             i += 1
     if plain and modes:
         fail("give token files either as arguments or with --mode, not both")
-    if not pairs:
-        fail("no pairs: pass --pair fg.token:bg.token or --pairs file.json (all-pairs matrices are not supported)")
     if plain:
         modes = {"default": plain}
     if not modes:
         fail("no token files")
+    # A matrix expands to pairs from the first mode's token paths: modes share paths, not values.
+    if matrices:
+        first = load(next(iter(modes.values())))
+        def group(g):
+            out = [k for k in first if k.startswith(g + ".") and first[k]["type"] in (None, "color")]
+            if not out:
+                fail(f"no tokens under {g}")
+            return out
+        for fg, bg in matrices:
+            pairs += [{"fg": f, "bg": b, "large": False} for f in group(fg) for b in group(bg)]
+    if not pairs:
+        fail("no pairs: pass --pair fg.token:bg.token, --pairs file.json or --matrix fg.group:bg.group")
     failed = False
     for mode, files in modes.items():
         tokens = load(files)

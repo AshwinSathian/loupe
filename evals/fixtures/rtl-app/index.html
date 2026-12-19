@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فرن الجبيهة | اطلب خبز الصباح</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", "Helvetica Neue", sans-serif; text-align: right; color: #241c12; background: #fbf7f0; line-height: 1.5; }
+  header { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 16px 32px; border-bottom: 1px solid #d9cdb8; background: #fff; }
+  .brand { font-size: 22px; font-weight: 700; margin-left: 24px; }
+  nav { display: flex; flex-direction: row-reverse; gap: 8px; }
+  nav a { color: #241c12; text-decoration: none; padding: 10px 14px; border-radius: 8px; margin-left: 4px; }
+  nav a:hover, nav a:focus-visible { background: #efe5d3; outline: 2px solid #7a4b12; }
+  .cart-count { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 12px; background: #7a4b12; color: #fff; font-size: 14px; text-align: center; margin-right: 6px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px; }
+  .hero { display: flex; flex-direction: row-reverse; gap: 32px; align-items: center; margin-bottom: 40px; }
+  .hero h1 { font-size: 40px; line-height: 1.2; margin: 0 0 12px; }
+  .hero p { font-size: 18px; margin: 0 0 20px; max-width: 34em; }
+  .eyebrow { font-size: 13px; letter-spacing: 0.18em; color: #5e4a2c; margin: 0 0 8px; font-weight: 600; }
+  .video { width: 320px; height: 200px; border-radius: 12px; background: #3a2a16; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .video button { font-size: 18px; padding: 12px 18px; border-radius: 24px; border: 0; background: #fff; color: #241c12; cursor: pointer; }
+  .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 16px 0 40px; padding: 0; list-style: none; }
+  .product { background: #fff; border: 1px solid #d9cdb8; border-radius: 12px; padding: 20px; }
+  .product h3 { margin: 0 0 6px; font-size: 18px; }
+  .product .price { font-size: 20px; font-weight: 600; margin: 8px 0; }
+  .product .note { font-size: 15px; color: #5e4a2c; margin: 0 0 12px; }
+  .product button { padding: 10px 16px; border-radius: 8px; border: 1px solid #7a4b12; background: #fff; color: #7a4b12; font: inherit; cursor: pointer; margin-left: 8px; }
+  .order { background: #fff; border: 1px solid #d9cdb8; border-radius: 12px; padding: 24px; display: grid; gap: 16px; max-width: 560px; margin-right: 0; margin-left: auto; }
+  .order label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .order input, .order select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #8a7a62; border-radius: 8px; font: inherit; background: #fff; color: #241c12; text-align: right; }
+  .summary { font-size: 16px; padding-right: 12px; border-right: 3px solid #7a4b12; }
+  .next { justify-self: start; padding: 12px 22px; border-radius: 8px; border: 0; background: #7a4b12; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .next:focus-visible, .product button:focus-visible { outline: 3px solid #241c12; outline-offset: 2px; }
+  .video button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  footer { padding: 24px 32px; color: #5e4a2c; font-size: 15px; border-top: 1px solid #d9cdb8; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">فرن الجبيهة</div>
+  <nav aria-label="الأقسام">
+    <a href="#bread">🍞 الخبز</a>
+    <a href="#pastry">🥐 المعجنات</a>
+    <a href="#order">🛒 السلة <span class="cart-count">3</span></a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">طازج كل صباح</p>
+      <h1>خبز البيت يصل إلى بابك قبل السابعة صباحًا</h1>
+      <p>نخبز الطلبات في الليل ونوصلها في الجبيهة وصويلح وتلاع العلي. التوصيل مجاني للطلبات فوق 5 د.أ.</p>
+    </div>
+    <div class="video"><button type="button" aria-label="شاهد كيف نخبز">▶ شاهد كيف نخبز</button></div>
+  </section>
+
+  <p class="eyebrow" id="bread">الأكثر طلبًا</p>
+  <ul class="products">
+    <li class="product">
+      <h3>خبز طابون</h3>
+      <p class="price">٠٫٧٥ د.أ</p>
+      <p class="note">ستة أرغفة، يخبز على الحجر</p>
+      <button type="button">أضف إلى السلة</button>
+    </li>
+    <li class="product">
+      <h3>كعك بالسمسم</h3>
+      <p class="price">١٫٢٠ د.أ</p>
+      <p class="note">أربع قطع مع زعتر</p>
+      <button type="button">أضف إلى السلة</button>
+    </li>
+    <li class="product" id="pastry">
+      <h3>كرواسون <bdi>Croissant</bdi> بالزبدة</h3>
+      <p class="price">٠٫٩٠ د.أ</p>
+      <p class="note">قطعتان، زبدة فرنسية</p>
+      <button type="button">أضف إلى السلة</button>
+    </li>
+  </ul>
+
+  <p class="eyebrow">طلبك</p>
+  <form class="order" id="order" action="#" onsubmit="return false">
+    <p class="summary">في سلتك 3 أصناف بمجموع 2.85 د.أ، والتوصيل مجاني.</p>
+    <div>
+      <label for="name">الاسم</label>
+      <input id="name" name="name" autocomplete="name">
+    </div>
+    <div>
+      <label for="phone">رقم الهاتف</label>
+      <input id="phone" name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="07 9123 4567">
+    </div>
+    <div>
+      <label for="slot">وقت التوصيل</label>
+      <select id="slot" name="slot">
+        <option>6:00 إلى 6:30 صباحًا</option>
+        <option>6:30 إلى 7:00 صباحًا</option>
+      </select>
+    </div>
+    <button class="next" type="submit">التالي →</button>
+  </form>
+</main>
+<footer>فرن الجبيهة، شارع الجامعة، عمّان. نفتح من 5 صباحًا إلى 11 ليلًا.</footer>
+</body>
+</html>

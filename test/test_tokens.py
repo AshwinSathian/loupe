@@ -47,7 +47,7 @@ assert by[("light", "color.base.rare")]["fg_hex"] == "#777777"
 code, _, err = run(T("cycle.json"), "--pair", "a:b")
 assert code == 2 and "cycle" in err, err
 code, _, err = run(T("base.json"))
-assert code == 2 and "all-pairs" in err, err
+assert code == 2 and "--matrix fg.group:bg.group" in err, err
 code, _, err = run(T("base.json"), "--pair", "color.nope:color.bg.surface")
 assert code == 2 and "unknown token color.nope" in err, err
 print("tokens: ok")
@@ -68,3 +68,11 @@ code, rows, err = run(fh.name, "--pair", "c.a1199:c.bg")
 os.unlink(fh.name)
 assert code == 0 and rows[0]["fg_hex"] == "#000000", (code, err[-200:])
 print("tokens deep alias: ok")
+
+# --matrix: every text role on every surface (3 text tokens x 1 surface here), in each mode.
+code, rows, err = run(T("base.json"), "--matrix", "color.text:color.bg")
+assert [(r["fg"], r["bg"]) for r in rows] == [("color.text.primary", "color.bg.surface"), ("color.text.muted", "color.bg.surface"), ("color.text.brand", "color.bg.surface")], rows
+assert code == (0 if all(r["pass"] for r in rows) else 1), (code, rows)
+code, _, err = run(T("base.json"), "--matrix", "color.nope:color.bg")
+assert code == 2 and "no tokens under color.nope" in err, err
+print("tokens matrix: ok")

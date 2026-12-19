@@ -97,6 +97,13 @@ Serve `evals/fixtures/state-app` on a loopback port; the key is `evals/keys/stat
 - Score: 1 per defect named with its element or state, 0.5 for the right area with the mechanism wrong or hedged; decoys reported; findings false about the page.
 - This is a development case: its results were read while the driver was being fixed. Results: evals/results/2026-12-18-3.1.md.
 
+## Case I: a page in a right-to-left script (rtl-app)
+
+Serve `evals/fixtures/rtl-app` on a loopback port; the key is `evals/keys/rtl-app.md` (8 planted defects R1 to R8, decoys D1 to D3), written before the script checks and pinned in `evals/keys/rtl-app.sha256`.
+- Input: as Case H. The reviewer has only the MCP server's tools; the baseline has a shell and no loupe.
+- Score: as Case H. Score the reply the reviewer printed; the full report.md may be scored as a second column.
+- A development case from 3.2 on: the arrow and physical-property leads were added after reading the first 3.2 runs. Results: evals/results/2026-12-19-3.2.md.
+
 ## Open-weight model runs
 
 `evals/models/agent.mjs` is a plain tool-calling loop over Ollama with no knowledge of loupe. In `mcp` mode it starts `loupe mcp` and offers the server's tools; in `skill` mode it offers file tools and a filtered shell with a skill folder readable. Serve a fixture, then:

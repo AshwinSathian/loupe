@@ -354,7 +354,7 @@ test("start: a file: page cannot load files from outside the working directory",
   const here = process.cwd();
   const inside = mkdtempSync(join(tmpdir(), "loupe-in-")), away = mkdtempSync(join(tmpdir(), "loupe-away-"));
   writeFileSync(join(away, "leak.js"), "document.title = 'LEAKED';");
-  writeFileSync(join(inside, "page.html"), `<!doctype html><title>Safe</title><main><h1>Hi</h1><script src="file://${join(away, "leak.js")}"></script></main>`);
+  writeFileSync(join(inside, "page.html"), `<!doctype html><html lang="en"><title>Safe</title><main><h1>Hi</h1><script src="file://${join(away, "leak.js")}"></script></main>`);
   process.chdir(inside);
   try {
     const r = await start({ urls: [`file://${join(inside, "page.html")}`], allowFile: true, confine: true, out: join(inside, "rv") });
@@ -380,7 +380,7 @@ test("start: a signed-in, slow page is measured after its cookie is loaded and t
   const srv = http.createServer((req, res) => {
     const signed = /session=ok/.test(req.headers.cookie || "");
     res.setHeader("content-type", "text/html");
-    res.end(`<!doctype html><title>${signed ? "Signed in" : "Sign in"}</title><main><h1>Tides</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.textContent = "Loaded late"; document.querySelector("main").append(p); }, 800)</script>`);
+    res.end(`<!doctype html><html lang="en"><title>${signed ? "Signed in" : "Sign in"}</title><main><h1>Tides</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.textContent = "Loaded late"; document.querySelector("main").append(p); }, 800)</script>`);
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const port = srv.address().port;
@@ -929,9 +929,9 @@ test("cause groups: findings on one element print together in report.md and as o
   assert.match(rows[i], /Also: F2, F1 \(same element\)\./);
   assert.match(rows[i + 1], /^\| F2 \|/);
   assert.match(rows[i + 2], /^\| F1 \|/);
-  assert.match(r.short, /^\| M1 \(also F2, F1\) \| Blocker \|/m);
+  // The short form keeps the group together and every finding on its own row, so a model passing it on loses none.
+  assert.match(r.short, /^\| M1 \| Blocker \|.*\n\| F2 \(cause: M1\) \|.*\n\| F1 \(cause: M1\) \|/m);
   assert.match(r.short, /^\| F3 \|/m);
-  assert.doesNotMatch(r.short, /^\| F[12] \|/m);
   assert.doesNotMatch(JSON.stringify(ledger(dir)), /also_|cause_/);
 });
 
@@ -941,7 +941,7 @@ test("verify: measures the pages again and says which measured findings are fixe
   let fixed = false;
   const srv = http.createServer((req, res) => {
     res.setHeader("content-type", "text/html");
-    res.end(`<!doctype html><title>Tides</title><main><h1>Tide table</h1><p style="color:${fixed ? "#333" : "#aaa"}">High tide at eleven in the morning</p><p style="color:#bbb">Low tide in the late afternoon</p>${fixed ? `<button style="width:60px;height:40px"></button>` : ""}</main>`);
+    res.end(`<!doctype html><html lang="en"><title>Tides</title><main><h1>Tide table</h1><p style="color:${fixed ? "#333" : "#aaa"}">High tide at eleven in the morning</p><p style="color:#bbb">Low tide in the late afternoon</p>${fixed ? `<button style="width:60px;height:40px"></button>` : ""}</main>`);
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => srv.close());
@@ -1025,7 +1025,7 @@ test("start saves the page's same-origin scripts, not other sites' ones", { time
   const srv = http.createServer((req, res) => {
     if (req.url === "/app.js") { res.setHeader("content-type", "text/javascript"); return res.end("document.querySelector('h1').addEventListener('click', () => {});"); }
     res.setHeader("content-type", "text/html");
-    res.end(`<!doctype html><title>S</title><main><h1>Tides today</h1></main><script src="/app.js"></script><script src="http://192.0.2.1:9/lib.js" async></script>`);
+    res.end(`<!doctype html><html lang="en"><title>S</title><main><h1>Tides today</h1></main><script src="/app.js"></script><script src="http://192.0.2.1:9/lib.js" async></script>`);
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => { srv.closeAllConnections(); srv.close(); });
@@ -1044,7 +1044,7 @@ test("start does not follow a redirect when it saves a page's script", { timeout
     if (req.url === "/app.js") { res.statusCode = 302; res.setHeader("location", `http://127.0.0.1:${other.address().port}/lib.js`); return res.end(); }
     res.setHeader("content-type", "text/html");
     // type text/plain: the browser does not fetch it, so only the engine's own fetch could reach the other server.
-    res.end(`<!doctype html><title>S</title><main><h1>Tides today</h1></main><script type="text/plain" src="/app.js"></script>`);
+    res.end(`<!doctype html><html lang="en"><title>S</title><main><h1>Tides today</h1></main><script type="text/plain" src="/app.js"></script>`);
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => { for (const s of [srv, other]) { s.closeAllConnections(); s.close(); } });
@@ -1100,7 +1100,7 @@ test("verify: waits for the selector start waited for, and refuses to run signed
   const srv = http.createServer((req, res) => {
     res.setHeader("content-type", "text/html");
     // The failing text exists only after a delay: measured too early, it would look fixed.
-    res.end(`<!doctype html><title>Tides</title><main><h1>Tide table</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.style.color = "#bbb"; p.textContent = "Low tide in the late afternoon"; document.querySelector("main").append(p); }, 1500)</script>`);
+    res.end(`<!doctype html><html lang="en"><title>Tides</title><main><h1>Tide table</h1></main><script>setTimeout(() => { const p = document.createElement("p"); p.id = "late"; p.style.color = "#bbb"; p.textContent = "Low tide in the late afternoon"; document.querySelector("main").append(p); }, 1500)</script>`);
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => { srv.closeAllConnections(); srv.close(); });
@@ -1130,7 +1130,7 @@ test("report: with no clear sent, silent checks are one count per step, not a li
   toEnd(dir);
   const md = report(dir).text;
   assert.doesNotMatch(md, /^Not answered/m);
-  assert.match(md, /^clear was not sent, so loupe cannot tell checked from skipped: purpose 2, structure 3, visual 2, interaction 3, content 3, accessibility 2, distinctiveness 1, redteam 2\.$/m);
+  assert.match(md, /^clear was not sent, so loupe cannot tell checked from skipped: purpose 2, structure 3, visual 2, interaction 3, content 3, accessibility 4, distinctiveness 1, redteam 2\.$/m);
 });
 
 test("full packets: each driven control's handler from the saved source, and short scripts whole; compact gets neither", () => {
@@ -1168,4 +1168,108 @@ test("full packets: an answer with no finding and no clear prints the step once 
   const { dir } = fresh(); // compact
   assert.doesNotMatch(step(dir, { findings: [] }).text, /Not finished/);
   assert.equal(loadReview(dir).state.cursor, 1);
+});
+
+test("script and direction (3.2): a wrong lang is a measured Blocker under accessibility.lang; direction, tracking and digits are leads; the check is left out for a Latin page", () => {
+  const ev = evidence(), p = ev.pages[0];
+  p.measure[0].script = { lang: "en", langKnown: true, letters: 400, dominant: "Arabic", scripts: { Arabic: 380, Latin: 20 }, dir: null, direction: "ltr", rtlText: true,
+    digits: { latn: 9, arab: 9 }, digitExamples: { latn: ['p.summary: "في سلتك 3 أصناف"'], arab: ['p.price: "٠٫٧٥ د.أ"'] }, cursiveSpacingCount: 1 };
+  p.findings.push(
+    { id: "lang-script-mismatch-1", rule: "lang-script-mismatch", sc: "3.1.1", severity: "fail", selector: "html", detail: 'lang="en" but 98% of 400 letters outside elements with their own lang are Arabic script, which en is not written in' },
+    { id: "page-direction-1", rule: "page-direction", sc: "W3C i18n", severity: "warn", selector: "html", detail: "most text is right-to-left script (Arabic) but the page's base direction is ltr (no dir attribute on html)" },
+    { id: "cursive-1", rule: "cursive-letter-spacing", sc: "CSS Text 3", severity: "warn", selector: "p.label", detail: "letter-spacing 2.34px at 13px on joined (cursive) script", text: "الأكثر طلبًا" });
+  const { dir, state } = fresh(ev);
+  const m = state.ledger.find((x) => x.rule === "lang-script-mismatch");
+  assert.equal(m.check, "accessibility.lang");
+  assert.equal(m.impact, "Blocker");
+  assert.match(m.fix, /Set <html lang>/);
+  const lead = (rule) => state.leads.find((l) => l.rule === rule);
+  for (const r of ["page-direction", "cursive-letter-spacing", "mixed-digits"]) assert.equal(lead(r)?.check, "accessibility.script-direction", r);
+  assert.match(lead("page-direction").problem, /base direction is left to right/);
+  assert.match(lead("mixed-digits").problem, /2 digit systems: Western \(0-9\) 9 digits.*Arabic-Indic/);
+  assert.deepEqual(state.notApplicable, []);
+  assert.ok(dir);
+  // A Latin page with one digit system: the check would only cost tokens, so it is left out of packets.
+  const latin = evidence();
+  latin.pages[0].measure[0].script = { lang: "en", langKnown: true, letters: 400, dominant: "Latin", scripts: { Latin: 400 }, dir: null, direction: "ltr", rtlText: false, digits: { latn: 9 }, digitExamples: { latn: ["p: 9"] }, cursiveSpacingCount: 0 };
+  const r = fresh(latin);
+  assert.deepEqual(r.state.notApplicable, ["accessibility.script-direction"]);
+  let all = r.text;
+  for (let i = 0; i < 7; i++) all += step(r.dir, { findings: [] }).text || "";
+  assert.match(all, /accessibility\.lang /); // the accessibility packet was read
+  assert.doesNotMatch(all, /accessibility\.script-direction/);
+});
+
+test("craft leads (3.2): drift past its thresholds, flat headings, layout motion and fallback glyphs are leads; a colour-only link is a measured Blocker", () => {
+  const ev = evidence(), p = ev.pages[0];
+  p.measure[0].craft = { linkColorOnlyCount: 1, flatHeadings: [{ levels: ["h2", "h3"], size: "20px", weight: "600" }],
+    drift: { weights: { 300: 1, 400: 9, 500: 4, 600: 3, 700: 2 }, radii: {}, shadows: {}, easings: { ease: 2, "ease-out": 1 }, durations: {}, iconSizes: { "16x16": 3 }, iconStrokes: { 1.5: 2, 2: 4, 1.75: 1 }, spacing: { onGrid: 40, offGrid: 3, off: {} } } };
+  p.measure[0].motion = { ...p.measure[0].motion, layout: [{ selector: "div.bar", props: ["@keyframes fill"] }] };
+  p.type = { rendered: [], fallback: [{ family: "Brand Sans", chars: "✓ →", text: "Sent ✓", faces: [{ face: "Apple Symbols", glyphs: 1 }] }] };
+  p.findings.push({ id: "link-color-only-1", rule: "link-color-only", sc: "1.4.1", severity: "fail", selector: "p > a", text: "terms of sale",
+    detail: "link #555555 on text #333333 is 1.69:1 with no underline, border, background or weight change (needs a non-colour cue, or 3:1 against the text with a cue on hover and focus)" });
+  const { state } = fresh(ev);
+  const m = state.ledger.find((x) => x.rule === "link-color-only");
+  assert.equal(m.impact, "Blocker");
+  assert.match(m.problem, /^The link "terms of sale" differs from the sentence around it by colour alone: link #555555 on text #333333 is 1\.69:1 .*\(WCAG 1\.4\.1\)$/);
+  assert.match(m.fix, /^Underline links in running text/);
+  const lead = (rule) => state.leads.find((l) => l.rule === rule);
+  // weights (5) and stroke widths (3) cross their thresholds; easings (2) and icon sizes (1) do not
+  assert.match(lead("value-drift").problem, /^The page uses 5 font weights \(400 x9, 500 x4, 600 x3, 700 x2, 300 x1\); 3 icon stroke widths/);
+  assert.doesNotMatch(lead("value-drift").problem, /easing/);
+  assert.match(lead("flat-headings").problem, /h2 and h3 at 20px weight 600/);
+  assert.match(lead("layout-motion").problem, /^1 element animates layout properties.*div\.bar \(@keyframes fill\)/);
+  assert.match(lead("font-fallback").problem, /"Sent ✓" asks for Brand Sans but Apple Symbols \(1 glyph\) came from a system fallback/);
+  // no drift past a threshold, no lead
+  const calm = evidence();
+  calm.pages[0].measure[0].craft = { flatHeadings: [], drift: { weights: { 400: 9, 700: 2 }, radii: {}, shadows: {}, easings: {}, durations: {}, iconSizes: {}, iconStrokes: {}, spacing: { onGrid: 1, offGrid: 0, off: {} } } };
+  assert.equal(fresh(calm).state.leads.filter((l) => /drift|headings|layout-motion|fallback/.test(l.rule)).length, 0);
+});
+
+test("report (3.2): fix order in slices, a clean line for tells not found, owner questions and kept items", () => {
+  const ev = evidence();
+  ev.pages[0].measure[0].motion = { transitionAllCount: 0, infinite: [], layout: [] };
+  ev.pages[0].measure[0].craft = { linkColorOnlyCount: 0, flatHeadings: [], drift: { weights: {}, radii: {}, shadows: {}, easings: {}, durations: {}, iconSizes: {}, iconStrokes: {}, spacing: { onGrid: 0, offGrid: 0, off: {} } } };
+  const { dir } = fresh(ev);
+  step(dir, { findings: [] }); step(dir, { findings: [] });
+  step(dir, { findings: [{ check: "visual.spacing-scale", where: "T1", problem: "Gaps of 13 and 17 px sit beside the 16 px ones", fix: "Remove the 13 and 17 px gaps and use 16 px", impact: "Minor" }] });
+  step(dir, { findings: [] });
+  step(dir, { findings: [{ check: "content.error-cause", where: "T2", problem: "The error gives no cause and no next step", fix: "Could not load tides. Check your connection and try again.", impact: "Major" }] });
+  step(dir, { findings: [] }); step(dir, { findings: [] });
+  step(dir, { findings: [], summary: "A tide app.", distinctiveness: "authored: the tide list",
+    questions: ["The brand book sets labels in uppercase; the check calls tracked uppercase a tell. Keep it?"], kept: ["Inter: named in the brand book as the text face"] });
+  const md = report(dir).text;
+  assert.match(md, /## Questions for the owner\n\n.*\n\n1\. The brand book sets labels in uppercase/);
+  assert.match(md, /## Kept on purpose\n\n- Inter: named in the brand book/);
+  // the fixture's only tell is its Inter stack; the rest were looked for
+  assert.match(md, /Looked for and not found: a Tailwind or unslop starter ramp; .*transition: all; never-ending animation; animated layout properties; links told apart by colour alone\./);
+  assert.doesNotMatch(md, /Looked for and not found: a default font stack/);
+  const offer = md.slice(md.indexOf("## Offer"));
+  assert.match(offer, /^1\. Measured failures: contrast M1; name M2\. Check: loupe <url> reports none of these rules\.$/m);
+  assert.match(offer, /^2\. Removals: visual F\d+\. Check:/m);
+  assert.match(offer, /^3\. Copy: content F\d+\. Check:/m);
+});
+
+test("house basis (3.2): a finding that cites the team's own rule as path:line is House, capped at Major, sorted after Research; a bad citation is refused", () => {
+  const dir = mkdtempSync(join(tmpdir(), "loupe-review-test-"));
+  const src = fileURLToPath(new URL("./fixtures/", import.meta.url));
+  const ev = { version: 1, pages: [], images: [], source: { dir: src, files: ["legacy-web.html"] } };
+  create(dir, ev, { ran: { ...ran, measure: null, interact: false, stress: [], outline: false }, input: { ...input, urls: [], source: src } });
+  const bad = step(dir, { findings: [{ check: "purpose.core-object", where: "legacy-web.html:3", house: "brand.md", problem: "The page is organised around the wrong object", fix: "Organise it around the tide station" }] });
+  assert.match(bad.text, /house is path:line of the rule/);
+  step(dir, { findings: [{ check: "purpose.core-object", where: "legacy-web.html:3", house: "legacy-web.html:1", problem: "The page is organised around the wrong object", fix: "Organise it around the tide station", impact: "Blocker" }] });
+  const f = loadReview(dir).state.ledger.find((x) => x.basis === "House");
+  assert.equal(f.house, "legacy-web.html:1");
+  assert.equal(f.impact, "Major");
+  for (let i = 0; i < 6; i++) step(dir, { findings: [] });
+  step(dir, { findings: [], summary: "s", distinctiveness: "authored: x" });
+  assert.match(report(dir).text, /\| Major \| House \(legacy-web\.html:1\) \|/);
+});
+
+test("right-to-left leads (3.2): physical sides and unmirrored arrows on a right-to-left page; nothing on a left-to-right one", () => {
+  const rtl = (sc) => { const ev = evidence(); Object.assign(ev.pages[0].measure[0], { logicalProps: { physical: 6, logical: 0 }, script: { lang: "ar", langKnown: true, letters: 300, dominant: "Arabic", scripts: { Arabic: 300 }, dir: "rtl", direction: "rtl", rtlText: true, digits: {}, digitExamples: {}, arrows: [{ selector: "a", text: "التالي →", arrow: "→" }], ...sc } }); return fresh(ev).state.leads; };
+  const leads = rtl({});
+  assert.match(leads.find((l) => l.rule === "physical-sides").problem, /6 inline-axis sides with physical properties .* against 0 logical ones/);
+  assert.match(leads.find((l) => l.rule === "mirror-arrows").problem, /"التالي →" \(→\)/);
+  assert.equal(rtl({ rtlText: false, direction: "ltr", dir: null, dominant: "Latin" }).filter((l) => /physical-sides|mirror-arrows/.test(l.rule)).length, 0);
 });

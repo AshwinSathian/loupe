@@ -417,6 +417,10 @@
   // symmetric values (margin: 0 auto) are ignored. ponytail: @media conditions are not evaluated.
   // reducedMotionRule false with unreadableSheets > 0 is unverified: a cross-origin sheet may hold it.
   const RM = "prefers-reduced-motion";
+  // Properties that change layout every frame when animated (Modern Web Guidance, motion: animate
+  // transform and opacity instead).
+  const LAYOUT_PROP = /^(width|height|min-width|min-height|max-width|max-height|top|right|bottom|left|inset(-.+)?|margin(-.+)?|padding(-.+)?)$/;
+  const layoutKeyframes = new Set();
   let reducedMotionRule = false, unreadableSheets = 0;
   let darkRule = false; // a prefers-color-scheme rule exists (modern: color-scheme-undeclared)
   const vhRules = new Set(); // selectors of matched rules sizing height in vh (modern: vh-height)
@@ -439,6 +443,7 @@
       for (const r of list) {
         if ((r instanceof CSSMediaRule && r.conditionText.includes(RM)) || (r instanceof CSSImportRule && r.media.mediaText.includes(RM))) reducedMotionRule = true;
         if (r instanceof CSSMediaRule && r.conditionText.includes("prefers-color-scheme")) darkRule = true;
+        if (r instanceof CSSKeyframesRule && [...r.cssRules].some((k) => [...k.style].some((p) => LAYOUT_PROP.test(p)))) layoutKeyframes.add(r.name);
         if (r instanceof CSSStyleRule && matches(r.selectorText)) {
           countSides(r.style);
           const dim = (v) => v && v !== "auto";
@@ -457,6 +462,15 @@
   const motion = {
     transitionAll: transitionAllEls.slice(0, MOTION_CAP).map(selectorOf), transitionAllCount: transitionAllEls.length,
     animatedOnLoad: animatedEls.slice(0, MOTION_CAP).map(selectorOf), animatedOnLoadCount: animatedEls.length,
+    // Animations that never end (animation-iteration-count: infinite): idle motion unless the element reports something live.
+    infinite: animatedEls.filter((el) => cs(el).animationIterationCount.split(",").some((v) => v.trim() === "infinite")).slice(0, MOTION_CAP).map(selectorOf),
+    // Motion on layout properties: named in a live transition, or set by a running animation's keyframes.
+    layout: all.map((el) => {
+      const s = cs(el), dur = s.transitionDuration.split(",");
+      const props = s.transitionProperty.split(",").map((p, i) => [p.trim(), parseFloat(dur[i % dur.length])]).filter(([p, d]) => d > 0 && LAYOUT_PROP.test(p)).map(([p]) => p);
+      if (s.animationName !== "none" && s.animationName.split(",").some((n) => layoutKeyframes.has(n.trim()))) props.push(`@keyframes ${s.animationName}`);
+      return props.length ? { selector: selectorOf(el), props } : null;
+    }).filter(Boolean).slice(0, MOTION_CAP),
     reducedMotionRule, unreadableSheets,
   };
 
@@ -544,8 +558,16 @@
   const gradText = all.filter((el) => { const s = cs(el); return (s.backgroundClip === "text" || s.webkitBackgroundClip === "text") && /gradient\(/.test(s.backgroundImage) && visible(el); });
   if (gradText.length) defaults.push({ tell: "gradient text (background-clip: text)", evidence: gradText.slice(0, 5).map((el) => `${selectorOf(el)}: "${clip(el.textContent.trim(), 30)}"`).join("; ") });
   // Glow: on a dark page, more than 2 elements with an unoffset, blurred (12 px or more), saturated shadow.
-  const bodyBg = parseColor(cs(document.body).backgroundColor) || parseColor(cs(document.documentElement).backgroundColor);
-  const darkPage = bodyBg && bodyBg.a > 0.5 && (bodyBg.r + bodyBg.g + bodyBg.b) / 3 < 64;
+  // The page colour is body's, else html's; when both are transparent under a gradient (a common
+  // generated-page body), the mean of that gradient's opaque stops stands in for it.
+  const opaqueBg = (el) => { const c = parseColor(cs(el).backgroundColor); return c && c.a > 0.5 ? c : null; };
+  const stopsBg = (el) => {
+    const stops = (cs(el).backgroundImage.match(COLOR_RE) || []).map(parseColor).filter((c) => c && c.a > 0.5);
+    return stops.length ? { r: stops.reduce((n, c) => n + c.r, 0) / stops.length, g: stops.reduce((n, c) => n + c.g, 0) / stops.length, b: stops.reduce((n, c) => n + c.b, 0) / stops.length, a: 1 } : null;
+  };
+  const bodyBg = opaqueBg(document.body) || stopsBg(document.body) || opaqueBg(document.documentElement) || stopsBg(document.documentElement);
+  // Dark: luminance under that of grey #404040, so a saturated violet counts by how light it looks, not by its channel mean.
+  const darkPage = bodyBg && lum(bodyBg) < lum({ r: 64, g: 64, b: 64 });
   if (darkPage) {
     const SH = /(rgba?\([^)]*\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/g;
     const glows = all.filter((el) => {
@@ -606,6 +628,120 @@
     }
   }
 
+
+  // ---- script, language and direction ----
+  // Letters in visible text are counted by Unicode script, digits by numbering system. Text inside an
+  // element with its own lang belongs to that language, not to the page's, so only the rest is
+  // compared with <html lang> (ACT rule ucwvc8, "HTML page language subtag matches default language",
+  // proposed; WCAG 3.1.1). A table maps about 70 primary subtags to the scripts they are written in;
+  // a script subtag (sr-Latn, zh-Hant, az-Arab) overrides it.
+  const SCRIPT_RE = ["Latin", "Cyrillic", "Greek", "Arabic", "Hebrew", "Han", "Hiragana", "Katakana", "Hangul", "Thai", "Devanagari", "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam", "Gujarati", "Gurmukhi", "Georgian", "Armenian", "Khmer", "Lao", "Myanmar", "Sinhala", "Ethiopic", "Syriac", "Thaana", "Tibetan"].map((s) => [s, new RegExp(`\\p{Script=${s}}`, "u")]);
+  const scriptOf = (ch) => { for (const [s, re] of SCRIPT_RE) if (re.test(ch)) return s; return "Other"; };
+  const LANG_SCRIPTS = {};
+  const langs = (list, scripts) => { for (const l of list.split(" ")) LANG_SCRIPTS[l] = scripts; };
+  langs("en fr de es it pt nl sv da nb nn no fi pl cs sk hu ro tr id ms vi ca hr sl et lv lt sq sw tl fil af ga cy eu gl is az uz mt lb fo", ["Latin"]);
+  langs("ru uk bg mk be kk sr mn ky tg", ["Cyrillic"]);
+  langs("ar fa ur ps ckb ug sd", ["Arabic"]);
+  langs("he iw yi", ["Hebrew"]);
+  langs("el", ["Greek"]); langs("zh", ["Han"]); langs("ja", ["Han", "Hiragana", "Katakana"]); langs("ko", ["Hangul", "Han"]);
+  langs("th", ["Thai"]); langs("hi mr ne sa", ["Devanagari"]); langs("bn as", ["Bengali"]); langs("ta", ["Tamil"]); langs("te", ["Telugu"]);
+  langs("kn", ["Kannada"]); langs("ml", ["Malayalam"]); langs("gu", ["Gujarati"]); langs("pa", ["Gurmukhi"]); langs("ka", ["Georgian"]);
+  langs("hy", ["Armenian"]); langs("km", ["Khmer"]); langs("lo", ["Lao"]); langs("my", ["Myanmar"]); langs("si", ["Sinhala"]); langs("am ti", ["Ethiopic"]);
+  langs("dv", ["Thaana"]); langs("bo dz", ["Tibetan"]);
+  const SUBTAG = { latn: ["Latin"], cyrl: ["Cyrillic"], arab: ["Arabic"], hebr: ["Hebrew"], hans: ["Han"], hant: ["Han"], hani: ["Han"], grek: ["Greek"], deva: ["Devanagari"] };
+  const RTL_SCRIPTS = new Set(["Arabic", "Hebrew", "Syriac", "Thaana"]);
+  const JOINING = new Set(["Arabic", "Syriac"]); // cursive: letters join, so tracking pulls them apart
+  const DIGITS = { latn: /[0-9]/g, arab: /[\u0660-\u0669]/g, arabext: /[\u06F0-\u06F9]/g, deva: /[\u0966-\u096F]/g, beng: /[\u09E6-\u09EF]/g, thai: /[\u0E50-\u0E59]/g, fullwide: /[\uFF10-\uFF19]/g };
+  // XHTML may carry only xml:lang.
+  const rootLang = (document.documentElement.getAttribute("lang") || document.documentElement.getAttributeNS("http://www.w3.org/XML/1998/namespace", "lang") || "").trim();
+  const ownLang = (el) => { const l = el.closest("[lang]"); return l && l !== document.documentElement ? l : null; };
+  // Text inside an element with its own dir is already marked; only the rest says what the page's base
+  // direction should be.
+  const ownDir = (el) => { const d = el.closest("[dir]"); return d && d !== document.documentElement ? d : null; };
+  const freeScripts = {};
+  const pageScripts = {}, docScripts = {}, digits = {}, digitExamples = {}, spaced = [], arrows = [];
+  const countIn = (bag, text) => { for (const ch of text.match(/\p{L}/gu) || []) { const s = scriptOf(ch); bag[s] = (bag[s] || 0) + 1; } };
+  const spacedSeen = new Set();
+  for (const root of roots) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode()); ) {
+      const el = n.parentElement || (n.parentNode && n.parentNode.host), text = n.nodeValue;
+      if (!text.trim() || !el || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || !visible(el) || cs(el).visibility !== "visible") continue;
+      countIn(pageScripts, text);
+      if (!ownLang(el)) { countIn(docScripts, text); if (!ownDir(el)) countIn(freeScripts, text); }
+      for (const [sys, re] of Object.entries(DIGITS)) {
+        const found = text.match(re);
+        if (!found) continue;
+        digits[sys] = (digits[sys] || 0) + found.length;
+        if (!el.closest("input, textarea, [dir=ltr]") && (digitExamples[sys] ||= []).length < 3) digitExamples[sys].push(`${selectorOf(el)}: "${clip(text.trim(), 30)}"`);
+      }
+      // Direction arrows in a control or link: they must point the way the page reads (mirrored in
+      // right-to-left layout). Media symbols (▶) are not direction arrows and are not matched.
+      const ar = /[←→⟵⟶➔➜➝➞›‹»«❯❮⇐⇒]/.exec(text);
+      if (ar && arrows.length < 5 && el.closest("a, button, [role=button], [role=link], summary")) arrows.push({ selector: selectorOf(el), text: clip(text.trim(), 30), arrow: ar[0] });
+      // Letter spacing on a cursive script: the element's own text is mostly a joining script.
+      const own = {}; countIn(own, text);
+      const total = Object.values(own).reduce((a, b) => a + b, 0), joined = [...JOINING].reduce((a, s) => a + (own[s] || 0), 0);
+      const ls = parseFloat(cs(el).letterSpacing);
+      if (total >= 2 && joined / total >= 0.5 && ls && Math.abs(ls) >= 0.1 && !spacedSeen.has(el)) {
+        spacedSeen.add(el);
+        spaced.push({ selector: selectorOf(el), key: stable(el), text: clip(text.trim(), 40), letterSpacing: cs(el).letterSpacing, fontSize: cs(el).fontSize });
+      }
+    }
+  }
+  const sumOf = (bag, pick) => Object.entries(bag).filter(([s]) => pick(s)).reduce((a, [, n]) => a + n, 0);
+  const docLetters = sumOf(docScripts, () => true), pageLetters = sumOf(pageScripts, () => true);
+  const tag = rootLang.toLowerCase().split(/[-_]/), primary = tag[0], subtag = tag.slice(1).find((t) => t.length === 4);
+  const expected = (subtag && SUBTAG[subtag]) || LANG_SCRIPTS[primary] || null;
+  const dominant = (bag) => Object.entries(bag).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  let langMismatch = null;
+  if (rootLang && expected && docLetters >= 20) {
+    const other = sumOf(docScripts, (s) => !expected.includes(s) && s !== "Other");
+    if (other / docLetters >= 0.7) langMismatch = { declared: rootLang, expects: expected, dominant: dominant(docScripts), share: Math.round((100 * other) / docLetters), letters: docLetters };
+  }
+  const freeLetters = sumOf(freeScripts, () => true), rtlShare = freeLetters ? sumOf(freeScripts, (s) => RTL_SCRIPTS.has(s)) / freeLetters : 0;
+  // Only HTML documents have a language and direction to check (an SVG, XML or plain-text document is not a page).
+  const script = !/html/.test(document.contentType || "text/html") ? null : {
+    lang: rootLang || null, langKnown: !rootLang || !!expected, letters: pageLetters, scripts: pageScripts, dominant: dominant(pageScripts), langMismatch,
+    dir: document.documentElement.getAttribute("dir"), direction: cs(document.documentElement).direction, bodyDirection: cs(document.body).direction,
+    rtlText: freeLetters >= 20 && rtlShare >= 0.7, digits, digitExamples, cursiveSpacing: spaced.slice(0, 20), cursiveSpacingCount: spaced.length, arrows,
+  };
+
+  // Emoji as interface icons: a character drawn as emoji by default (Emoji_Presentation) or forced to
+  // emoji by U+FE0F, in a control, navigation item, heading or label, or in any short string (40
+  // characters or fewer: a card label, a badge, a stat caption). Emoji in running prose are not
+  // counted, and neither are text-style symbols such as ✓, © or ▶. Each element is counted once.
+  const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
+  const UI = "a, button, [role=button], [role=tab], [role=menuitem], nav li, h1, h2, h3, h4, h5, h6, label, summary, th, legend, option, dt";
+  const emojiEls = new Set();
+  for (const root of roots) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode()); ) {
+      const el = n.parentElement;
+      if (!el || !EMOJI.test(n.nodeValue) || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || !visible(el)) continue;
+      const ui = el.closest(UI);
+      if (ui) { emojiEls.add(ui); continue; }
+      const box = el.closest("p, li, td, div, span") || el;
+      if (box.textContent.trim().length <= 40) emojiEls.add(box);
+    }
+  }
+  if (emojiEls.size >= 3) defaults.push({ tell: `Emoji in ${emojiEls.size} controls, navigation items, headings or labels`, evidence: [...emojiEls].slice(0, 5).map((el) => `${selectorOf(el)}: "${clip(el.textContent.trim(), 30)}"`).join("; ") });
+
+  // unslop's starter ramps (heydamir/unslop@7b01aa9, references/tokens.md), steps chosen because no
+  // Tailwind palette shares them (one, ink light #4b5565, is within tolerance of gray-600, so three matches
+  // are needed): an untouched copy of them is a template, as a stock Tailwind ramp is. Its light
+  // graphite ramp is Tailwind's neutral and zinc values, so it is left to the Tailwind check.
+  const STARTER = {
+    "graphite, dark": ["#0f0f10", "#141415", "#19191b", "#232325", "#a1a1a6", "#85858b"],
+    "warm, dark": ["#12110f", "#161513", "#1c1a18", "#262421", "#efe9de", "#aaa398", "#8a847a"],
+    "ink, dark": ["#07080d", "#0b0d14", "#11141c", "#1a1e28", "#eef0f5", "#a3a9b8", "#7a8296"],
+    "warm, light": ["#f7f4ee", "#fdfbf7", "#efe9df", "#1f1b16", "#5e554a", "#7b7266"],
+    "ink, light": ["#f5f7fa", "#eceff4", "#4b5565", "#6b7487"],
+  };
+  for (const [name, ramp] of Object.entries(STARTER)) {
+    const hit = ramp.filter((v) => seen.some((x) => near(x, parseColor(v))));
+    if (hit.length >= 3) defaults.push({ tell: `unslop starter ramp (${name})`, evidence: hit.join(", ") });
+  }
 
   // ---- modern platform tells (Modern Web Guidance; references/augment/modern-web-*.md) ----
   // Leads, not verdicts: each names the guide that replaces the pattern and the DROP cases it skips.
@@ -710,8 +846,97 @@
   // autoplay-no-control: media that starts by itself, can run past 5 seconds and has no controls.
   found("autoplay-no-control", "motion", "2.2.2", qsa("video[autoplay], audio[autoplay]").filter((m) => !m.controls && shown(m) && (m.loop || !(m.duration <= 5))).map((m) => [m, `${m.tagName.toLowerCase()} autoplay${m.loop ? " loop" : ""}, no controls`]));
 
+  // ---- craft: links told apart by colour alone, value drift, flat heading steps ----
+  // linkColorOnly (WCAG 1.4.1; failure F73, sufficient technique G183): a link inside a block with
+  // other text that differs from that text only by colour, at under 3:1 against it. A cue is an
+  // underline (its own, or drawn by an element between it and the block), a border, an outline, a box
+  // shadow, a background, or a change of weight, style or family. Hover and focus cues are not
+  // checked: G183 needs them as well, so a link at 3:1 or more with no cue is not reported here.
+  const ratioOf = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const linkColorOnly = [];
+  // The text that shares the block's own lines (not text in a child block), cached per block.
+  const blockText = new Map();
+  const lineText = (block) => {
+    if (blockText.has(block)) return blockText.get(block);
+    let letters = 0, el = null;
+    const w = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    for (let n; letters < 10 && (n = w.nextNode()); ) {
+      const p = n.parentElement;
+      if (!p || p.closest("a[href]") || closestUp(p, (x) => !/^(inline|contents)/.test(cs(x).display)) !== block) continue;
+      const k = (n.nodeValue.match(/\p{L}/gu) || []).length;
+      if (k && shown(p)) { letters += k; el ||= p; }
+    }
+    const out = letters >= 10 ? el : null;
+    blockText.set(block, out);
+    return out;
+  };
+  for (const a of qsa("a[href]")) {
+    if (!/^inline/.test(cs(a).display) || !/[\p{L}\p{N}]/u.test(a.textContent)) continue;
+    // Cheap tests first: a cue, then the sentence around it, then visibility.
+    const block = closestUp(up(a), (n) => !/^(inline|contents)/.test(cs(n).display));
+    if (!block || block.matches("nav, nav *, [role=navigation], [role=navigation] *, [role=menu] *, [role=tablist] *")) continue;
+    const la = cs(a);
+    const between = []; for (let n = a; n && n !== block; n = up(n)) if (n.nodeType === 1) between.push(n);
+    const inner = [a, ...a.querySelectorAll("*")];
+    const styled = inner.concat(between).some((n) => cs(n).textDecorationLine.includes("underline")) ||
+      inner.some((n) => { const s = cs(n); return (s.borderBottomStyle !== "none" && parseFloat(s.borderBottomWidth) > 0) || (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== "none" || (parseColor(s.backgroundColor)?.a || 0) > 0 || s.backgroundImage !== "none"; });
+    if (styled) continue;
+    const aroundEl = lineText(block);
+    if (!aroundEl) continue;
+    const ta = cs(aroundEl);
+    if (la.fontWeight !== ta.fontWeight || la.fontStyle !== ta.fontStyle || la.fontFamily !== ta.fontFamily) continue;
+    if (!shown(a) || isDisabled(a)) continue;
+    const lc = parseColor(la.color), tc = parseColor(ta.color);
+    if (!lc || !tc || lc.a < 1 || tc.a < 1) continue;
+    const ratio = Math.floor(ratioOf(lc, tc) * 100) / 100;
+    if (ratio < 3) linkColorOnly.push({ selector: where(a), key: stable(a), text: clip(a.textContent.trim().replace(/\s+/g, " "), 60), link: hex(lc), around: hex(tc), ratio });
+  }
+  // drift: how many distinct values each property takes across the visible page, for the reviewer to
+  // compare with the design system. Counts, not verdicts: which value is wrong needs the system.
+  const drift = { weights: {}, radii: {}, shadows: {}, easings: {}, durations: {}, iconSizes: {}, iconStrokes: {}, spacing: { onGrid: 0, offGrid: 0, off: {} } };
+  const bump = (m, k) => { m[k] = (m[k] || 0) + 1; };
+  for (const { el } of textParents) bump(drift.weights, cs(el).fontWeight);
+  for (const el of all) {
+    if (!visible(el)) continue;
+    const s = cs(el);
+    if (parseFloat(s.borderTopLeftRadius) > 0 && ((parseColor(s.backgroundColor)?.a || 0) > 0 || parseFloat(s.borderTopWidth) > 0)) bump(drift.radii, s.borderRadius);
+    if (s.boxShadow !== "none") bump(drift.shadows, s.boxShadow.replace(/rgba?\([^)]*\)\s*/g, "").trim());
+    const durs = s.transitionDuration.split(",").map(parseFloat);
+    if (durs.some((d) => d > 0)) {
+      s.transitionTimingFunction.split(/,(?![^(]*\))/).forEach((e, i) => { if (durs[i % durs.length] > 0) bump(drift.easings, e.trim()); });
+      durs.filter((d) => d > 0).forEach((d) => bump(drift.durations, `${Math.round(d * 1000)}ms`));
+    }
+    for (const p of ["marginTop", "marginBottom", "marginLeft", "marginRight", "paddingTop", "paddingBottom", "paddingLeft", "paddingRight", "rowGap", "columnGap"]) {
+      const v = parseFloat(s[p]);
+      if (!(v > 0)) continue;
+      if (Math.abs(v / 4 - Math.round(v / 4)) < 0.01) drift.spacing.onGrid++; else { drift.spacing.offGrid++; bump(drift.spacing.off, `${Math.round(v * 10) / 10}px`); }
+    }
+  }
+  for (const svg of qsa("svg")) {
+    const r = svg.getBoundingClientRect();
+    if (!shown(svg) || r.width > 48 || r.height > 48 || r.width < 8) continue;
+    bump(drift.iconSizes, `${Math.round(r.width)}x${Math.round(r.height)}`);
+    const stroked = [svg, ...svg.querySelectorAll("path, line, circle, rect, polyline, polygon, ellipse")].find((n) => cs(n).stroke !== "none");
+    if (stroked) bump(drift.iconStrokes, String(parseFloat(cs(stroked).strokeWidth)));
+  }
+  // flatHeadings: two heading levels on the page drawn with the same size, weight, family, case and
+  // tracking, so the outline's levels do not show.
+  const headStyle = {};
+  for (const h of qsa("h1, h2, h3, h4, h5, h6")) if (shown(h)) { const s = cs(h); (headStyle[h.tagName[1]] ||= new Set()).add([s.fontSize, s.fontWeight, s.fontFamily, s.textTransform, s.letterSpacing, s.fontStyle].join("|")); }
+  const flatHeadings = [];
+  const lv = Object.keys(headStyle).sort();
+  for (let i = 0; i < lv.length; i++) for (let j = i + 1; j < lv.length; j++) {
+    const same = [...headStyle[lv[i]]].find((x) => headStyle[lv[j]].has(x));
+    if (same) { const [size, weight] = same.split("|"); flatHeadings.push({ levels: [`h${lv[i]}`, `h${lv[j]}`], size, weight }); }
+  }
+  // Value-keyed maps keep their 10 most used values, so a large page cannot grow the result without bound.
+  const top = (m) => Object.fromEntries(Object.entries(m).sort((x, y) => y[1] - x[1]).slice(0, 10));
+  for (const k of ["weights", "radii", "shadows", "easings", "durations", "iconSizes", "iconStrokes"]) drift[k + "Distinct"] = Object.keys(drift[k]).length, drift[k] = top(drift[k]);
+  drift.spacing.off = top(drift.spacing.off);
+  const craft = { linkColorOnly: linkColorOnly.slice(0, 20), linkColorOnlyCount: linkColorOnly.length, drift, flatHeadings };
+
   return {
     viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
-    sampled, textNodes: textParents.length + formText.length, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps, modern,
+    sampled, textNodes: textParents.length + formText.length, skipped, coverage, contrast, targets, type, motion, defaults, logicalProps, script, modern, craft,
   };
 }

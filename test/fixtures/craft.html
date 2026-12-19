@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<title>Craft</title>
+<style>
+  body { font: 16px/1.5 Georgia, serif; color: #333333; margin: 0; padding: 16px; }
+  .plain { color: #555555; text-decoration: none; }
+  .under { color: #555555; }
+  .bold { color: #555555; text-decoration: none; font-weight: 700; }
+  .far { color: #3399ff; text-decoration: none; }
+  nav a { color: #444; text-decoration: none; }
+  h2, h3 { font-size: 20px; font-weight: 600; }
+  .grow { transition: width 200ms ease-out, opacity 200ms; width: 40px; }
+  .bar { animation: fill 1s 1 forwards; }
+  @keyframes fill { from { height: 0; } to { height: 40px; } }
+  .fade { animation: fade 1s 1 forwards; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .odd { padding: 5px 13px; margin: 8px; }
+</style>
+<nav><a href="/a">Home</a> <a href="/b">Pricing and the rest of the menu text</a></nav>
+<h2>Orders</h2>
+<p>Read the <a class="plain" href="/terms">terms of sale</a> before you place an order with us.</p>
+<p>Read the <a class="under" href="/privacy">privacy notice</a> before you place an order with us.</p>
+<p>Read the <a class="bold" href="/returns">returns policy</a> before you place an order with us.</p>
+<p>Read the <a class="far" href="/help">help pages</a> before you place an order with us.</p>
+<h3>History</h3>
+<p><a class="plain" href="/only">A link alone in its paragraph</a></p>
+<div class="grow">x</div><div class="bar">bar</div><div class="fade">fade</div>
+<div class="odd">odd spacing</div>
+</html>

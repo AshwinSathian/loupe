@@ -1,5 +1,47 @@
 # Changelog
 
+## 3.2.0 (19 December 2026)
+
+3.2 reads pages written in other scripts, measures four craft defects it used to leave to the model, and changes what a report holds. It started as a review of unslop, an anti-slop restyling skill, and of an unslop audit of a production app; [the plan](https://github.com/AshwinSathian/loupe/blob/main/docs/plans/unslop/PLAN.md) records what was taken and what was not.
+
+**New failing rules** (a CI baseline will show them as new)
+
+- **`lang-missing`** (WCAG 3.1.1): `<html>` has no `lang`. ACT rule b5c3f8: 4 of 4 failing cases caught.
+- **`lang-script-mismatch`** (3.1.1): at least 70% of the page's letters, outside elements with their own `lang`, are in a script the declared language is not written in (Arabic tagged `en`, say). About 70 language tags and script subtags (`sr-Latn`, `zh-Hant`); an unknown tag is a coverage note, never a failure.
+- **`link-color-only`** (1.4.1, failure F73): a link in running text with no underline, border, background or weight change, under 3:1 against the text around it.
+
+**New leads for the reviewer**
+
+- Right-to-left text on a page whose base direction is left to right; letter spacing on Arabic and other joined scripts; two digit systems on one page; physical margin and padding sides on a right-to-left page; direction arrows in its controls that are not mirrored.
+- Glyphs a page's web font lacks, drawn by a system face (Chromium reports the face per element).
+- Layout properties (`width`, `height`, `top`, margins) animated by transitions or keyframes.
+- Heading levels drawn the same.
+- Drift past fixed thresholds: five or more font weights, four or more easing curves or icon sizes, three or more icon stroke widths. Counts of radii, shadows, durations and off-grid spacing go to the full packet as data.
+- Template tells: emoji in three or more controls, navigation items, headings or labels; the starter ramps of unslop; glow on a page whose background is a gradient; never-ending animations are listed by element.
+
+**Reports**
+
+- **House basis.** A finding can cite the team's own written rule as `"house": "docs/brand.md:28"`; the file must be in the source folder. Basis `House (path:line)`, at most Major.
+- **Questions for the owner** and **Kept on purpose**: red-team fields for a check that conflicts with a documented decision, and for a choice that looks like a tell but is traced to one.
+- **Looked for and not found:** the measured tells with no hit, so a clean result is stated.
+- **Fix order** in the Offer: measured failures, removals, copy, behaviour and accessibility, then craft and look, each with its check.
+- The short report the model passes on keeps every finding on its own row, marked with its shared cause, instead of folding a group into one row. In case I that fold had hidden the direction and letter-spacing findings under the `lang` row.
+- `tokens.py --matrix color.text:color.surface` checks every text role on every surface, for systems whose contrast report covered white only.
+
+**Measuring**
+
+- The W3C ACT cases: 57 of 62 caught, 7 false alarms in 126 (b5c3f8 added; the earlier 53 of 58 and 7 false alarms unchanged). The proposed rule ucwvc8 is run and counted apart: 0 of 5, because its failing cases mix two Latin-script languages, which a script check cannot tell apart.
+- `npm run eval:mutation`: 12 of 12, quiet on 8 of 8 decoys.
+
+**Not better**
+
+- Case I, an Arabic order page written for this release, is a development case: the arrow, physical-side and short-report changes were made after reading its first 3.2 runs. Sonnet over MCP scored 4, 5, 5 of 8 on 3.1.0 and 8, 8, 7 on the final build; Sonnet alone with a shell scored 6, 8, 7.5.
+- Case C still fails: neither 3.1 nor 3.2 ended with two or three directions. The 3.2 run proposed one, the palette check refused it for contrast, and the model did not send another.
+- Case A moved half a point (9 to 9.5 of 10, two runs each), within run-to-run noise.
+- Compact packets are about 300 tokens larger on sloppy-app (61,872 against 60,635 characters across the eight steps).
+- gpt-oss:20b on case A found 4.5, 4.5 and 6 key items (3.1: 6, 5, 6) with 4 wrong findings in total (3.1: 4). All three runs fit the 32k context; the largest prompt fell from 30,537 to 29,598 tokens.
+- The ACT keyboard-trap rule's Passed Example 6 flips between runs, so false alarms read 6 or 7 of 126; 7 is quoted.
+
 ## 3.1.0 (18 December 2026)
 
 3.0 reviewed a page as it loaded. 3.1 also clicks it. It takes on jobs the README used to send to other tools, and it says per check what was and was not looked at. Nothing breaks: baselines, finding ids and the three review commands are unchanged.
