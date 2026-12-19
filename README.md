@@ -79,7 +79,7 @@ For Cursor, put the JSON entry above in `.cursor/mcp.json` ([Cursor's MCP docume
 
 ## What a review looks like
 
-A report is a table of findings. Each has an **Impact**: Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; a HIG MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Basis** says what the finding rests on: MUST, SHOULD or CONSIDER copied from the platform guideline's own wording (the HIG on iOS, iPadOS and macOS), Web for a WCAG-backed rule, Research for research, craft, color science or web platform guidance, or Taste.
+A report is a table of findings. Each has an **Impact**: Blocker, Major, Minor or Polish. A Blocker needs evidence: a measured or source-confirmed WCAG A/AA failure; a HIG MUST on a native app whose breach stops the task, blocks an accessibility need or risks App Review rejection; data loss; deceptive design; or a task that can't be finished in a release build. **Basis** says what the finding rests on: MUST, SHOULD or CONSIDER copied from the platform guideline's own wording (the HIG on iOS, iPadOS and macOS), Web for a WCAG-backed rule, Research for research, craft, color science or web platform guidance, House for a rule the team wrote down (a brand book or spec line, cited as path:line), or Taste.
 
 Three rows from a real report, shortened (full rows also cite the source behind each rule): Claude Opus with loupe, reviewing a tool-library page written for the [held-out blind round](https://github.com/AshwinSathian/loupe/tree/main/evals/heldout) ([the whole report](https://github.com/AshwinSathian/loupe/blob/main/evals/heldout/runs/opus/web-sloppy/skill.md)).
 
@@ -108,7 +108,7 @@ Agents find the defects in a UI. Their reviews go wrong elsewhere: contrast esti
 | You want | Use |
 |---|---|
 | One score for accessibility, performance and SEO | [Lighthouse](https://github.com/GoogleChrome/lighthouse). loupe gives no score and measures neither performance nor SEO |
-| Only axe-core's rules, inside the tests you already have | [axe-core](https://github.com/dequelabs/axe-core) itself or [Pa11y](https://github.com/pa11y/pa11y): years of use, and no second tool to run. loupe's own engine covers 11 ACT rules |
+| Only axe-core's rules, inside the tests you already have | [axe-core](https://github.com/dequelabs/axe-core) itself or [Pa11y](https://github.com/pa11y/pa11y): years of use, and no second tool to run. loupe's own engine covers 12 ACT rules |
 | Your agent steered by commands while it builds (`polish`, `bolder`), with a live browser mode | [Impeccable](https://github.com/pbakaus/impeccable): 24 commands, 20 agents |
 | Guides fetched for the agent at the start of every coding task | [MWG](https://github.com/GoogleChrome/modern-web-guidance) itself. loupe reads the same guides when it reviews, scans or briefs, and does not run MWG's CLI |
 
@@ -209,7 +209,7 @@ The rows below run without a model. `loupe-review <url>` runs the first four (th
 | Typefaces | Confusable glyphs (I and l), x-height, tabular figures, script coverage | [`type-eval.js`](https://github.com/AshwinSathian/loupe/blob/main/scripts/type-eval.js) |
 | SwiftUI, UIKit, React Native source | Fixed font sizes, Dynamic Type caps, images read aloud by file name, tap gestures with no button trait; which SDK the app is built with, which decides the Liquid Glass checks | [`swift_scan.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/swift_scan.py) |
 | Booted simulator | Screenshots in light, dark and AX5 text, double-length strings and right-to-left, through Xcode's launch arguments | `xcrun simctl` |
-| Design tokens | WCAG contrast for the text and background pairs components use, in every mode of DTCG 2025.10 files | [`tokens.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/tokens.py) |
+| Design tokens | WCAG contrast for the text and background pairs components use, or every text role on every surface (`--matrix`), in every mode of DTCG 2025.10 files | [`tokens.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/tokens.py) |
 | Proposed palettes | Contrast of every role pair in light and dark, and distance from common template palettes (`loupe palette`) | [`palette.mjs`](https://github.com/AshwinSathian/loupe/blob/main/lib/palette.mjs) |
 | Screenshots | Contrast sampled from pixels | [`png_contrast.py`](https://github.com/AshwinSathian/loupe/blob/main/scripts/png_contrast.py) |
 
@@ -329,7 +329,7 @@ Everything is in [evals/heldout/](https://github.com/AshwinSathian/loupe/tree/ma
 **The measuring engine.**
 
 - `npm run eval:mutation` plants 12 defects at WCAG boundaries (4.48 against 4.54:1, 23 against 24 px) in a clean page, plus 8 decoys that look wrong but pass, with the operators committed under a sha256 before each run. It detected 12 of 12 and stayed quiet on all 8 decoys. The same author wrote the engine and the operators, so this is an upper bound ([mutation notes](https://github.com/AshwinSathian/loupe/blob/main/evals/mutation/notes.md)).
-- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 11 rules the engine covers. It caught 53 of 58 failing cases, with 7 false alarms in 125 passed or inapplicable ones: 91% caught, 6% false alarms. The 5 it misses need real browser zoom, which the browser driver cannot do. Five of the 7 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, 40, 45, then 53 of 58 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
+- `npm run eval:act` runs the W3C ACT Rules test cases, written by others, for the 12 rules the engine covers. It caught 57 of 62 failing cases, with 7 false alarms in 126 passed or inapplicable ones: 92% caught, 6% false alarms. The 5 it misses need real browser zoom, which the browser driver cannot do. Five of the 7 false alarms are keyboard traps and contrast, two of the five rules that fail a CLI run. The engine was fixed between runs (30, then 39, 40, 45, 53 of 58, then 57 of 62 caught), so these cases are not held out. [ACT notes](https://github.com/AshwinSathian/loupe/blob/main/evals/act/notes.md) explain every miss.
 
 **The code.** `npm install && npx playwright install chromium && npm test` runs the scripts, the CLI, the review steps and the MCP server against fixtures in Chromium (WebKit and Firefox too, when installed), plus the Python scripts, the format of every check, and the maintenance tools. CI runs the same checks in Chromium on every pull request and push to `main`; CodeQL scans separately.
 

@@ -14,7 +14,7 @@ let server, base;
 before(async () => {
   server = createServer((req, res) => {
     try { res.end(readFileSync(new URL("." + new URL(req.url, "http://x").pathname, fixtures))); }
-    catch { res.statusCode = 404; res.end("<!doctype html><p>Not found</p>"); }
+    catch { res.statusCode = 404; res.end("<!doctype html><html lang='en'><p>Not found</p>"); }
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -331,3 +331,31 @@ for (const engine of ["webkit", "firefox"]) {
     assert.doesNotMatch(r.stdout, /2\.1\.2/);
   });
 }
+
+test("findings: language and direction from measure.js's script field (3.2)", () => {
+  const sc = (over) => ({ lang: "en", langKnown: true, letters: 400, dominant: "Arabic", langMismatch: { declared: "en", expects: ["Latin"], dominant: "Arabic", share: 98, letters: 400 },
+    dir: null, direction: "ltr", rtlText: true, cursiveSpacing: [{ selector: "p.label", key: "p|الأكثر طلبًا", text: "الأكثر طلبًا", letterSpacing: "2.34px", fontSize: "13px" }], ...over });
+  const run = (script) => toFindings({ measure: [1440, 390].map((width) => ({ width, colorScheme: "light", reducedMotion: "reduce", script })) });
+  const f = run(sc());
+  assert.deepEqual(f.map((x) => [x.rule, x.severity, x.sc]), [["lang-script-mismatch", "fail", "3.1.1"], ["cursive-letter-spacing", "warn", "CSS Text 3"], ["page-direction", "warn", "W3C i18n"]]);
+  assert.match(f[0].detail, /lang="en" but 98% of 400 letters .* are Arabic script/);
+  // one finding per page, whatever the number of widths
+  assert.equal(f.filter((x) => x.rule === "lang-script-mismatch").length, 1);
+  // no lang at all is its own failure; a lang outside the table is a coverage note, never a fail
+  assert.deepEqual(run(sc({ lang: null, langMismatch: null, rtlText: false, cursiveSpacing: [] })).map((x) => [x.rule, x.severity]), [["lang-missing", "fail"]]);
+  assert.deepEqual(run(sc({ lang: "xx", langKnown: false, langMismatch: null, rtlText: false, cursiveSpacing: [] })).map((x) => [x.rule, x.severity]), [["coverage", "warn"]]);
+  // a correct right-to-left page: nothing
+  assert.deepEqual(run(sc({ lang: "ar", langMismatch: null, dir: "rtl", direction: "rtl", cursiveSpacing: [] })), []);
+  // an empty page (no letters) is not called languageless
+  assert.deepEqual(run(sc({ lang: null, letters: 0, langMismatch: null, rtlText: false, cursiveSpacing: [] })), []);
+  // the ledger counts 3.1.1 as checked once
+  const raw = { measure: [{ width: 1440, colorScheme: "light", reducedMotion: "reduce", script: sc() }] };
+  assert.deepEqual(toLedger(raw, toFindings(raw))["3.1.1"], { checked: 1, failed: 1, warned: 0, unmeasurable: 0 });
+});
+
+test("findings: a link told apart by colour alone is a 1.4.1 failure, one per link across widths and schemes (3.2)", () => {
+  const craft = (link) => ({ linkColorOnly: [{ selector: "p > a", key: "a|terms", text: "terms of sale", link, around: "#333333", ratio: 1.69 }] });
+  const f = toFindings({ measure: [["light", "#555555"], ["dark", "#aaaaaa"]].map(([colorScheme, c]) => ({ width: 1440, colorScheme, reducedMotion: "reduce", craft: craft(c) })) });
+  assert.deepEqual(f.map((x) => [x.rule, x.severity, x.sc, x.in]), [["link-color-only", "fail", "1.4.1", ["1440/light/reduce", "1440/dark/reduce"]]]);
+  assert.match(f[0].detail, /^link #555555 on text #333333 is 1\.69:1 with no underline/);
+});

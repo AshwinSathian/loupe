@@ -21,7 +21,7 @@ async (page, opts = {}) => {
   // text inside them measured again: rows whose colours change on hover are kept as `hover`.
   //
   // Default (compact) result, kept small for large pages:
-  //   type, motion, defaults, logicalProps, modern, skipped {hidden, offscreen, symbols}, coverage
+  //   type, motion, defaults, logicalProps, modern, script, craft, skipped {hidden, offscreen, symbols}, coverage
   //     {shadowRoots, iframesSameOrigin, iframesCrossOrigin, iframesMeasured}: each an array of
   //     { in, value }, one entry per distinct value (usually one, with in: "all"). Cross-origin iframes
   //     are not measured: mark their content Unverified.
@@ -240,7 +240,7 @@ async (page, opts = {}) => {
 
   // Per-page summaries, each listed once per distinct value with the combinations it came from.
   const result = { cls };
-  for (const k of ["type", "motion", "defaults", "logicalProps", "modern", "skipped", "coverage"]) {
+  for (const k of ["type", "motion", "defaults", "logicalProps", "modern", "script", "craft", "skipped", "coverage"]) {
     const variants = new Map();
     for (const r of out) {
       const key = JSON.stringify(r[k]);

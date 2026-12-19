@@ -1,14 +1,21 @@
 {
-  "date": "2026-12-18",
-  "commit": "cea11cf",
+  "date": "2026-12-19",
+  "commit": "55d7a3a",
   "source": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json",
-  "cases": 183,
+  "cases": 205,
   "totals": {
-    "failed": 58,
-    "caught": 53,
-    "notFailed": 125,
+    "failed": 62,
+    "caught": 57,
+    "notFailed": 126,
     "falseAlarms": 7,
-    "errors": 0
+    "errors": 2
+  },
+  "proposedTotals": {
+    "failed": 5,
+    "caught": 0,
+    "notFailed": 9,
+    "falseAlarms": 0,
+    "errors": 1
   },
   "rules": {
     "m6b1q3": {
@@ -56,6 +63,15 @@
       "falseAlarms": 0,
       "errors": 0
     },
+    "b5c3f8": {
+      "name": "HTML page has lang attribute",
+      "engine": "lang-missing",
+      "failed": 4,
+      "caught": 4,
+      "notFailed": 1,
+      "falseAlarms": 0,
+      "errors": 2
+    },
     "oj04fd": {
       "name": "Element in sequential focus order has visible focus",
       "engine": "focus-visible",
@@ -101,6 +117,16 @@
       "falseAlarms": 0,
       "errors": 0
     },
+    "ucwvc8": {
+      "name": "HTML page language subtag matches default language",
+      "engine": "lang-script-mismatch",
+      "proposed": true,
+      "failed": 5,
+      "caught": 0,
+      "notFailed": 9,
+      "falseAlarms": 0,
+      "errors": 1
+    },
     "59br37": {
       "name": "Zoomed text node is not clipped with CSS overflow",
       "engine": "text200-clipped",
@@ -112,6 +138,31 @@
     }
   },
   "misses": [
+    {
+      "rule": "ucwvc8",
+      "title": "Failed Example 1",
+      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/b1a2ce0c3435765e96d31a3262f1ed8c1d92f817.html"
+    },
+    {
+      "rule": "ucwvc8",
+      "title": "Failed Example 2",
+      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/6616b9ffd712e7789c50b01da8420fd665786677.html"
+    },
+    {
+      "rule": "ucwvc8",
+      "title": "Failed Example 3",
+      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/61b97f487132c7aca3dd9787e9ff1454903d45fb.html"
+    },
+    {
+      "rule": "ucwvc8",
+      "title": "Failed Example 4",
+      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/c4eaf50df4fa37f931374c74ac369a018b780ec6.html"
+    },
+    {
+      "rule": "ucwvc8",
+      "title": "Failed Example 5",
+      "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/ucwvc8/864ccfb9bdb2c7f797602c5e4f25d1a0ad2aad7c.html"
+    },
     {
       "rule": "59br37",
       "title": "Failed Example 1",
@@ -182,5 +233,21 @@
       "url": "https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases/afw4f7/eb4bfbbeba4e803fef10ebad17427f32e306ae82.html"
     }
   ],
-  "errors": []
+  "errors": [
+    {
+      "rule": "b5c3f8",
+      "title": "Inapplicable Example 1",
+      "error": "TypeError: Cannot read properties of null (reading 'querySelectorAll')"
+    },
+    {
+      "rule": "b5c3f8",
+      "title": "Inapplicable Example 2",
+      "error": "TypeError: document.createElement(...).getContext is not a function"
+    },
+    {
+      "rule": "ucwvc8",
+      "title": "Inapplicable Example 1",
+      "error": "TypeError: Cannot read properties of null (reading 'querySelectorAll')"
+    }
+  ]
 }
