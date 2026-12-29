@@ -8,3 +8,7 @@ __pycache__/
 test-results/
 .loupe.md
 dist-extension/
+
+# Personal Claude Code files
+.claude/settings.local.json
+CLAUDE.local.md
