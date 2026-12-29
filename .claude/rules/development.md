@@ -33,6 +33,6 @@ For work on this repository. If loupe is only installed here as a skill, ignore 
 - `test/no-site.test.mjs` fails if any tracked file mentions the old website. It was removed on purpose.
 - Repository instructions live in this path-scoped file, not in a root `CLAUDE.md` or `AGENTS.md`. `SKILL.md` is at the root, so `npx skills add` copies the whole repository into the user's project, and a root file would load there each time their agent opened one of loupe's references.
 
-## Releasing
+## Shipping
 
-`main` takes changes only through pull requests. CONTRIBUTING.md has the release steps and the files that carry the version. After tagging `vX.Y.Z`, move the major tag with `git tag -fa v3 -m "v3" 'vX.Y.Z^{}'`; without `^{}` it becomes a tag of a tag. Publishing the GitHub release is what publishes to npm.
+Push branches, merge and release without asking. `main` takes changes only through pull requests: merge with a normal merge once Test and CodeQL are green. CONTRIBUTING.md has the release steps and the files that carry the version. After tagging `vX.Y.Z`, move the major tag with `git tag -fa v3 -m "v3" 'vX.Y.Z^{}'`; without `^{}` it becomes a tag of a tag. Publishing the GitHub release is what publishes to npm; `publish.yml` refuses a tag that is not on `main` or does not match `package.json`, and tests before it publishes.
